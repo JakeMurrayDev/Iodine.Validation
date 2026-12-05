@@ -6,7 +6,7 @@ namespace Iodine.Validation.Generator.Tests.Emitting;
 
 public class ValidatorEmitterTests
 {
-    private const string Types = """
+    internal const string Types = """
         using System.Collections.Generic;
         using Iodine.Validation;
 
