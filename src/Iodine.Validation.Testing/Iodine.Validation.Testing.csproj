@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Framework-neutral test assertions (ADR 0022). No test-framework dependency. -->
+  <PropertyGroup>
+    <TargetFrameworks>$(LibraryTargetFrameworks)</TargetFrameworks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <Description>Test assertions for Iodine.Validation results.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Iodine.Validation\Iodine.Validation.csproj" />
+  </ItemGroup>
+</Project>

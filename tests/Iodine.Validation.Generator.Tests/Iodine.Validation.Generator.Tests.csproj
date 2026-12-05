@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Snapshot tests (in-repo helper) + incremental caching tests (ADR 0019). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <Using Include="Xunit" />
+    <!-- Newer compiler than the generator's floor so tests can compile C# 15 (unions). -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.12.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" VersionOverride="5.12.0" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Iodine.Validation.Generator\Iodine.Validation.Generator.csproj" />
+    <ProjectReference Include="..\..\src\Iodine.Validation\Iodine.Validation.csproj" />
+  </ItemGroup>
+</Project>

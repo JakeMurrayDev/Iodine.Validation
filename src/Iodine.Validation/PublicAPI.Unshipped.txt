@@ -1,0 +1,10 @@
+#nullable enable
+Iodine.Validation.RuleSet<T>
+Iodine.Validation.Validated<T>
+Iodine.Validation.Validated<T>.Validated() -> void
+Iodine.Validation.Validated<T>.Value.get -> T
+Iodine.Validation.Validator<T>
+Iodine.Validation.Validator<T>.Validator() -> void
+Iodine.Validation.ValidatorAttribute
+Iodine.Validation.ValidatorAttribute.ValidatorAttribute() -> void
+static Iodine.Validation.Validator<T>.Seal(in T value) -> Iodine.Validation.Validated<T>

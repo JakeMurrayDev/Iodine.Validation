@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(LibraryTargetFrameworks)</TargetFrameworks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <RootNamespace>Iodine.Validation</RootNamespace>
+    <Description>Source-generated, NativeAOT-compatible, allocation-free-on-success fluent validation.</Description>
+  </PropertyGroup>
+
+  <!-- Bundle the generator into analyzers/dotnet/cs (ADR 0012, 0022). -->
+  <ItemGroup>
+    <ProjectReference Include="..\Iodine.Validation.Generator\Iodine.Validation.Generator.csproj"
+                      ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <None Include="..\Iodine.Validation.Generator\bin\$(Configuration)\netstandard2.0\Iodine.Validation.Generator.dll"
+          Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Iodine.Validation.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- M.E.V IValidatableInfoResolver adapter, endpoint filter, ToProblem() (ADR 0012). -->
+  <PropertyGroup>
+    <TargetFrameworks>$(LibraryTargetFrameworks)</TargetFrameworks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <Description>ASP.NET Core Minimal API integration for Iodine.Validation.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\Iodine.Validation\Iodine.Validation.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,28 @@
+# Architecture Decision Records
+
+| # | Decision |
+|---|---|
+| [0001](0001-rules-are-a-compile-time-spec.md) | Rules are a compile-time specification that never runs |
+| [0002](0002-custom-checks-without-delegates.md) | Custom checks: method groups and inlined lambdas, no delegates |
+| [0003](0003-sync-first-async-before-release.md) | Sync first; async before release |
+| [0004](0004-validation-result-struct-and-union.md) | ValidationResult: zero-allocation struct, non-boxing union on .NET 11 |
+| [0005](0005-sealed-instance-validators-and-di.md) | Sealed instance validators with compile-time DI registration |
+| [0006](0006-explicit-composition-shared-collector.md) | Explicit composition, auto-resolved children, one shared error collector |
+| [0007](0007-struct-errors-and-lazy-messages.md) | Struct errors referencing per-rule descriptors; lazy, localizable messages |
+| [0008](0008-execution-modes-and-cascade.md) | Execution modes and cascade defaults |
+| [0009](0009-severity.md) | Severity: Error, Warning, Info |
+| [0010](0010-conditions-and-cross-property-rules.md) | Conditions precede rules; cross-property comparisons by selector |
+| [0011](0011-include-and-typed-rule-sets.md) | Compile-time Include and typed rule sets |
+| [0012](0012-packaging-and-integrations.md) | Dependency-free core; integrations lit up by references |
+| [0013](0013-dataannotations-lowering.md) | Opt-in DataAnnotations lowering |
+| [0014](0014-case-for-unions-and-hierarchies.md) | `Case<T>` for C# unions and class hierarchies |
+| [0015](0015-validated-proof-type.md) | `Validated<T>` proof type |
+| [0016](0016-rules-contract.md) | The Rules contract |
+| [0017](0017-rule-methods-and-builtin-catalog.md) | `[Rule]` static methods; built-in catalog |
+| [0018](0018-async-and-parallel.md) | Async validation and opt-in parallelism |
+| [0019](0019-performance-guarantees.md) | Performance guarantees and enforcement |
+| [0020](0020-error-shaping-and-path-naming.md) | Error shaping, path naming, attempted values |
+| [0021](0021-protobuf-support.md) | Protobuf support |
+| [0022](0022-project-layout-and-conventions.md) | Project layout, targets, licensing, versioning |
+
+Format: Status, Date, Context (when needed), Decision, Alternatives considered, Consequences. Supersede rather than edit accepted ADRs once implementation begins.
