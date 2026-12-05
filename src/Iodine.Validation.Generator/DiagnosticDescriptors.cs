@@ -1,9 +1,221 @@
 using System;
+using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 
 namespace Iodine.Validation.Generator;
 
 internal static class DiagnosticDescriptors
 {
-    public static DiagnosticDescriptor Get(string id) => throw new ArgumentOutOfRangeException(nameof(id), id, "Unknown diagnostic id.");
+    private const string Category = "Iodine.Validation";
+
+    public static readonly DiagnosticDescriptor ValidatorMustBePartial = Error(
+        "IODINE0001",
+        "Validator must be partial",
+        "'{0}' must be declared partial so the generator can implement the validator",
+        "A validator and every type that contains it must be declared partial, because the generator adds members to them.");
+
+    public static readonly DiagnosticDescriptor ValidatorMustBeSealed = Error(
+        "IODINE0002",
+        "Validator must be sealed",
+        "Validator '{0}' must be sealed",
+        "Validators are sealed so generated validation methods can be non-virtual.");
+
+    public static readonly DiagnosticDescriptor ValidatorMustDeriveFromValidator = Error(
+        "IODINE0003",
+        "Validator must derive from Validator<T>",
+        "Validator '{0}' must derive from Iodine.Validation.Validator<T>",
+        "A [Validator] class must derive from Validator<T>, which names the type it validates.");
+
+    public static readonly DiagnosticDescriptor MissingRulesMethod = Error(
+        "IODINE0004",
+        "Validator has no Rules method",
+        "Validator '{0}' must declare 'static void Rules(RuleSet<{1}> r)'",
+        "Every validator declares its rules in a static Rules method.");
+
+    public static readonly DiagnosticDescriptor InvalidRulesSignature = Error(
+        "IODINE0005",
+        "Rules method has an invalid signature",
+        "The Rules method of '{0}' must be declared 'static void Rules(RuleSet<{1}> r)'",
+        "The Rules method must be static, non-generic, return void and take a single RuleSet<T> parameter for the validated type.");
+
+    public static readonly DiagnosticDescriptor DuplicateRulesMethod = Error(
+        "IODINE0006",
+        "Validator has more than one Rules method",
+        "Validator '{0}' declares more than one Rules method",
+        "A validator declares exactly one Rules method. Only the first one is read.");
+
+    public static readonly DiagnosticDescriptor ValidatedTypeIsMutable = new(
+        "IODINE0007",
+        "Validated type has public setters",
+        "'{0}' has a public setter for '{1}', so Validated<{0}> doesn't prove the value is still valid after it changes",
+        Category,
+        DiagnosticSeverity.Info,
+        isEnabledByDefault: true,
+        description: "Validated<T> is only as strong as the immutability of T.");
+
+    public static readonly DiagnosticDescriptor UnsupportedStatement = Error(
+        "IODINE0010",
+        "Statement not allowed in Rules",
+        "Rules may contain only calls on the rule set; '{0}' isn't allowed",
+        "Rules is a compile-time specification. Use When, Unless and RuleSet for branching and Include for reuse.");
+
+    public static readonly DiagnosticDescriptor NotARuleSetCall = Error(
+        "IODINE0011",
+        "Expression is not a call on the rule set",
+        "Expected a call such as RuleFor, RuleForEach, Must, When, Unless, RuleSet or Include on '{1}', but found '{0}'",
+        "Every statement in Rules must be a call on the rule set parameter or on the parameter of an enclosing When, Unless or RuleSet block.");
+
+    public static readonly DiagnosticDescriptor RuleBlockMustBeLambda = Error(
+        "IODINE0012",
+        "Rule block must be a lambda",
+        "The rules argument of '{0}' must be a lambda with one parameter, such as 'r => r.RuleFor(x => x.Name).NotEmpty()'",
+        "When, Unless and RuleSet take their rules as a lambda whose body is read like the body of Rules.");
+
+    public static readonly DiagnosticDescriptor EmptyRuleChain = new(
+        "IODINE0013",
+        "Rule chain has no rules",
+        "The rule chain for '{0}' has no rules",
+        Category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "A RuleFor or RuleForEach chain without rules validates nothing.");
+
+    public static readonly DiagnosticDescriptor InvalidSelector = Error(
+        "IODINE0020",
+        "Invalid selector",
+        "A selector must be a lambda that reads members of its parameter, such as 'x => x.Address.City'; '{0}' isn't supported",
+        "Selectors are member-access chains on the lambda parameter. Method calls, indexers and other expressions aren't supported.");
+
+    public static readonly DiagnosticDescriptor UnknownRule = Error(
+        "IODINE0030",
+        "Unknown rule",
+        "'{0}' isn't a [Rule] method that accepts a value of type '{1}' with {2} argument(s)",
+        "Every rule in a chain must resolve to a static [Rule] method whose first parameter accepts the chain's value.");
+
+    public static readonly DiagnosticDescriptor UnsupportedRuleArgument = Error(
+        "IODINE0031",
+        "Unsupported rule argument",
+        "The argument '{0}' must be a constant, a static member or a selector lambda",
+        "Rule arguments are read at compile time: a constant, a static field, property or parameterless method, or a selector such as 'x => x.Start'.");
+
+    public static readonly DiagnosticDescriptor LambdaMustHaveExpressionBody = Error(
+        "IODINE0040",
+        "Lambda must have an expression body",
+        "The lambda passed to '{0}' must have an expression body because it is inlined into generated code",
+        "Lambdas in Rules are inlined, so they must be single expressions.");
+
+    public static readonly DiagnosticDescriptor LambdaCapturesVariable = Error(
+        "IODINE0041",
+        "Lambda captures a variable",
+        "The lambda uses '{0}', which has no value because Rules never runs",
+        "Inlined lambdas may use only their own parameters, constants, static members and members of the validator.");
+
+    public static readonly DiagnosticDescriptor InvalidPredicate = Error(
+        "IODINE0042",
+        "Invalid predicate",
+        "The argument of '{0}' must be a lambda or a method group of a static method or a validator method that returns bool and takes {1} parameter(s)",
+        "Must, When and Unless take a capture-free lambda or a method group; the generator emits a direct call or inlines the lambda.");
+
+    public static readonly DiagnosticDescriptor ConditionAfterRule = Error(
+        "IODINE0043",
+        "Condition must precede the rules of the chain",
+        "'{0}' must come before the rules of the chain",
+        "A chain-level When or Unless applies to the whole chain, so it must come first.");
+
+    public static readonly DiagnosticDescriptor ModifierArgumentMustBeConstant = Error(
+        "IODINE0044",
+        "Modifier argument must be a constant",
+        "The argument of '{0}' must be a constant",
+        "WithMessage, WithCode, WithSeverity, WithName and Cascade are baked into generated code, so their arguments must be constants.");
+
+    public static readonly DiagnosticDescriptor ModifierWithoutRule = Error(
+        "IODINE0045",
+        "Modifier doesn't follow a rule",
+        "'{0}' must directly follow a rule that it modifies",
+        "WithMessage, WithCode and WithSeverity modify the rule before them, which can't be a child validator.");
+
+    public static readonly DiagnosticDescriptor InvalidRuleSetName = Error(
+        "IODINE0050",
+        "Invalid rule set",
+        "The rule set must be a single member of the generated Sets enumeration, such as 'Sets.Create'; '{0}' isn't supported",
+        "Rule set names are read from syntax because the Sets enumeration is generated from them.");
+
+    public static readonly DiagnosticDescriptor NotAValidator = Error(
+        "IODINE0060",
+        "Type is not a validator in this compilation",
+        "'{0}' isn't a [Validator] class in this compilation",
+        "SetValidator and Include compose validators declared with [Validator] in the same compilation.");
+
+    public static readonly DiagnosticDescriptor ValidatorTypeMismatch = Error(
+        "IODINE0061",
+        "Validator validates a different type",
+        "'{0}' validates '{1}', which doesn't accept a value of type '{2}'",
+        "A child validator must validate the member type; an included validator must validate T or a base type or interface of T.");
+
+    public static readonly DiagnosticDescriptor ValidatorNotResolvable = Error(
+        "IODINE0062",
+        "Validator can't be resolved",
+        "'{0}' has constructor dependencies; add a field, property or constructor parameter of type '{0}' to '{1}'",
+        "A validator without dependencies is used through its static Instance; otherwise the parent must hold one.");
+
+    public static readonly DiagnosticDescriptor IncludeCycle = Error(
+        "IODINE0063",
+        "Include cycle",
+        "Including '{0}' creates a cycle: {1}",
+        "Validators can't include each other in a cycle.");
+
+    private static readonly ImmutableArray<DiagnosticDescriptor> Own =
+    [
+        ValidatorMustBePartial,
+        ValidatorMustBeSealed,
+        ValidatorMustDeriveFromValidator,
+        MissingRulesMethod,
+        InvalidRulesSignature,
+        DuplicateRulesMethod,
+        ValidatedTypeIsMutable,
+        UnsupportedStatement,
+        NotARuleSetCall,
+        RuleBlockMustBeLambda,
+        EmptyRuleChain,
+        InvalidSelector,
+        UnknownRule,
+        UnsupportedRuleArgument,
+        LambdaMustHaveExpressionBody,
+        LambdaCapturesVariable,
+        InvalidPredicate,
+        ConditionAfterRule,
+        ModifierArgumentMustBeConstant,
+        ModifierWithoutRule,
+        InvalidRuleSetName,
+        NotAValidator,
+        ValidatorTypeMismatch,
+        ValidatorNotResolvable,
+        IncludeCycle,
+    ];
+
+    public static ImmutableArray<DiagnosticDescriptor> All => Own;
+
+    public static DiagnosticDescriptor Get(string id)
+    {
+        foreach (DiagnosticDescriptor descriptor in Own)
+        {
+            if (descriptor.Id == id)
+            {
+                return descriptor;
+            }
+        }
+
+        foreach (DiagnosticDescriptor descriptor in RuleStubDiagnostics.All)
+        {
+            if (descriptor.Id == id)
+            {
+                return descriptor;
+            }
+        }
+
+        throw new ArgumentOutOfRangeException(nameof(id), id, "Unknown diagnostic id.");
+    }
+
+    private static DiagnosticDescriptor Error(string id, string title, string message, string description) =>
+        new(id, title, message, Category, DiagnosticSeverity.Error, isEnabledByDefault: true, description: description);
 }
