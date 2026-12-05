@@ -12,6 +12,9 @@
     <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" VersionOverride="5.12.0" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Remove="**/Snapshots/**" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Iodine.Validation.Generator\Iodine.Validation.Generator.csproj" />
     <ProjectReference Include="..\..\src\Iodine.Validation\Iodine.Validation.csproj" />
   </ItemGroup>
