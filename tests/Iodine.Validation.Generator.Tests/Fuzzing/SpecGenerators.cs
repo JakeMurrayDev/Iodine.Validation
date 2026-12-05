@@ -93,7 +93,7 @@ internal static class SpecGenerators
         (conditions, rules, cont, includeValue, named) => (Node)new ChainNode(
             target,
             forEach,
-            [.. conditions.Where(c => !KnownIssues.Excludes(target, c))],
+            [.. conditions],
             rules,
             cont,
             includeValue,

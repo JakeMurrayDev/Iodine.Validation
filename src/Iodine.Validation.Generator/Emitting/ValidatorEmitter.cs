@@ -477,10 +477,12 @@ internal static class ValidatorEmitter
             }
 
             var conditions = new List<string>();
-            conditions.AddRange(chain.NullGuards.AsImmutableArray().Select(static g => g + " is not null"));
+            string[] guards = [.. chain.NullGuards.AsImmutableArray().Select(static g => g + " is not null")];
+            conditions.AddRange(guards);
             if (chain.Condition is not null)
             {
                 conditions.Add(chain.Condition);
+                conditions.AddRange(guards);
             }
 
             string items = chain.IsForEach ? "__items" + _counter++ : "";
