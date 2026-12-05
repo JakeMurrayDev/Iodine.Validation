@@ -2,8 +2,12 @@
 Iodine.Validation.Cascade
 Iodine.Validation.Cascade.Continue = 1 -> Iodine.Validation.Cascade
 Iodine.Validation.Cascade.Stop = 0 -> Iodine.Validation.Cascade
+Iodine.Validation.CollectionRuleBuilderExtensions
+Iodine.Validation.CollectionRules
 Iodine.Validation.ComparisonRuleBuilderExtensions
 Iodine.Validation.ComparisonRules
+Iodine.Validation.EnumRuleBuilderExtensions
+Iodine.Validation.EnumRules
 Iodine.Validation.ErrorCollector
 Iodine.Validation.ErrorCollector.Add(string! path, Iodine.Validation.RuleDescriptor! rule) -> void
 Iodine.Validation.ErrorCollector.Add(string! path, Iodine.Validation.RuleDescriptor! rule, object? attemptedValue) -> void
@@ -39,6 +43,8 @@ Iodine.Validation.Invalid
 Iodine.Validation.Invalid.Errors.get -> System.ReadOnlySpan<Iodine.Validation.ValidationError>
 Iodine.Validation.Issues
 Iodine.Validation.Issues.All.get -> System.ReadOnlySpan<Iodine.Validation.ValidationError>
+Iodine.Validation.NumberRuleBuilderExtensions
+Iodine.Validation.NumberRules
 Iodine.Validation.PathNaming
 Iodine.Validation.PathNaming.CamelCase = 1 -> Iodine.Validation.PathNaming
 Iodine.Validation.PathNaming.Json = 2 -> Iodine.Validation.PathNaming
@@ -79,6 +85,8 @@ Iodine.Validation.RuleStubAttribute
 Iodine.Validation.RuleStubAttribute.Method.get -> string!
 Iodine.Validation.RuleStubAttribute.RuleStubAttribute(System.Type! rules, string! method) -> void
 Iodine.Validation.RuleStubAttribute.Rules.get -> System.Type!
+Iodine.Validation.SetRuleBuilderExtensions
+Iodine.Validation.SetRules
 Iodine.Validation.Severity
 Iodine.Validation.Severity.Error = 0 -> Iodine.Validation.Severity
 Iodine.Validation.Severity.Info = 2 -> Iodine.Validation.Severity
@@ -138,6 +146,14 @@ Iodine.Validation.ValidatorLifetime
 Iodine.Validation.ValidatorLifetime.Scoped = 1 -> Iodine.Validation.ValidatorLifetime
 Iodine.Validation.ValidatorLifetime.Singleton = 0 -> Iodine.Validation.ValidatorLifetime
 Iodine.Validation.ValidatorLifetime.Transient = 2 -> Iodine.Validation.ValidatorLifetime
+static Iodine.Validation.CollectionRuleBuilderExtensions.Count<T, TElement>(this Iodine.Validation.IRuleBuilder<T, System.Collections.Generic.IEnumerable<TElement>?>! builder, int min, int max) -> Iodine.Validation.IRuleBuilder<T, System.Collections.Generic.IEnumerable<TElement>?>!
+static Iodine.Validation.CollectionRuleBuilderExtensions.MaxCount<T, TElement>(this Iodine.Validation.IRuleBuilder<T, System.Collections.Generic.IEnumerable<TElement>?>! builder, int max) -> Iodine.Validation.IRuleBuilder<T, System.Collections.Generic.IEnumerable<TElement>?>!
+static Iodine.Validation.CollectionRuleBuilderExtensions.MinCount<T, TElement>(this Iodine.Validation.IRuleBuilder<T, System.Collections.Generic.IEnumerable<TElement>?>! builder, int min) -> Iodine.Validation.IRuleBuilder<T, System.Collections.Generic.IEnumerable<TElement>?>!
+static Iodine.Validation.CollectionRuleBuilderExtensions.Unique<T, TElement>(this Iodine.Validation.IRuleBuilder<T, System.Collections.Generic.IEnumerable<TElement>?>! builder) -> Iodine.Validation.IRuleBuilder<T, System.Collections.Generic.IEnumerable<TElement>?>!
+static Iodine.Validation.CollectionRules.Count<TElement>(System.Collections.Generic.IEnumerable<TElement>? value, int min, int max) -> bool
+static Iodine.Validation.CollectionRules.MaxCount<TElement>(System.Collections.Generic.IEnumerable<TElement>? value, int max) -> bool
+static Iodine.Validation.CollectionRules.MinCount<TElement>(System.Collections.Generic.IEnumerable<TElement>? value, int min) -> bool
+static Iodine.Validation.CollectionRules.Unique<TElement>(System.Collections.Generic.IEnumerable<TElement>? value) -> bool
 static Iodine.Validation.ComparisonRuleBuilderExtensions.Equal<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder, System.Func<T, TProperty>! comparison) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
 static Iodine.Validation.ComparisonRuleBuilderExtensions.Equal<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder, TProperty comparisonValue) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
 static Iodine.Validation.ComparisonRuleBuilderExtensions.ExclusiveBetween<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder, System.Func<T, TProperty>! from, System.Func<T, TProperty>! to) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
@@ -188,6 +204,14 @@ static Iodine.Validation.ComparisonRules.LessThanOrEqual<TValue>(TValue value, T
 static Iodine.Validation.ComparisonRules.LessThanOrEqual<TValue>(TValue? value, TValue comparisonValue) -> bool
 static Iodine.Validation.ComparisonRules.LessThanOrEqual<TValue>(TValue? value, TValue? comparisonValue) -> bool
 static Iodine.Validation.ComparisonRules.NotEqual<TValue>(TValue value, TValue comparisonValue) -> bool
+static Iodine.Validation.EnumRuleBuilderExtensions.IsInEnum<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+static Iodine.Validation.EnumRuleBuilderExtensions.IsInEnum<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty?>! builder) -> Iodine.Validation.IRuleBuilder<T, TProperty?>!
+static Iodine.Validation.EnumRules.IsInEnum<TEnum>(TEnum value) -> bool
+static Iodine.Validation.EnumRules.IsInEnum<TEnum>(TEnum? value) -> bool
+static Iodine.Validation.NumberRuleBuilderExtensions.PrecisionScale<T>(this Iodine.Validation.IRuleBuilder<T, decimal>! builder, int precision, int scale, bool ignoreTrailingZeros) -> Iodine.Validation.IRuleBuilder<T, decimal>!
+static Iodine.Validation.NumberRuleBuilderExtensions.PrecisionScale<T>(this Iodine.Validation.IRuleBuilder<T, decimal?>! builder, int precision, int scale, bool ignoreTrailingZeros) -> Iodine.Validation.IRuleBuilder<T, decimal?>!
+static Iodine.Validation.NumberRules.PrecisionScale(decimal value, int precision, int scale, bool ignoreTrailingZeros) -> bool
+static Iodine.Validation.NumberRules.PrecisionScale(decimal? value, int precision, int scale, bool ignoreTrailingZeros) -> bool
 static Iodine.Validation.PresenceRuleBuilderExtensions.Empty<T, TElement>(this Iodine.Validation.IRuleBuilder<T, System.Collections.Generic.IEnumerable<TElement>?>! builder) -> Iodine.Validation.IRuleBuilder<T, System.Collections.Generic.IEnumerable<TElement>?>!
 static Iodine.Validation.PresenceRuleBuilderExtensions.Empty<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
 static Iodine.Validation.PresenceRuleBuilderExtensions.Empty<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty?>! builder) -> Iodine.Validation.IRuleBuilder<T, TProperty?>!
@@ -209,6 +233,10 @@ static Iodine.Validation.PresenceRules.NotEmpty<TValue>(TValue? value) -> bool
 static Iodine.Validation.PresenceRules.NotNull<TValue>(TValue? value) -> bool
 static Iodine.Validation.PresenceRules.Null<TValue>(TValue? value) -> bool
 static Iodine.Validation.RuleSetExtensions.RuleSet<T, TSets>(this Iodine.Validation.RuleSet<T>! ruleSet, TSets sets, System.Action<Iodine.Validation.RuleSet<T>!>! rules) -> void
+static Iodine.Validation.SetRuleBuilderExtensions.In<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder, params TProperty[]! values) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+static Iodine.Validation.SetRuleBuilderExtensions.NotIn<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder, params TProperty[]! values) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+static Iodine.Validation.SetRules.In<TValue>(TValue value, params TValue[]! values) -> bool
+static Iodine.Validation.SetRules.NotIn<TValue>(TValue value, params TValue[]! values) -> bool
 static Iodine.Validation.StringRuleBuilderExtensions.Contains<T>(this Iodine.Validation.IRuleBuilder<T, string?>! builder, string! substring) -> Iodine.Validation.IRuleBuilder<T, string?>!
 static Iodine.Validation.StringRuleBuilderExtensions.EmailAddress<T>(this Iodine.Validation.IRuleBuilder<T, string?>! builder) -> Iodine.Validation.IRuleBuilder<T, string?>!
 static Iodine.Validation.StringRuleBuilderExtensions.EndsWith<T>(this Iodine.Validation.IRuleBuilder<T, string?>! builder, string! suffix) -> Iodine.Validation.IRuleBuilder<T, string?>!
