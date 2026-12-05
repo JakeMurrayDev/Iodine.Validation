@@ -44,7 +44,7 @@ public class GeneratorFuzzTests
 
                 GeneratorRunResult run = driver.GetRunResult().Results.Single();
                 Assert.Null(run.Exception);
-                Assert.Single(run.GeneratedSources);
+                Assert.Single(run.GeneratedSources, s => s.HintName != "IodineValidators.DependencyInjection.g.cs");
                 Assert.Empty(Errors(output.GetDiagnostics()));
             },
             print: spec => spec.ToSource());

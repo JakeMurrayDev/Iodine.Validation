@@ -1,0 +1,175 @@
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+namespace Iodine.Validation.Generator;
+
+internal static class Symbols
+{
+    public const string ValidatorAttribute = "Iodine.Validation.ValidatorAttribute";
+    public const string ValidatorDefaultsAttribute = "Iodine.Validation.ValidatorDefaultsAttribute";
+    public const string RuleAttribute = "Iodine.Validation.RuleAttribute";
+    public const string RuleStubAttribute = "Iodine.Validation.RuleStubAttribute";
+    public const string ValidatorBase = "Iodine.Validation.Validator<T>";
+    public const string RuleSet = "Iodine.Validation.RuleSet<T>";
+    public const string RuleBuilderMetadataName = "Iodine.Validation.IRuleBuilder`2";
+    public const string List = "System.Collections.Generic.List<T>";
+    public const string Flags = "System.FlagsAttribute";
+    public const string Display = "System.ComponentModel.DataAnnotations.DisplayAttribute";
+    public const string JsonPropertyName = "System.Text.Json.Serialization.JsonPropertyNameAttribute";
+    public const string JsonSourceGenerationOptions = "System.Text.Json.Serialization.JsonSourceGenerationOptionsAttribute";
+
+    public static readonly SymbolDisplayFormat FullyQualified = SymbolDisplayFormat.FullyQualifiedFormat;
+
+    public static readonly SymbolDisplayFormat FullyQualifiedNullable =
+        SymbolDisplayFormat.FullyQualifiedFormat.AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
+
+    public static string Name(ISymbol symbol) => symbol.OriginalDefinition.ToDisplayString();
+
+    public static bool Is(ITypeSymbol? type, string name) => type is not null && Name(type) == name;
+
+    public static AttributeData? Attribute(ISymbol symbol, string name) =>
+        symbol.GetAttributes().FirstOrDefault(a => Is(a.AttributeClass, name));
+
+    public static bool HasAttribute(ISymbol symbol, string name) => Attribute(symbol, name) is not null;
+
+    public static TypedConstant? NamedArgument(AttributeData attribute, string name)
+    {
+        foreach (KeyValuePair<string, TypedConstant> pair in attribute.NamedArguments)
+        {
+            if (pair.Key == name)
+            {
+                return pair.Value;
+            }
+        }
+
+        return null;
+    }
+
+    public static string? NamedString(AttributeData? attribute, string name) =>
+        attribute is not null && NamedArgument(attribute, name) is { Value: string value } ? value : null;
+
+    public static bool IsNullableValueType(ITypeSymbol type) =>
+        type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
+
+    public static bool CanBeNull(ITypeSymbol type) => !type.IsValueType || IsNullableValueType(type);
+
+    public static ITypeSymbol? ValidatedType(INamedTypeSymbol validator)
+    {
+        for (INamedTypeSymbol? t = validator.BaseType; t is not null; t = t.BaseType)
+        {
+            if (Is(t, ValidatorBase))
+            {
+                return t.TypeArguments[0];
+            }
+        }
+
+        return null;
+    }
+
+    public static bool IsSourceValidator(INamedTypeSymbol type, Compilation compilation) =>
+        HasAttribute(type.OriginalDefinition, ValidatorAttribute)
+        && SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, compilation.Assembly);
+
+    public static bool HasInstance(INamedTypeSymbol validator)
+    {
+        foreach (SyntaxReference reference in validator.OriginalDefinition.DeclaringSyntaxReferences)
+        {
+            if (reference.GetSyntax() is TypeDeclarationSyntax { ParameterList.Parameters.Count: > 0 })
+            {
+                return false;
+            }
+        }
+
+        return validator.InstanceConstructors.Any(static c => c.Parameters.IsEmpty);
+    }
+
+    public static IMethodSymbol? RulesMethod(INamedTypeSymbol validator) =>
+        validator.OriginalDefinition.GetMembers("Rules").OfType<IMethodSymbol>().FirstOrDefault(static m => m.IsStatic && m.Parameters.Length == 1);
+
+    public static MethodDeclarationSyntax? RulesSyntax(INamedTypeSymbol validator) =>
+        RulesMethod(validator)?.DeclaringSyntaxReferences.Select(static r => r.GetSyntax()).OfType<MethodDeclarationSyntax>().FirstOrDefault();
+
+    public static ISymbol? FindMember(ITypeSymbol type, string name)
+    {
+        foreach (ITypeSymbol candidate in SelfAndBases(type))
+        {
+            foreach (ISymbol member in candidate.GetMembers(name))
+            {
+                if (member is IPropertySymbol { IsStatic: false, IsIndexer: false } or IFieldSymbol { IsStatic: false })
+                {
+                    return member;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public static ITypeSymbol MemberType(ISymbol member) => member switch
+    {
+        IPropertySymbol p => p.Type,
+        IFieldSymbol f => f.Type,
+        IMethodSymbol m => m.ReturnType,
+        _ => throw new System.InvalidOperationException(member.Kind.ToString()),
+    };
+
+    public static IEnumerable<ITypeSymbol> SelfAndBases(ITypeSymbol type)
+    {
+        if (type is ITypeParameterSymbol parameter)
+        {
+            foreach (ITypeSymbol constraint in parameter.ConstraintTypes)
+            {
+                foreach (ITypeSymbol t in SelfAndBases(constraint))
+                {
+                    yield return t;
+                }
+            }
+
+            yield break;
+        }
+
+        for (ITypeSymbol? t = type; t is not null; t = t.BaseType)
+        {
+            yield return t;
+        }
+
+        if (type.TypeKind == TypeKind.Interface)
+        {
+            foreach (INamedTypeSymbol i in type.AllInterfaces)
+            {
+                yield return i;
+            }
+        }
+    }
+
+    public static ITypeSymbol? EnumerableElementType(ITypeSymbol type)
+    {
+        if (type is IArrayTypeSymbol array)
+        {
+            return array.ElementType;
+        }
+
+        if (type.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T)
+        {
+            return ((INamedTypeSymbol)type).TypeArguments[0];
+        }
+
+        foreach (INamedTypeSymbol i in type.AllInterfaces)
+        {
+            if (i.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T)
+            {
+                return i.TypeArguments[0];
+            }
+        }
+
+        return null;
+    }
+
+    public static T? Only<T>(IReadOnlyList<T> items)
+        where T : class => items.Count == 1 ? items[0] : null;
+
+    public static string PascalCase(string name) =>
+        name.Length == 0 || char.IsUpper(name[0]) ? name : char.ToUpperInvariant(name[0]) + name.Substring(1);
+}
