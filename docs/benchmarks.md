@@ -6,15 +6,16 @@ hand-written `if` chain (the baseline), Iodine.Validation and FluentValidation 1
 
 ## Reproduce
 
+Run from the repository root (BenchmarkDotNet locates the project from the working directory):
+
 ```sh
 dotnet run -c Release --project benchmarks/Iodine.Validation.Benchmarks -- \
   --filter '*FlatValidBenchmarks*' '*FlatInvalidBenchmarks*' '*NestedValidBenchmarks*' '*IsValidBenchmarks*' \
-  --inProcess --exporters github
+  --exporters github
 ```
 
-`--inProcess` is required for now: BenchmarkDotNet 0.15.8 does not recognise the `net11.0` runtime and its default
-out-of-process toolchain fails with `GetRuntimeVersion not implemented for NotRecognized`. The in-process emit toolchain
-measures the same JIT-compiled code, but without per-benchmark process isolation. Markdown tables land in
+BenchmarkDotNet 0.16.0-preview.2 is used because 0.15.8 doesn't recognise the `net11.0` runtime. Benchmarks run
+out of process with the default toolchain and job. Markdown tables land in
 `BenchmarkDotNet.Artifacts/results/*-report-github.md`. The per-rule micro-benchmarks in `Rules/` are excluded by the
 filter.
 
@@ -40,76 +41,58 @@ The code lives in `benchmarks/Iodine.Validation.Benchmarks/Scenarios/`.
 ## Results
 
 ```
-BenchmarkDotNet v0.15.8, macOS 27.2.1 (26B131) [Darwin 27.2.0]
+BenchmarkDotNet v0.16.0-preview.2, macOS 27.2.1 [Darwin 27.2.0]
 Apple M5 Pro, 1 CPU, 18 logical and 18 physical cores
 .NET SDK 11.0.100
   [Host] : .NET 11.0.0 (11.0.0, 11.0.26.53018), Arm64 RyuJIT armv8.0-a
-Toolchain=InProcessEmitToolchain, default job (no --job override), 2026-12-06
+Default job, out of process, 2026-12-06
 ```
 
 ### Flat, valid (`FlatValidBenchmarks`)
 
-| Method           | Mean       | Error     | StdDev     | Ratio | Allocated |
-|----------------- |-----------:|----------:|-----------:|------:|----------:|
-| HandWritten      |   2.852 ns | 0.0256 ns |  0.0227 ns |  1.00 |         - |
-| Iodine           |   6.213 ns | 0.1472 ns |  0.2801 ns |  2.18 |         - |
-| FluentValidation | 136.820 ns | 4.2351 ns | 12.4874 ns | 47.97 |     696 B |
+| Method           | Mean       | StdDev     | Ratio | Allocated |
+|----------------- |-----------:|-----------:|------:|----------:|
+| HandWritten      |   4.392 ns |  0.6249 ns |  1.00 |         - |
+| Iodine           |   4.456 ns |  0.2638 ns |  1.03 |         - |
+| FluentValidation | 129.865 ns | 10.2877 ns | 30.07 |     696 B |
 
 ### Flat, invalid (`FlatInvalidBenchmarks`, 4 errors)
 
-| Method           | Mean        | Error     | StdDev    | Ratio | Allocated | Alloc Ratio |
-|----------------- |------------:|----------:|----------:|------:|----------:|------------:|
-| HandWritten      |    25.54 ns |  0.730 ns |  2.153 ns |  1.01 |     216 B |        1.00 |
-| Iodine           |    18.46 ns |  0.688 ns |  2.029 ns |  0.73 |     152 B |        0.70 |
-| FluentValidation | 1,603.31 ns | 24.029 ns | 21.301 ns | 63.22 |    8936 B |       41.37 |
+| Method           | Mean        | StdDev    | Ratio | Allocated |
+|----------------- |------------:|----------:|------:|----------:|
+| HandWritten      |    25.06 ns |  0.867 ns |  1.00 |     216 B |
+| Iodine           |    21.00 ns |  0.906 ns |  0.84 |     152 B |
+| FluentValidation | 1,739.38 ns | 66.593 ns | 69.50 |    8936 B |
 
 ### Nested object + collection, valid (`NestedValidBenchmarks`)
 
-| Method           | Mean        | Error     | StdDev     | Ratio  | Allocated |
-|----------------- |------------:|----------:|-----------:|-------:|----------:|
-| HandWritten      |    17.33 ns |  0.457 ns |   1.347 ns |   1.01 |         - |
-| Iodine           |    18.36 ns |  0.589 ns |   1.736 ns |   1.07 |         - |
-| FluentValidation | 1,929.41 ns | 47.918 ns | 141.287 ns | 112.01 |    5992 B |
+| Method           | Mean        | StdDev    | Ratio | Allocated |
+|----------------- |------------:|----------:|------:|----------:|
+| HandWritten      |    15.69 ns |  0.598 ns |  1.00 |         - |
+| Iodine           |    16.73 ns |  0.367 ns |  1.07 |         - |
+| FluentValidation | 1,363.41 ns | 65.278 ns | 87.03 |    5824 B |
 
 ### `IsValid` vs `Validate`, valid (`IsValidBenchmarks`)
 
-| Method                           | Categories | Mean         | Error      | StdDev      | Ratio  | Allocated |
-|--------------------------------- |----------- |-------------:|-----------:|------------:|-------:|----------:|
-| HandWritten_Flat                 | Flat       |     3.402 ns |  0.0878 ns |   0.2373 ns |   1.00 |         - |
-| Iodine_IsValid_Flat              | Flat       |     4.872 ns |  0.1203 ns |   0.2972 ns |   1.44 |         - |
-| Iodine_Validate_Flat             | Flat       |     5.777 ns |  0.1985 ns |   0.5853 ns |   1.71 |         - |
-| FluentValidation_Validate_Flat   | Flat       |   124.264 ns |  0.8606 ns |   0.8050 ns |  36.69 |     696 B |
-| HandWritten_Nested               | Nested     |    14.741 ns |  0.2975 ns |   0.3055 ns |   1.00 |         - |
-| Iodine_IsValid_Nested            | Nested     |    18.111 ns |  0.3795 ns |   0.6647 ns |   1.23 |         - |
-| Iodine_Validate_Nested           | Nested     |    16.826 ns |  0.2173 ns |   0.1927 ns |   1.14 |         - |
-| FluentValidation_Validate_Nested | Nested     | 1,960.056 ns | 39.2215 ns | 106.7050 ns | 133.02 |    5992 B |
-
-BenchmarkDotNet flagged several of the single-digit-nanosecond results as multimodal, so treat differences under about
-1 ns as noise.
+| Method                           | Categories | Mean         | StdDev     | Ratio | Allocated |
+|--------------------------------- |----------- |-------------:|-----------:|------:|----------:|
+| HandWritten_Flat                 | Flat       |     3.795 ns |  0.0597 ns |  1.00 |         - |
+| Iodine_IsValid_Flat              | Flat       |     3.987 ns |  0.0518 ns |  1.05 |         - |
+| Iodine_Validate_Flat             | Flat       |     4.184 ns |  0.0743 ns |  1.10 |         - |
+| FluentValidation_Validate_Flat   | Flat       |   133.333 ns |  1.7516 ns | 35.14 |     696 B |
+| HandWritten_Nested               | Nested     |    15.401 ns |  0.2672 ns |  1.00 |         - |
+| Iodine_IsValid_Nested            | Nested     |    15.982 ns |  0.7589 ns |  1.04 |         - |
+| Iodine_Validate_Nested           | Nested     |    16.964 ns |  0.7839 ns |  1.10 |         - |
+| FluentValidation_Validate_Nested | Nested     | 1,380.900 ns | 68.8788 ns | 89.69 |    5824 B |
 
 ## Conclusions
 
-- **0 B on valid input: met.** Iodine allocates nothing for `Validate` or `IsValid` on valid input, flat or nested
-  with a collection. FluentValidation allocates 696 B (flat) and 5,992 B (nested) per call on valid input.
-- **Within 1.2× of the hand-written baseline: met for nested, not met for flat.**
-  - Nested `Validate`: 1.07× (and 1.14× in the `IsValid` class run). Nested `IsValid`: 1.23×, just over.
-  - Flat `Validate`: **2.18×** (6.2 ns vs 2.9 ns, about +3.4 ns) and 1.71× in the second run. Flat `IsValid`: **1.44×**
-    (+1.5 ns).
-  - Flat invalid: Iodine is faster than the hand-written baseline (0.73×) and allocates less (152 B vs 216 B), because
-    it stores errors as structs in one array.
-- **Why flat `Validate` misses the target.** The generated code is a plain `if` chain over the same rule methods
-  (`obj/.../generated/.../CreateUserValidator.g.cs`), and at Tier 1 the JIT inlines `Validate` → `ValidateInto` →
-  `ValidateCore` into the caller. The cost is fixed per call, not per rule. Disassembly (`DOTNET_JitDisasm`) of the Tier-1
-  `FlatValidBenchmarks.Iodine` shows a 160-byte stack frame, 96 bytes of which are zeroed in the prolog on every call.
-  The hand-written method uses a 48-byte frame and zeroes 8 bytes. The zeroed slots are the `ErrorCollector` and the
-  `ValidationError` temporaries from the inlined failure-path `__collector.Add(path, rule)` calls. These temporaries
-  hold object references, so the JIT must zero-initialise them even when no rule fails. Add the `ThrowIfNull`, the
-  `(sets & Sets.Default)` test, the path-prefix check and `ToResult`, and you get roughly 3 ns. On a 3 ns validator
-  that doubles the time. On the 17 ns nested validator it disappears into the noise. Fix to try (not applied here,
-  since it touches `src/`): keep the error-construction path out of line, for example by making
-  `ErrorCollector.Add(string, RuleDescriptor)` `[MethodImpl(MethodImplOptions.NoInlining)]`. The hot method then
-  carries no reference-holding struct temporaries.
-- Flat `IsValid` has no collector, and its generated body is the same `if` chain as the baseline. The remaining
-  +1.5 ns covers the `ArgumentNullException.ThrowIfNull` and the `Instance` load. It was not disassembled, so this
-  is unconfirmed.
-- FluentValidation is 37–133× slower than the baseline and allocates on every call, valid or not.
+- **0 B on valid input: met** for `Validate` and `IsValid`, flat and nested with a collection.
+- **Within 1.2× of the hand-written baseline: met in every scenario** (1.03–1.10×).
+- **Invalid input:** Iodine is faster than the hand-written baseline (0.84×) and allocates less (152 B vs 216 B),
+  because errors are structs in one array that reference per-call-site descriptors.
+- **What closed the flat gap.** A first run measured flat `Validate` at 2.18×. Disassembly showed the inlined
+  failure-path `ErrorCollector.Add` calls left reference-holding `ValidationError` temporaries in the hot method, so the
+  JIT zeroed 96 bytes of stack on every call. `ErrorCollector.Add` is now `[MethodImpl(MethodImplOptions.NoInlining)]`,
+  which keeps error construction out of line; the measurements above are with that change.
+- FluentValidation 12 is 30–90× slower than the baseline and allocates on every call, valid or not.

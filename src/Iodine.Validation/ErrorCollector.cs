@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel;
+using System.Runtime.CompilerServices;
 
 namespace Iodine.Validation;
 
@@ -33,6 +34,7 @@ public struct ErrorCollector
     /// </summary>
     /// <param name="path">The location of the issue.</param>
     /// <param name="rule">The descriptor of the rule that produced the issue.</param>
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public void Add(string path, RuleDescriptor rule) => Add(new ValidationError(path, rule));
 
     /// <summary>
@@ -41,6 +43,7 @@ public struct ErrorCollector
     /// <param name="path">The location of the issue.</param>
     /// <param name="rule">The descriptor of the rule that produced the issue.</param>
     /// <param name="attemptedValue">The failing value.</param>
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public void Add(string path, RuleDescriptor rule, object? attemptedValue) => Add(new ValidationError(path, rule, attemptedValue));
 
     /// <summary>
