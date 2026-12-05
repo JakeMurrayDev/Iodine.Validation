@@ -1,11 +1,16 @@
 using System.Text;
 using CsCheck;
+using Iodine.Validation.Generator.Tests.Fuzzing;
 using Microsoft.CodeAnalysis;
 
 namespace Iodine.Validation.Generator.Tests;
 
 public class GeneratorFuzzTests
 {
+    private const int DefaultValidatorIterations = 40;
+
+    private const int InstancesPerValidator = 40;
+
     private static readonly Gen<(string Modifiers, string Keyword)> ContainerKind =
         Gen.OneOf(
             ("", "class"),
@@ -48,6 +53,22 @@ public class GeneratorFuzzTests
                 Assert.Empty(Errors(output.GetDiagnostics()));
             },
             print: spec => spec.ToSource());
+    }
+
+    [Fact]
+    public void Generated_validators_agree_with_the_reference_interpreter()
+    {
+        Gen.Select(SpecGenerators.Validator, SpecGenerators.Model.Array[InstancesPerValidator]).Sample(
+            (spec, models) =>
+            {
+                using GeneratedValidator validator = GeneratedValidator.Load(GeneratedValidator.Source(spec));
+                foreach (FuzzModel model in models)
+                {
+                    Differential.AssertAgrees(spec, validator, model);
+                }
+            },
+            iter: Environment.GetEnvironmentVariable("CsCheck_Iter") is null ? DefaultValidatorIterations : Check.Iter,
+            print: sample => GeneratedValidator.Source(sample.Item1));
     }
 
     private static IEnumerable<string> Errors(IEnumerable<Diagnostic> diagnostics) =>
