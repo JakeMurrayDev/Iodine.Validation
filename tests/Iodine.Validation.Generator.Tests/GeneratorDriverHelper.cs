@@ -23,6 +23,7 @@ internal static class GeneratorDriverHelper
     public static GeneratorDriver CreateDriver() =>
         CSharpGeneratorDriver.Create(
             [new ValidatorGenerator().AsSourceGenerator()],
+            parseOptions: ParseOptions,
             driverOptions: new GeneratorDriverOptions(IncrementalGeneratorOutputKind.None, trackIncrementalGeneratorSteps: true));
 
     private static class Basic

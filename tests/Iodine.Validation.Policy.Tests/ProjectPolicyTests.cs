@@ -1,0 +1,106 @@
+using System.Xml.Linq;
+
+namespace Iodine.Validation.Policy.Tests;
+
+public class ProjectPolicyTests
+{
+    private static readonly Dictionary<string, string[]> AllowedSourceReferences = new(StringComparer.Ordinal)
+    {
+        ["Iodine.Validation"] = ["Iodine.Validation.Generator"],
+        ["Iodine.Validation.Generator"] = [],
+        ["Iodine.Validation.AspNetCore"] = ["Iodine.Validation"],
+        ["Iodine.Validation.Testing"] = ["Iodine.Validation"],
+    };
+
+    [Fact]
+    public void Source_projects_reference_only_allowed_projects()
+    {
+        var violations = new Violations();
+
+        foreach (string project in Repository.Projects("src"))
+        {
+            string name = Path.GetFileNameWithoutExtension(project);
+            string relative = Repository.Relative(project);
+
+            if (!AllowedSourceReferences.TryGetValue(name, out string[]? allowed))
+            {
+                violations.Add(relative, "new source project. Add it to " + nameof(AllowedSourceReferences) + " with the references it may have (ADR 0012, 0023).");
+                continue;
+            }
+
+            foreach (XElement reference in ProjectReferences(project))
+            {
+                string target = Path.GetFileNameWithoutExtension(Include(reference));
+                if (!allowed.Contains(target, StringComparer.Ordinal))
+                {
+                    violations.Add(relative, "references " + target + ", which crosses a package boundary (ADR 0012, 0023).");
+                }
+            }
+        }
+
+        violations.AssertNone("Source project boundaries");
+    }
+
+    [Fact]
+    public void Runtime_references_the_generator_only_as_an_analyzer()
+    {
+        string project = Path.Combine(Repository.Root, "src", "Iodine.Validation", "Iodine.Validation.csproj");
+
+        XElement generator = ProjectReferences(project)
+            .Single(r => r.Attribute("Include")!.Value.Contains("Iodine.Validation.Generator", StringComparison.Ordinal));
+
+        Assert.Equal("false", generator.Attribute("ReferenceOutputAssembly")?.Value);
+    }
+
+    [Fact]
+    public void Test_and_benchmark_projects_reference_only_source_projects()
+    {
+        var violations = new Violations();
+
+        foreach (string project in Repository.Projects("tests").Concat(Repository.Projects("benchmarks")))
+        {
+            foreach (XElement reference in ProjectReferences(project))
+            {
+                string target = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(project)!, Include(reference)));
+                if (!Repository.Relative(target).StartsWith("src/", StringComparison.Ordinal))
+                {
+                    violations.Add(Repository.Relative(project), "references " + Repository.Relative(target) + "; tests and benchmarks may reference only src projects (ADR 0023).");
+                }
+            }
+        }
+
+        violations.AssertNone("Test and benchmark project boundaries");
+    }
+
+    [Fact]
+    public void Core_package_has_no_package_dependencies()
+    {
+        var violations = new Violations();
+        string[] files =
+        [
+            Path.Combine(Repository.Root, "Directory.Build.props"),
+            Path.Combine(Repository.Root, "src", "Directory.Build.props"),
+            Path.Combine(Repository.Root, "src", "Iodine.Validation", "Iodine.Validation.csproj"),
+        ];
+
+        foreach (string file in files)
+        {
+            foreach (XElement reference in XDocument.Load(file).Descendants("PackageReference"))
+            {
+                if (!string.Equals(reference.Attribute("PrivateAssets")?.Value, "all", StringComparison.OrdinalIgnoreCase))
+                {
+                    violations.Add(
+                        Repository.Relative(file),
+                        "PackageReference " + reference.Attribute("Include")?.Value + " would become a dependency of Iodine.Validation. Mark it PrivateAssets=\"all\" or move it (ADR 0012, 0023).");
+                }
+            }
+        }
+
+        violations.AssertNone("Dependency-free core");
+    }
+
+    private static string Include(XElement reference) => reference.Attribute("Include")!.Value.Replace('\\', '/');
+
+    private static IEnumerable<XElement> ProjectReferences(string project) =>
+        XDocument.Load(project).Descendants("ProjectReference");
+}

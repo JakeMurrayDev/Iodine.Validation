@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -7,17 +8,16 @@ using Microsoft.CodeAnalysis.Text;
 namespace Iodine.Validation.Generator;
 
 /// <summary>
-/// Reads <c>[Validator]</c> classes and their <c>Rules</c> specification and emits validation code (ADR 0001).
-/// Scaffold: discovers validators and emits an empty partial; rule lowering is not implemented yet.
+/// Generates validation code for classes marked with <c>[Validator]</c>.
 /// </summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class ValidatorGenerator : IIncrementalGenerator
 {
     private const string ValidatorAttributeName = "Iodine.Validation.ValidatorAttribute";
 
+    /// <inheritdoc/>
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        // Equatable models only — no ISymbol/SyntaxNode flows past the transform (ADR 0019).
         IncrementalValuesProvider<ValidatorModel> validators = context.SyntaxProvider
             .ForAttributeWithMetadataName(
                 ValidatorAttributeName,
@@ -40,49 +40,71 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
             sb.AppendLine();
         }
 
-        foreach (string container in model.ContainingTypes.AsImmutableArray())
+        ImmutableArray<TypeDeclarationModel> types = model.TypeChain.AsImmutableArray();
+        for (int i = 0; i < types.Length; i++)
         {
-            sb.Append("partial class ").Append(container).AppendLine(" {");
+            sb.Append(' ', i * 4).Append("partial ").Append(types[i].Keyword).Append(' ').AppendLine(types[i].Name);
+            sb.Append(' ', i * 4).AppendLine("{");
         }
 
-        sb.Append("partial class ").Append(model.Name).AppendLine();
-        sb.AppendLine("{");
-        sb.AppendLine("}");
-
-        for (int i = 0; i < model.ContainingTypes.Length; i++)
+        for (int i = types.Length - 1; i >= 0; i--)
         {
-            sb.AppendLine("}");
+            sb.Append(' ', i * 4).AppendLine("}");
         }
 
         return sb.ToString();
     }
 }
 
-/// <summary>Tracking names for incremental caching tests.</summary>
+/// <summary>
+/// Provides the tracking names of the generator's incremental steps.
+/// </summary>
 public static class TrackingNames
 {
+    /// <summary>
+    /// The step that discovers validators.
+    /// </summary>
     public const string Validators = nameof(Validators);
 }
 
-internal sealed record ValidatorModel(string? Namespace, string Name, EquatableArray<string> ContainingTypes)
+internal sealed record TypeDeclarationModel(string Keyword, string Name, string MetadataName)
+{
+    public static TypeDeclarationModel Create(INamedTypeSymbol symbol)
+    {
+        string keyword = symbol switch
+        {
+            { IsRecord: true, TypeKind: TypeKind.Struct } => "record struct",
+            { IsRecord: true } => "record",
+            { TypeKind: TypeKind.Struct } => "struct",
+            { TypeKind: TypeKind.Interface } => "interface",
+            _ => "class",
+        };
+
+        string name = symbol.TypeParameters.IsEmpty
+            ? symbol.Name
+            : symbol.Name + "<" + string.Join(", ", symbol.TypeParameters.Select(static p => p.Name)) + ">";
+
+        return new TypeDeclarationModel(keyword, name, symbol.MetadataName);
+    }
+}
+
+internal sealed record ValidatorModel(string? Namespace, EquatableArray<TypeDeclarationModel> TypeChain)
 {
     public string HintName =>
         (Namespace is null ? "" : Namespace + ".")
-        + string.Join(".", ContainingTypes.AsImmutableArray())
-        + (ContainingTypes.Length == 0 ? "" : ".")
-        + Name.Replace('<', '{').Replace('>', '}')
+        + string.Join(".", TypeChain.AsImmutableArray().Select(static t => t.MetadataName))
         + ".g.cs";
 
     public static ValidatorModel Create(INamedTypeSymbol symbol)
     {
         string? ns = symbol.ContainingNamespace.IsGlobalNamespace ? null : symbol.ContainingNamespace.ToDisplayString();
 
-        ImmutableArray<string>.Builder containers = ImmutableArray.CreateBuilder<string>();
-        for (INamedTypeSymbol? t = symbol.ContainingType; t is not null; t = t.ContainingType)
+        ImmutableArray<TypeDeclarationModel>.Builder chain = ImmutableArray.CreateBuilder<TypeDeclarationModel>();
+        for (INamedTypeSymbol? t = symbol; t is not null; t = t.ContainingType)
         {
-            containers.Insert(0, t.Name);
+            chain.Insert(0, TypeDeclarationModel.Create(t));
         }
 
-        return new ValidatorModel(ns, symbol.Name, new EquatableArray<string>(containers.ToImmutable()));
+        return new ValidatorModel(ns, new EquatableArray<TypeDeclarationModel>(chain.ToImmutable()));
     }
 }

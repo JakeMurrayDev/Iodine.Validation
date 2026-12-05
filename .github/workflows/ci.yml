@@ -1,0 +1,133 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+    inputs:
+      benchmarks:
+        description: Run benchmarks
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  CI: "true"
+
+jobs:
+  build-test:
+    name: Build and test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    env:
+      CsCheck_Iter: ${{ github.event_name == 'schedule' && '5000' || '100' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet restore
+      - run: dotnet build -c Release --no-restore
+      - run: dotnet test -c Release --no-build
+      - name: Upload snapshots awaiting review
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: received-snapshots-${{ matrix.os }}
+          path: "**/*.received.*"
+          if-no-files-found: ignore
+
+  aot:
+    name: NativeAOT sample
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet publish tests/Iodine.Validation.AotSample -c Release -o out/aot
+      - run: ./out/aot/Iodine.Validation.AotSample
+      - name: Report binary size
+        run: |
+          size=$(stat -c %s out/aot/Iodine.Validation.AotSample)
+          echo "### NativeAOT sample" >> "$GITHUB_STEP_SUMMARY"
+          echo "Binary size: $((size / 1024)) KiB ($size bytes)" >> "$GITHUB_STEP_SUMMARY"
+
+  pack:
+    name: Pack
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet pack src/Iodine.Validation -c Release -o out/packages
+      - run: dotnet pack src/Iodine.Validation.AspNetCore -c Release -o out/packages
+      - run: dotnet pack src/Iodine.Validation.Testing -c Release -o out/packages
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: out/packages
+
+  review-artifacts:
+    name: Review artifacts
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Public API and generated-code diffs
+        run: |
+          base="origin/${{ github.base_ref }}"
+          {
+            echo "### Public API changes"
+            if git diff --quiet "$base"...HEAD -- '*PublicAPI.*.txt'; then
+              echo "None."
+            else
+              echo '```diff'
+              git diff "$base"...HEAD -- '*PublicAPI.*.txt'
+              echo '```'
+            fi
+            echo
+            echo "### Generated code snapshot changes"
+            if git diff --quiet "$base"...HEAD -- '*.verified.cs'; then
+              echo "None."
+            else
+              echo '```diff'
+              git diff "$base"...HEAD -- '*.verified.cs'
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  benchmarks:
+    name: Benchmarks
+    if: >-
+      github.event_name == 'schedule'
+      || (github.event_name == 'workflow_dispatch' && inputs.benchmarks)
+      || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'benchmarks'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet run -c Release --project benchmarks/Iodine.Validation.Benchmarks -- --filter '*' --exporters github
+      - name: Publish results
+        run: |
+          echo "### Benchmarks" >> "$GITHUB_STEP_SUMMARY"
+          cat BenchmarkDotNet.Artifacts/results/*-report-github.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: BenchmarkDotNet.Artifacts/results

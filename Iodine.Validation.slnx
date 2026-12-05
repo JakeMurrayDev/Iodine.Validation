@@ -8,6 +8,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Iodine.Validation.Tests/Iodine.Validation.Tests.csproj" />
     <Project Path="tests/Iodine.Validation.Generator.Tests/Iodine.Validation.Generator.Tests.csproj" />
+    <Project Path="tests/Iodine.Validation.Policy.Tests/Iodine.Validation.Policy.Tests.csproj" />
     <Project Path="tests/Iodine.Validation.AotSample/Iodine.Validation.AotSample.csproj" />
   </Folder>
   <Folder Name="/benchmarks/">
@@ -22,5 +23,7 @@
     <File Path="Directory.Packages.props" />
     <File Path="global.json" />
     <File Path="README.md" />
+    <File Path="AGENTS.md" />
+    <File Path=".github/workflows/ci.yml" />
   </Folder>
 </Solution>

@@ -24,5 +24,6 @@
 | [0020](0020-error-shaping-and-path-naming.md) | Error shaping, path naming, attempted values |
 | [0021](0021-protobuf-support.md) | Protobuf support |
 | [0022](0022-project-layout-and-conventions.md) | Project layout, targets, licensing, versioning |
+| [0023](0023-automated-guardrails-over-written-guidance.md) | Automated guardrails over written guidance |
 
 Format: Status, Date, Context (when needed), Decision, Alternatives considered, Consequences. Supersede rather than edit accepted ADRs once implementation begins.

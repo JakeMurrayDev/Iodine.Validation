@@ -4,6 +4,9 @@ namespace Iodine.Validation.Generator.Tests;
 
 public class ValidatorGeneratorTests
 {
+    private static readonly IncrementalStepRunReason[] NotReEmitted =
+        [IncrementalStepRunReason.Cached, IncrementalStepRunReason.Unchanged];
+
     private const string Source = """
         using Iodine.Validation;
 
@@ -42,7 +45,6 @@ public class ValidatorGeneratorTests
             .SelectMany(step => step.Outputs)
             .Select(o => o.Reason);
 
-        // Cached = not recomputed; Unchanged = recomputed but equal. Either way nothing is re-emitted.
-        Assert.All(outputs, reason => Assert.Contains(reason, new[] { IncrementalStepRunReason.Cached, IncrementalStepRunReason.Unchanged }));
+        Assert.All(outputs, reason => Assert.Contains(reason, NotReEmitted));
     }
 }

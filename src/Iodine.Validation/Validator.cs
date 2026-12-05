@@ -1,21 +1,26 @@
 namespace Iodine.Validation;
 
 /// <summary>
-/// Base class for generated validators. Declare rules in a <c>static void Rules(RuleSet&lt;T&gt; r)</c> method;
-/// the source generator implements validation from it (ADR 0001, 0005).
+/// Provides the base class for source-generated validators of <typeparamref name="T"/>.
 /// </summary>
-/// <typeparam name="T">The validated type.</typeparam>
+/// <typeparam name="T">The type of the value to validate.</typeparam>
+/// <remarks>
+/// Declare rules in a <c>static void Rules(RuleSet&lt;T&gt; r)</c> method. The source generator reads that method
+/// at compile time and implements validation from it; the method itself never runs.
+/// </remarks>
 public abstract class Validator<T>
 {
-    /// <summary>Initializes a new instance of the <see cref="Validator{T}"/> class.</summary>
+    /// <summary>
+    /// Initializes a new instance of the <see cref="Validator{T}"/> class.
+    /// </summary>
     protected Validator()
     {
     }
 
     /// <summary>
-    /// Creates a <see cref="Validated{T}"/> proof. Only validators (and their generated code) can call this (ADR 0015).
+    /// Creates a <see cref="Validated{T}"/> proof for a value that has passed validation.
     /// </summary>
-    /// <param name="value">A value that has passed validation.</param>
-    /// <returns>The proof wrapper.</returns>
+    /// <param name="value">The value that has passed validation.</param>
+    /// <returns>A <see cref="Validated{T}"/> that wraps <paramref name="value"/>.</returns>
     protected static Validated<T> Seal(in T value) => new(value);
 }

@@ -1,0 +1,8 @@
+T:System.Linq.Enumerable;LINQ allocates on the hot path; use loops over spans (ADR 0019, 0023)
+T:System.Threading.Tasks.Task;Use ValueTask so synchronous completion allocates nothing (ADR 0018, 0023)
+T:System.Threading.Tasks.Task`1;Use ValueTask<T> so synchronous completion allocates nothing (ADR 0018, 0023)
+M:System.String.Format(System.String,System.Object);Formatting boxes and allocates; build strings explicitly on the failure path only (ADR 0007, 0023)
+M:System.String.Format(System.String,System.Object,System.Object);Formatting boxes and allocates; build strings explicitly on the failure path only (ADR 0007, 0023)
+M:System.String.Format(System.String,System.Object,System.Object,System.Object);Formatting boxes and allocates; build strings explicitly on the failure path only (ADR 0007, 0023)
+M:System.String.Format(System.String,System.Object[]);Formatting boxes and allocates; build strings explicitly on the failure path only (ADR 0007, 0023)
+M:System.String.Format(System.IFormatProvider,System.String,System.Object[]);Formatting boxes and allocates; build strings explicitly on the failure path only (ADR 0007, 0023)

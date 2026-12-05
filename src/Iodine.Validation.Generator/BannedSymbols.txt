@@ -1,0 +1,8 @@
+P:System.DateTime.Now;Generator output must be deterministic (ADR 0023)
+P:System.DateTime.UtcNow;Generator output must be deterministic (ADR 0023)
+P:System.DateTime.Today;Generator output must be deterministic (ADR 0023)
+P:System.DateTimeOffset.Now;Generator output must be deterministic (ADR 0023)
+P:System.DateTimeOffset.UtcNow;Generator output must be deterministic (ADR 0023)
+M:System.Guid.NewGuid;Generator output must be deterministic (ADR 0023)
+T:System.Random;Generator output must be deterministic (ADR 0023)
+T:System.Diagnostics.Stopwatch;Generator output must be deterministic (ADR 0023)
