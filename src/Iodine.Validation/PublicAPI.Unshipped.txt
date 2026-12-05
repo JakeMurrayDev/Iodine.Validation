@@ -83,6 +83,8 @@ Iodine.Validation.Severity
 Iodine.Validation.Severity.Error = 0 -> Iodine.Validation.Severity
 Iodine.Validation.Severity.Info = 2 -> Iodine.Validation.Severity
 Iodine.Validation.Severity.Warning = 1 -> Iodine.Validation.Severity
+Iodine.Validation.StringRuleBuilderExtensions
+Iodine.Validation.StringRules
 Iodine.Validation.Valid
 Iodine.Validation.Valid.Valid() -> void
 Iodine.Validation.Valid.Warnings.get -> System.ReadOnlySpan<Iodine.Validation.ValidationError>
@@ -207,6 +209,24 @@ static Iodine.Validation.PresenceRules.NotEmpty<TValue>(TValue? value) -> bool
 static Iodine.Validation.PresenceRules.NotNull<TValue>(TValue? value) -> bool
 static Iodine.Validation.PresenceRules.Null<TValue>(TValue? value) -> bool
 static Iodine.Validation.RuleSetExtensions.RuleSet<T, TSets>(this Iodine.Validation.RuleSet<T>! ruleSet, TSets sets, System.Action<Iodine.Validation.RuleSet<T>!>! rules) -> void
+static Iodine.Validation.StringRuleBuilderExtensions.Contains<T>(this Iodine.Validation.IRuleBuilder<T, string?>! builder, string! substring) -> Iodine.Validation.IRuleBuilder<T, string?>!
+static Iodine.Validation.StringRuleBuilderExtensions.EmailAddress<T>(this Iodine.Validation.IRuleBuilder<T, string?>! builder) -> Iodine.Validation.IRuleBuilder<T, string?>!
+static Iodine.Validation.StringRuleBuilderExtensions.EndsWith<T>(this Iodine.Validation.IRuleBuilder<T, string?>! builder, string! suffix) -> Iodine.Validation.IRuleBuilder<T, string?>!
+static Iodine.Validation.StringRuleBuilderExtensions.Length<T>(this Iodine.Validation.IRuleBuilder<T, string?>! builder, int min, int max) -> Iodine.Validation.IRuleBuilder<T, string?>!
+static Iodine.Validation.StringRuleBuilderExtensions.Matches<T>(this Iodine.Validation.IRuleBuilder<T, string?>! builder, System.Text.RegularExpressions.Regex! regex) -> Iodine.Validation.IRuleBuilder<T, string?>!
+static Iodine.Validation.StringRuleBuilderExtensions.MaximumLength<T>(this Iodine.Validation.IRuleBuilder<T, string?>! builder, int maxLength) -> Iodine.Validation.IRuleBuilder<T, string?>!
+static Iodine.Validation.StringRuleBuilderExtensions.MinimumLength<T>(this Iodine.Validation.IRuleBuilder<T, string?>! builder, int minLength) -> Iodine.Validation.IRuleBuilder<T, string?>!
+static Iodine.Validation.StringRuleBuilderExtensions.StartsWith<T>(this Iodine.Validation.IRuleBuilder<T, string?>! builder, string! prefix) -> Iodine.Validation.IRuleBuilder<T, string?>!
+static Iodine.Validation.StringRuleBuilderExtensions.Url<T>(this Iodine.Validation.IRuleBuilder<T, string?>! builder) -> Iodine.Validation.IRuleBuilder<T, string?>!
+static Iodine.Validation.StringRules.Contains(string? value, string! substring) -> bool
+static Iodine.Validation.StringRules.EmailAddress(string? value) -> bool
+static Iodine.Validation.StringRules.EndsWith(string? value, string! suffix) -> bool
+static Iodine.Validation.StringRules.Length(string? value, int min, int max) -> bool
+static Iodine.Validation.StringRules.Matches(string? value, System.Text.RegularExpressions.Regex! regex) -> bool
+static Iodine.Validation.StringRules.MaximumLength(string? value, int maxLength) -> bool
+static Iodine.Validation.StringRules.MinimumLength(string? value, int minLength) -> bool
+static Iodine.Validation.StringRules.StartsWith(string? value, string! prefix) -> bool
+static Iodine.Validation.StringRules.Url(string? value) -> bool
 static Iodine.Validation.ValidationPath.Combine(string! parent, string! child) -> string!
 static Iodine.Validation.ValidationPath.Index(string! collection, int index) -> string!
 static Iodine.Validation.Validator<T>.Seal(in T value) -> Iodine.Validation.Validated<T>
