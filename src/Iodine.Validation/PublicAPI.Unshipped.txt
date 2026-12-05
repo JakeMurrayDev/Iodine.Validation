@@ -2,6 +2,8 @@
 Iodine.Validation.Cascade
 Iodine.Validation.Cascade.Continue = 1 -> Iodine.Validation.Cascade
 Iodine.Validation.Cascade.Stop = 0 -> Iodine.Validation.Cascade
+Iodine.Validation.ComparisonRuleBuilderExtensions
+Iodine.Validation.ComparisonRules
 Iodine.Validation.ErrorCollector
 Iodine.Validation.ErrorCollector.Add(string! path, Iodine.Validation.RuleDescriptor! rule) -> void
 Iodine.Validation.ErrorCollector.Add(string! path, Iodine.Validation.RuleDescriptor! rule, object? attemptedValue) -> void
@@ -41,6 +43,8 @@ Iodine.Validation.PathNaming
 Iodine.Validation.PathNaming.CamelCase = 1 -> Iodine.Validation.PathNaming
 Iodine.Validation.PathNaming.Json = 2 -> Iodine.Validation.PathNaming
 Iodine.Validation.PathNaming.Member = 0 -> Iodine.Validation.PathNaming
+Iodine.Validation.PresenceRuleBuilderExtensions
+Iodine.Validation.PresenceRules
 Iodine.Validation.RuleArg
 Iodine.Validation.RuleArg.Name.get -> string!
 Iodine.Validation.RuleArg.RuleArg() -> void
@@ -132,6 +136,76 @@ Iodine.Validation.ValidatorLifetime
 Iodine.Validation.ValidatorLifetime.Scoped = 1 -> Iodine.Validation.ValidatorLifetime
 Iodine.Validation.ValidatorLifetime.Singleton = 0 -> Iodine.Validation.ValidatorLifetime
 Iodine.Validation.ValidatorLifetime.Transient = 2 -> Iodine.Validation.ValidatorLifetime
+static Iodine.Validation.ComparisonRuleBuilderExtensions.Equal<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder, System.Func<T, TProperty>! comparison) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.Equal<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder, TProperty comparisonValue) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.ExclusiveBetween<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder, System.Func<T, TProperty>! from, System.Func<T, TProperty>! to) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.ExclusiveBetween<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder, TProperty from, TProperty to) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.ExclusiveBetween<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty?>! builder, System.Func<T, TProperty>! from, System.Func<T, TProperty>! to) -> Iodine.Validation.IRuleBuilder<T, TProperty?>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.ExclusiveBetween<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty?>! builder, TProperty from, TProperty to) -> Iodine.Validation.IRuleBuilder<T, TProperty?>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.GreaterThan<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder, System.Func<T, TProperty>! comparison) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.GreaterThan<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder, TProperty comparisonValue) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.GreaterThan<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty?>! builder, System.Func<T, TProperty>! comparison) -> Iodine.Validation.IRuleBuilder<T, TProperty?>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.GreaterThan<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty?>! builder, System.Func<T, TProperty?>! comparison) -> Iodine.Validation.IRuleBuilder<T, TProperty?>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.GreaterThan<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty?>! builder, TProperty comparisonValue) -> Iodine.Validation.IRuleBuilder<T, TProperty?>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.GreaterThanOrEqual<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder, System.Func<T, TProperty>! comparison) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.GreaterThanOrEqual<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder, TProperty comparisonValue) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.GreaterThanOrEqual<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty?>! builder, System.Func<T, TProperty>! comparison) -> Iodine.Validation.IRuleBuilder<T, TProperty?>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.GreaterThanOrEqual<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty?>! builder, System.Func<T, TProperty?>! comparison) -> Iodine.Validation.IRuleBuilder<T, TProperty?>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.GreaterThanOrEqual<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty?>! builder, TProperty comparisonValue) -> Iodine.Validation.IRuleBuilder<T, TProperty?>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.InclusiveBetween<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder, System.Func<T, TProperty>! from, System.Func<T, TProperty>! to) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.InclusiveBetween<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder, TProperty from, TProperty to) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.InclusiveBetween<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty?>! builder, System.Func<T, TProperty>! from, System.Func<T, TProperty>! to) -> Iodine.Validation.IRuleBuilder<T, TProperty?>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.InclusiveBetween<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty?>! builder, TProperty from, TProperty to) -> Iodine.Validation.IRuleBuilder<T, TProperty?>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.LessThan<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder, System.Func<T, TProperty>! comparison) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.LessThan<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder, TProperty comparisonValue) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.LessThan<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty?>! builder, System.Func<T, TProperty>! comparison) -> Iodine.Validation.IRuleBuilder<T, TProperty?>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.LessThan<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty?>! builder, System.Func<T, TProperty?>! comparison) -> Iodine.Validation.IRuleBuilder<T, TProperty?>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.LessThan<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty?>! builder, TProperty comparisonValue) -> Iodine.Validation.IRuleBuilder<T, TProperty?>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.LessThanOrEqual<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder, System.Func<T, TProperty>! comparison) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.LessThanOrEqual<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder, TProperty comparisonValue) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.LessThanOrEqual<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty?>! builder, System.Func<T, TProperty>! comparison) -> Iodine.Validation.IRuleBuilder<T, TProperty?>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.LessThanOrEqual<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty?>! builder, System.Func<T, TProperty?>! comparison) -> Iodine.Validation.IRuleBuilder<T, TProperty?>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.LessThanOrEqual<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty?>! builder, TProperty comparisonValue) -> Iodine.Validation.IRuleBuilder<T, TProperty?>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.NotEqual<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder, System.Func<T, TProperty>! comparison) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+static Iodine.Validation.ComparisonRuleBuilderExtensions.NotEqual<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder, TProperty comparisonValue) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+static Iodine.Validation.ComparisonRules.Equal<TValue>(TValue value, TValue comparisonValue) -> bool
+static Iodine.Validation.ComparisonRules.ExclusiveBetween<TValue>(TValue value, TValue from, TValue to) -> bool
+static Iodine.Validation.ComparisonRules.ExclusiveBetween<TValue>(TValue? value, TValue from, TValue to) -> bool
+static Iodine.Validation.ComparisonRules.GreaterThan<TValue>(TValue value, TValue comparisonValue) -> bool
+static Iodine.Validation.ComparisonRules.GreaterThan<TValue>(TValue? value, TValue comparisonValue) -> bool
+static Iodine.Validation.ComparisonRules.GreaterThan<TValue>(TValue? value, TValue? comparisonValue) -> bool
+static Iodine.Validation.ComparisonRules.GreaterThanOrEqual<TValue>(TValue value, TValue comparisonValue) -> bool
+static Iodine.Validation.ComparisonRules.GreaterThanOrEqual<TValue>(TValue? value, TValue comparisonValue) -> bool
+static Iodine.Validation.ComparisonRules.GreaterThanOrEqual<TValue>(TValue? value, TValue? comparisonValue) -> bool
+static Iodine.Validation.ComparisonRules.InclusiveBetween<TValue>(TValue value, TValue from, TValue to) -> bool
+static Iodine.Validation.ComparisonRules.InclusiveBetween<TValue>(TValue? value, TValue from, TValue to) -> bool
+static Iodine.Validation.ComparisonRules.LessThan<TValue>(TValue value, TValue comparisonValue) -> bool
+static Iodine.Validation.ComparisonRules.LessThan<TValue>(TValue? value, TValue comparisonValue) -> bool
+static Iodine.Validation.ComparisonRules.LessThan<TValue>(TValue? value, TValue? comparisonValue) -> bool
+static Iodine.Validation.ComparisonRules.LessThanOrEqual<TValue>(TValue value, TValue comparisonValue) -> bool
+static Iodine.Validation.ComparisonRules.LessThanOrEqual<TValue>(TValue? value, TValue comparisonValue) -> bool
+static Iodine.Validation.ComparisonRules.LessThanOrEqual<TValue>(TValue? value, TValue? comparisonValue) -> bool
+static Iodine.Validation.ComparisonRules.NotEqual<TValue>(TValue value, TValue comparisonValue) -> bool
+static Iodine.Validation.PresenceRuleBuilderExtensions.Empty<T, TElement>(this Iodine.Validation.IRuleBuilder<T, System.Collections.Generic.IEnumerable<TElement>?>! builder) -> Iodine.Validation.IRuleBuilder<T, System.Collections.Generic.IEnumerable<TElement>?>!
+static Iodine.Validation.PresenceRuleBuilderExtensions.Empty<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+static Iodine.Validation.PresenceRuleBuilderExtensions.Empty<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty?>! builder) -> Iodine.Validation.IRuleBuilder<T, TProperty?>!
+static Iodine.Validation.PresenceRuleBuilderExtensions.Empty<T>(this Iodine.Validation.IRuleBuilder<T, string?>! builder) -> Iodine.Validation.IRuleBuilder<T, string?>!
+static Iodine.Validation.PresenceRuleBuilderExtensions.NotEmpty<T, TElement>(this Iodine.Validation.IRuleBuilder<T, System.Collections.Generic.IEnumerable<TElement>?>! builder) -> Iodine.Validation.IRuleBuilder<T, System.Collections.Generic.IEnumerable<TElement>?>!
+static Iodine.Validation.PresenceRuleBuilderExtensions.NotEmpty<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+static Iodine.Validation.PresenceRuleBuilderExtensions.NotEmpty<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty?>! builder) -> Iodine.Validation.IRuleBuilder<T, TProperty?>!
+static Iodine.Validation.PresenceRuleBuilderExtensions.NotEmpty<T>(this Iodine.Validation.IRuleBuilder<T, string?>! builder) -> Iodine.Validation.IRuleBuilder<T, string?>!
+static Iodine.Validation.PresenceRuleBuilderExtensions.NotNull<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+static Iodine.Validation.PresenceRuleBuilderExtensions.Null<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+static Iodine.Validation.PresenceRules.Empty(string? value) -> bool
+static Iodine.Validation.PresenceRules.Empty<TElement>(System.Collections.Generic.IEnumerable<TElement>? value) -> bool
+static Iodine.Validation.PresenceRules.Empty<TValue>(TValue value) -> bool
+static Iodine.Validation.PresenceRules.Empty<TValue>(TValue? value) -> bool
+static Iodine.Validation.PresenceRules.NotEmpty(string? value) -> bool
+static Iodine.Validation.PresenceRules.NotEmpty<TElement>(System.Collections.Generic.IEnumerable<TElement>? value) -> bool
+static Iodine.Validation.PresenceRules.NotEmpty<TValue>(TValue value) -> bool
+static Iodine.Validation.PresenceRules.NotEmpty<TValue>(TValue? value) -> bool
+static Iodine.Validation.PresenceRules.NotNull<TValue>(TValue? value) -> bool
+static Iodine.Validation.PresenceRules.Null<TValue>(TValue? value) -> bool
 static Iodine.Validation.RuleSetExtensions.RuleSet<T, TSets>(this Iodine.Validation.RuleSet<T>! ruleSet, TSets sets, System.Action<Iodine.Validation.RuleSet<T>!>! rules) -> void
 static Iodine.Validation.ValidationPath.Combine(string! parent, string! child) -> string!
 static Iodine.Validation.ValidationPath.Index(string! collection, int index) -> string!
