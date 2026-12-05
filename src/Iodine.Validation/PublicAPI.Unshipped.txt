@@ -2,6 +2,9 @@
 Iodine.Validation.Cascade
 Iodine.Validation.Cascade.Continue = 1 -> Iodine.Validation.Cascade
 Iodine.Validation.Cascade.Stop = 0 -> Iodine.Validation.Cascade
+Iodine.Validation.DictionaryMessageFormatter
+Iodine.Validation.DictionaryMessageFormatter.DictionaryMessageFormatter(System.Collections.Generic.IReadOnlyDictionary<string!, string!>! templates) -> void
+Iodine.Validation.DictionaryMessageFormatter.GetTemplate(Iodine.Validation.RuleDescriptor! rule, System.Globalization.CultureInfo! culture) -> string?
 Iodine.Validation.ErrorCollector
 Iodine.Validation.ErrorCollector.Add(string! path, Iodine.Validation.RuleDescriptor! rule) -> void
 Iodine.Validation.ErrorCollector.Add(string! path, Iodine.Validation.RuleDescriptor! rule, object? attemptedValue) -> void
@@ -11,6 +14,11 @@ Iodine.Validation.ErrorCollector.ErrorCount.get -> int
 Iodine.Validation.ErrorCollector.PrefixPaths(int start, string! collection, int index) -> void
 Iodine.Validation.ErrorCollector.PrefixPaths(int start, string! segment) -> void
 Iodine.Validation.ErrorCollector.ToResult() -> Iodine.Validation.ValidationResult
+Iodine.Validation.ErrorNode
+Iodine.Validation.ErrorNode.Children.get -> System.Collections.Generic.IReadOnlyList<Iodine.Validation.ErrorNode!>!
+Iodine.Validation.ErrorNode.Errors.get -> System.Collections.Generic.IReadOnlyList<Iodine.Validation.ValidationError>!
+Iodine.Validation.ErrorNode.Name.get -> string!
+Iodine.Validation.ErrorNode.Path.get -> string!
 Iodine.Validation.IObjectRuleBuilder<T>
 Iodine.Validation.IObjectRuleBuilder<T>.EvenIfPropertiesInvalid() -> Iodine.Validation.IObjectRuleBuilder<T>!
 Iodine.Validation.IObjectRuleBuilder<T>.WithCode(string! code) -> Iodine.Validation.IObjectRuleBuilder<T>!
@@ -29,6 +37,8 @@ Iodine.Validation.IRuleBuilder<T, TProperty>.WithCode(string! code) -> Iodine.Va
 Iodine.Validation.IRuleBuilder<T, TProperty>.WithMessage(string! message) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
 Iodine.Validation.IRuleBuilder<T, TProperty>.WithName(string! displayName) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
 Iodine.Validation.IRuleBuilder<T, TProperty>.WithSeverity(Iodine.Validation.Severity severity) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+Iodine.Validation.IValidationMessageFormatter
+Iodine.Validation.IValidationMessageFormatter.GetTemplate(Iodine.Validation.RuleDescriptor! rule, System.Globalization.CultureInfo! culture) -> string?
 Iodine.Validation.IValidator<T>
 Iodine.Validation.IValidator<T>.IsValid(in T value) -> bool
 Iodine.Validation.IValidator<T>.TryValidate(in T value, out Iodine.Validation.Validated<T> validated, out Iodine.Validation.ValidationResult result) -> bool
@@ -88,6 +98,7 @@ Iodine.Validation.Validated<T>.Value.get -> T
 Iodine.Validation.ValidationError
 Iodine.Validation.ValidationError.AttemptedValue.get -> object?
 Iodine.Validation.ValidationError.Code.get -> string!
+Iodine.Validation.ValidationError.FormatMessage(Iodine.Validation.IValidationMessageFormatter? formatter = null, System.Globalization.CultureInfo? culture = null) -> string!
 Iodine.Validation.ValidationError.Path.get -> string!
 Iodine.Validation.ValidationError.Rule.get -> Iodine.Validation.RuleDescriptor!
 Iodine.Validation.ValidationError.Severity.get -> Iodine.Validation.Severity
@@ -96,8 +107,12 @@ Iodine.Validation.ValidationError.ValidationError(string! path, Iodine.Validatio
 Iodine.Validation.ValidationPath
 Iodine.Validation.ValidationResult
 Iodine.Validation.ValidationResult.Errors.get -> System.ReadOnlySpan<Iodine.Validation.ValidationError>
+Iodine.Validation.ValidationResult.ForPath(string! path) -> Iodine.Validation.ValidationError[]!
+Iodine.Validation.ValidationResult.ForPathPrefix(string! prefix) -> Iodine.Validation.ValidationError[]!
 Iodine.Validation.ValidationResult.HasValue.get -> bool
 Iodine.Validation.ValidationResult.IsValid.get -> bool
+Iodine.Validation.ValidationResult.ToDictionary(Iodine.Validation.IValidationMessageFormatter? formatter = null, System.Globalization.CultureInfo? culture = null) -> System.Collections.Generic.Dictionary<string!, string![]!>!
+Iodine.Validation.ValidationResult.ToTree() -> Iodine.Validation.ErrorNode!
 Iodine.Validation.ValidationResult.TryGetValue(out Iodine.Validation.Invalid! invalid) -> bool
 Iodine.Validation.ValidationResult.TryGetValue(out Iodine.Validation.Valid valid) -> bool
 Iodine.Validation.ValidationResult.ValidationResult() -> void

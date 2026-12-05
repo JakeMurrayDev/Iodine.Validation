@@ -1,3 +1,6 @@
+using System;
+using System.Globalization;
+
 namespace Iodine.Validation;
 
 /// <summary>
@@ -42,4 +45,25 @@ public readonly struct ValidationError
     /// Gets the error code of the issue.
     /// </summary>
     public string Code => Rule.Code;
+
+    /// <summary>
+    /// Formats the message of the issue. Nothing is formatted until this method is called.
+    /// </summary>
+    /// <param name="formatter">The source of the message template, such as localized resources; <see langword="null"/> to use <see cref="RuleDescriptor.DefaultTemplate"/>.</param>
+    /// <param name="culture">The culture used to look up the template and format argument values; <see langword="null"/> for the invariant culture.</param>
+    /// <returns>The formatted message.</returns>
+    /// <remarks>
+    /// The template is the one <paramref name="formatter"/> supplies, or <see cref="RuleDescriptor.DefaultTemplate"/> when it supplies none.
+    /// These placeholders are replaced: <c>{DisplayName}</c>, <c>{PropertyName}</c>, <c>{PropertyValue}</c> (only when
+    /// <see cref="AttemptedValue"/> is not <see langword="null"/>), <c>{ComparisonName}</c> (only for cross-property rules), and
+    /// each named rule argument, such as <c>{MaxLength}</c>. Values that implement <see cref="IFormattable"/> are formatted
+    /// with <paramref name="culture"/>. Any other placeholder is kept verbatim.
+    /// </remarks>
+    public string FormatMessage(IValidationMessageFormatter? formatter = null, CultureInfo? culture = null)
+    {
+        RuleDescriptor rule = Rule ?? throw new InvalidOperationException("The error has no rule descriptor.");
+        CultureInfo resolved = culture ?? CultureInfo.InvariantCulture;
+        string template = formatter?.GetTemplate(rule, resolved) ?? rule.DefaultTemplate;
+        return MessageTemplate.Format(this, template, resolved);
+    }
 }

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 #if NET11_0_OR_GREATER
 using System.Runtime.CompilerServices;
 #endif
@@ -103,4 +105,37 @@ public readonly struct ValidationResult
         invalid = null!;
         return false;
     }
+
+    /// <summary>
+    /// Formats every issue and groups the messages by path, in the shape of <c>ValidationProblemDetails.Errors</c>.
+    /// </summary>
+    /// <param name="formatter">The source of message templates; <see langword="null"/> to use each rule's default template.</param>
+    /// <param name="culture">The culture of the messages; <see langword="null"/> for the invariant culture.</param>
+    /// <returns>The messages keyed by path, with paths in the order they first appear and messages in the order they were found.</returns>
+    /// <remarks>Issues of every severity are included.</remarks>
+    public Dictionary<string, string[]> ToDictionary(IValidationMessageFormatter? formatter = null, CultureInfo? culture = null) =>
+        ErrorShaping.ToDictionary(Errors, formatter, culture);
+
+    /// <summary>
+    /// Gets the issues at exactly <paramref name="path"/>.
+    /// </summary>
+    /// <param name="path">The path, such as <c>Lines[2].Sku</c>; an empty string for the root.</param>
+    /// <returns>The issues at <paramref name="path"/>, of every severity, in the order they were found.</returns>
+    public ValidationError[] ForPath(string path) => ErrorShaping.ForPath(Errors, path);
+
+    /// <summary>
+    /// Gets the issues at <paramref name="prefix"/> or below it.
+    /// </summary>
+    /// <param name="prefix">The path of the subtree, such as <c>Lines[2]</c>; an empty string for every issue.</param>
+    /// <returns>
+    /// The issues whose path is <paramref name="prefix"/> or continues it with <c>.</c> or <c>[</c>, of every severity, in the order they were found.
+    /// </returns>
+    public ValidationError[] ForPathPrefix(string prefix) => ErrorShaping.ForPathPrefix(Errors, prefix);
+
+    /// <summary>
+    /// Builds a tree of path segments from the issues.
+    /// </summary>
+    /// <returns>The root node, whose descendants follow the path segments, such as <c>Lines</c> → <c>[2]</c> → <c>Sku</c>.</returns>
+    /// <remarks>Issues of every severity are included.</remarks>
+    public ErrorNode ToTree() => ErrorNode.Build(Errors);
 }
