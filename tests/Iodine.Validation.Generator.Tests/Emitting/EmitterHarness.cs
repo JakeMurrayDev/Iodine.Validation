@@ -58,7 +58,7 @@ internal static class EmitterHarness
     {
         string[] problems = compilation.GetDiagnostics()
             .Where(d => d.Severity >= DiagnosticSeverity.Warning)
-            .Where(d => !(d.Id == "CS1591" && d.Location.SourceTree?.FilePath == "User.cs"))
+            .Where(d => !(d.Id == "CS1591" && d.Location.SourceTree?.FilePath.EndsWith(".g.cs", StringComparison.Ordinal) == false))
             .Select(d => d.ToString())
             .ToArray();
         Assert.True(problems.Length == 0, string.Join("\n", problems) + "\n\n" + string.Join("\n\n", compilation.SyntaxTrees.Skip(1).Select(t => t.ToString())));
