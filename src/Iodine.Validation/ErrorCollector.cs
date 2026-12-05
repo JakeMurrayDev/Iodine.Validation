@@ -65,9 +65,10 @@ public struct ErrorCollector
     /// <param name="index">The index of the element.</param>
     public void PrefixPaths(int start, string collection, int index)
     {
-        if (start < _count)
+        for (int i = start; i < _count; i++)
         {
-            PrefixPaths(start, ValidationPath.Index(collection, index));
+            ValidationError e = _items![i];
+            _items[i] = new ValidationError(ValidationPath.Index(collection, index, e.Path), e.Rule, e.AttemptedValue);
         }
     }
 

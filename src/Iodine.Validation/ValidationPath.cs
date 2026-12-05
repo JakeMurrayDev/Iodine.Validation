@@ -1,3 +1,4 @@
+using System;
 using System.ComponentModel;
 using System.Globalization;
 
@@ -36,6 +37,35 @@ public static class ValidationPath
     /// <param name="collection">The path of the collection, such as <c>Lines</c>.</param>
     /// <param name="index">The index of the element.</param>
     /// <returns>The element path, such as <c>Lines[2]</c>.</returns>
-    public static string Index(string collection, int index) =>
-        string.Concat(collection, "[", index.ToString(CultureInfo.InvariantCulture), "]");
+    public static string Index(string collection, int index) => Index(collection, index, string.Empty);
+
+    internal static string Index(string collection, int index, string child)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+
+        int digits = 1;
+        for (int remaining = index; remaining >= 10; remaining /= 10)
+        {
+            digits++;
+        }
+
+        bool dot = child.Length != 0 && child[0] != '[';
+        int length = collection.Length + digits + 2 + (dot ? 1 : 0) + child.Length;
+
+        return string.Create(length, (collection, index, child, dot), static (span, state) =>
+        {
+            state.collection.AsSpan().CopyTo(span);
+            int position = state.collection.Length;
+            span[position++] = '[';
+            state.index.TryFormat(span[position..], out int written, default, CultureInfo.InvariantCulture);
+            position += written;
+            span[position++] = ']';
+            if (state.dot)
+            {
+                span[position++] = '.';
+            }
+
+            state.child.AsSpan().CopyTo(span[position..]);
+        });
+    }
 }
