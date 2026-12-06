@@ -33,8 +33,58 @@ if (!expected.AsSpan().SequenceEqual(actual))
     return 1;
 }
 
+var checkout = CheckoutValidator.Instance;
+ValidationResult checkoutOk = await checkout.ValidateAsync(new Checkout("ada@example.com", ["SKU1", "SKU2"], valid));
+ValidationResult checkoutBad = await checkout.ValidateAsync(new Checkout(Inventory.Taken, ["SKU1", "missing", "SKU3"], valid));
+IAsyncValidator<Order> orders = validator;
+ValidationResult viaInterface = await orders.ValidateAsync(invalid);
+
+string[] checkoutPaths = new string[checkoutBad.Errors.Length];
+for (int i = 0; i < checkoutPaths.Length; i++)
+{
+    checkoutPaths[i] = checkoutBad.Errors[i].Path;
+}
+
+if (!checkoutOk.IsValid || !await checkout.IsValidAsync(new Checkout("ada@example.com", [], valid)) || viaInterface.Errors.Length != expected.Length
+    || !checkoutPaths.AsSpan().SequenceEqual(["Email", "Skus[1]"]))
+{
+    Console.WriteLine("AOT FAILED: async paths were " + string.Join(", ", checkoutPaths));
+    return 1;
+}
+
 Console.WriteLine("AOT OK");
 return 0;
+
+internal static class Inventory
+{
+    public const string Taken = "taken@example.com";
+
+    [Rule(Message = "{DisplayName} is already registered.")]
+    public static ValueTask<bool> EmailIsFree(string? email, CancellationToken cancellationToken) => new(email != Taken);
+
+    [Rule(Message = "{DisplayName} doesn't exist.")]
+    public static async ValueTask<bool> SkuExists(string? sku, CancellationToken cancellationToken)
+    {
+        await Task.Yield();
+        return sku != "missing";
+    }
+}
+
+internal sealed record Checkout(string Email, List<string> Skus, Order Order);
+
+[Validator]
+internal sealed partial class CheckoutValidator : Validator<Checkout>
+{
+    static void Rules(RuleSet<Checkout> r)
+    {
+        r.RuleFor(x => x.Order).SetValidator<OrderValidator>();
+        r.Parallel(p =>
+        {
+            p.RuleFor(x => x.Email).NotEmpty().EmailIsFree();
+            p.RuleForEach(x => x.Skus).SkuExists().InParallel(2);
+        });
+    }
+}
 
 internal enum OrderStatus
 {
