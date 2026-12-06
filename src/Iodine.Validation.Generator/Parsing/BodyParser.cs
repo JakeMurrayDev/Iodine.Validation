@@ -47,6 +47,12 @@ internal static class BodyParser
         }
 
         FluentCall root = calls[0];
+        if (root.Name == "IncludeDataAnnotations" && calls.Count == 1 && root.Arguments.Count == 0)
+        {
+            nodes.AddRange(DataAnnotations.Lower(context, root));
+            return;
+        }
+
         RuleNodeModel? node = root.Name switch
         {
             "RuleFor" or "RuleForEach" => ChainParser.ParseProperty(context, calls, scope),

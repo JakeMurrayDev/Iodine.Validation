@@ -273,6 +273,7 @@ static Iodine.Validation.StringRules.Url(string? value) -> bool
 static Iodine.Validation.ValidationPath.Combine(string! parent, string! child) -> string!
 static Iodine.Validation.ValidationPath.Index(string! collection, int index) -> string!
 static Iodine.Validation.Validator<T>.Seal(in T value) -> Iodine.Validation.Validated<T>
+Iodine.Validation.RuleSet<T>.IncludeDataAnnotations() -> void
 static Iodine.Validation.CollectionRuleBuilderExtensions.Unique<T, TElement, TKey>(this Iodine.Validation.IRuleBuilder<T, System.Collections.Generic.IEnumerable<TElement>?>! builder, System.Func<TElement, TKey>! keySelector) -> Iodine.Validation.IRuleBuilder<T, System.Collections.Generic.IEnumerable<TElement>?>!
 static Iodine.Validation.CollectionRules.Unique<TElement, TKey>(System.Collections.Generic.IEnumerable<TElement>? value, System.Func<TElement, TKey>! keySelector) -> bool
 static Iodine.Validation.StringRuleBuilderExtensions.Base64String<T>(this Iodine.Validation.IRuleBuilder<T, string?>! builder) -> Iodine.Validation.IRuleBuilder<T, string?>!

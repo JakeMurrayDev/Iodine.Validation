@@ -65,4 +65,14 @@ public sealed class RuleSet<T>
     /// <typeparam name="TValidator">The validator whose rules to include.</typeparam>
     public void Include<TValidator>()
         where TValidator : class => throw RuleSpecification.NotRunnable();
+
+    /// <summary>
+    /// Lowers the DataAnnotations validation attributes on the members of <typeparamref name="T"/> to rules, at compile time.
+    /// </summary>
+    /// <remarks>
+    /// The rules take the place of this call, one rule chain per annotated member in declaration order, as if they had been
+    /// written here. No attribute is instantiated and no reflection runs. Attributes that can't be lowered, such as custom
+    /// <c>ValidationAttribute</c> subclasses and <c>IValidatableObject</c>, produce a compiler warning.
+    /// </remarks>
+    public void IncludeDataAnnotations() => throw RuleSpecification.NotRunnable();
 }
