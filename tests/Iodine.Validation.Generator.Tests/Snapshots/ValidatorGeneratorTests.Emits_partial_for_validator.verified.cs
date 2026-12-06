@@ -87,7 +87,18 @@ partial class CreateUserValidator : global::Iodine.Validation.IValidator<global:
 
     global::Iodine.Validation.ValidationResult global::Iodine.Validation.IValidator<global::Sample.CreateUser>.Validate(in global::Sample.CreateUser value) => Validate(in value);
 
-    internal void ValidateInto(in global::Sample.CreateUser __instance, ref global::Iodine.Validation.ErrorCollector __collector, string? __pathPrefix, Sets __sets = Sets.Default)
+    /// <summary>
+    /// This API supports the Iodine.Validation infrastructure and is not intended to be used directly from your code.
+    /// </summary>
+    /// <param name="__instance">The value to validate.</param>
+    /// <param name="__collector">The collector that receives the issues.</param>
+    /// <param name="__pathPrefix">The path to prefix to the paths of the issues, or <see langword="null"/> to leave them unchanged.</param>
+    /// <param name="__sets">The rule sets to apply.</param>
+    /// <remarks>
+    /// Code that the Iodine.Validation generator emits calls this method to compose validators, including validators in other assemblies.
+    /// </remarks>
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public void ValidateInto(in global::Sample.CreateUser __instance, ref global::Iodine.Validation.ErrorCollector __collector, string? __pathPrefix, Sets __sets = Sets.Default)
     {
         int __start = __collector.Count;
         ValidateCore(in __instance, ref __collector, __sets);

@@ -142,9 +142,9 @@ internal static class DiagnosticDescriptors
 
     public static readonly DiagnosticDescriptor NotAValidator = Error(
         "IODINE0060",
-        "Type is not a validator in this compilation",
-        "'{0}' isn't a [Validator] class in this compilation",
-        "SetValidator and Include compose validators declared with [Validator] in the same compilation.");
+        "Type is not a validator",
+        "'{0}' isn't a [Validator] class",
+        "SetValidator and Include compose classes declared with [Validator], in this project or in a referenced assembly built with the Iodine.Validation generator.");
 
     public static readonly DiagnosticDescriptor ValidatorTypeMismatch = Error(
         "IODINE0061",

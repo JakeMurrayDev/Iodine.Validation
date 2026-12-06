@@ -70,7 +70,23 @@ internal static class Symbols
 
     public static bool IsSourceValidator(INamedTypeSymbol type, Compilation compilation) =>
         HasAttribute(type.OriginalDefinition, ValidatorAttribute)
-        && SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, compilation.Assembly);
+        && IsInCompilation(type, compilation);
+
+    public static bool IsInCompilation(INamedTypeSymbol type, Compilation compilation) =>
+        SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, compilation.Assembly);
+
+    public static bool IsValidator(INamedTypeSymbol type, Compilation compilation) =>
+        HasAttribute(type.OriginalDefinition, ValidatorAttribute)
+        && (IsInCompilation(type, compilation) || (GeneratedSets(type) is not null && HasValidateInto(type)));
+
+    public static INamedTypeSymbol? GeneratedSets(INamedTypeSymbol validator) =>
+        validator.GetTypeMembers("Sets").FirstOrDefault(static t => t.TypeKind == TypeKind.Enum);
+
+    public static bool HasGeneratedInstance(INamedTypeSymbol validator) =>
+        validator.GetMembers("Instance").OfType<IPropertySymbol>().Any(p => p.IsStatic && SymbolEqualityComparer.Default.Equals(p.Type, validator));
+
+    private static bool HasValidateInto(INamedTypeSymbol validator) =>
+        validator.GetMembers("ValidateInto").OfType<IMethodSymbol>().Any(static m => !m.IsStatic && m.DeclaredAccessibility == Accessibility.Public && m.Parameters.Length == 4);
 
     public static bool HasInstance(INamedTypeSymbol validator)
     {

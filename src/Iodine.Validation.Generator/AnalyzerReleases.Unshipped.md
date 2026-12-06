@@ -26,7 +26,7 @@ IODINE0043 | Iodine.Validation | Error | Condition must precede the rules of the
 IODINE0044 | Iodine.Validation | Error | Modifier argument must be a constant
 IODINE0045 | Iodine.Validation | Error | Modifier doesn't follow a rule
 IODINE0050 | Iodine.Validation | Error | Invalid rule set
-IODINE0060 | Iodine.Validation | Error | Type is not a validator in this compilation
+IODINE0060 | Iodine.Validation | Error | Type is not a validator
 IODINE0061 | Iodine.Validation | Error | Validator validates a different type
 IODINE0062 | Iodine.Validation | Error | Validator can't be resolved
 IODINE0063 | Iodine.Validation | Error | Include cycle

@@ -264,7 +264,18 @@ internal static class ValidatorEmitter
         private void WriteValidateInto(CodeWriter w)
         {
             w.Line();
-            w.Open("internal void ValidateInto(in " + _modelType + " __instance, ref " + Collector + " __collector, string? __pathPrefix, Sets __sets = Sets.Default)");
+            w.Line("/// <summary>");
+            w.Line("/// This API supports the Iodine.Validation infrastructure and is not intended to be used directly from your code.");
+            w.Line("/// </summary>");
+            w.Line("/// <param name=\"__instance\">The value to validate.</param>");
+            w.Line("/// <param name=\"__collector\">The collector that receives the issues.</param>");
+            w.Line("/// <param name=\"__pathPrefix\">The path to prefix to the paths of the issues, or <see langword=\"null\"/> to leave them unchanged.</param>");
+            w.Line("/// <param name=\"__sets\">The rule sets to apply.</param>");
+            w.Line("/// <remarks>");
+            w.Line("/// Code that the Iodine.Validation generator emits calls this method to compose validators, including validators in other assemblies.");
+            w.Line("/// </remarks>");
+            w.Line("[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]");
+            w.Open("public void ValidateInto(in " + _modelType + " __instance, ref " + Collector + " __collector, string? __pathPrefix, Sets __sets = Sets.Default)");
             w.Line("int __start = __collector.Count;");
             w.Line("ValidateCore(in __instance, ref __collector, __sets);");
             w.Open("if (__pathPrefix is not null && __collector.Count != __start)");

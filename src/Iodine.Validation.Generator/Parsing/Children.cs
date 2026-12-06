@@ -20,7 +20,7 @@ internal static class Children
 
         if (context.SemanticModel.GetTypeInfo(typeArgument, context.CancellationToken).Type is not INamedTypeSymbol validator
             || validator.TypeKind == TypeKind.Error
-            || !Symbols.IsSourceValidator(validator, context.Compilation)
+            || !Symbols.IsValidator(validator, context.Compilation)
             || Symbols.ValidatedType(validator) is not { } validated)
         {
             context.Report(DiagnosticDescriptors.NotAValidator, typeArgument, typeArgument.ToString());
@@ -61,7 +61,7 @@ internal static class Children
             validatorType,
             accessor,
             validatorType + ".Sets",
-            new EquatableArray<string>(SetNames(validator)),
+            new EquatableArray<string>(Symbols.IsInCompilation(validator, context.Compilation) ? SetNames(validator) : MetadataSetNames(validator)),
             !include && Symbols.CanBeNull(source));
     }
 
@@ -88,6 +88,20 @@ internal static class Children
         return names.ToImmutable();
     }
 
+    private static ImmutableArray<string> MetadataSetNames(INamedTypeSymbol validator)
+    {
+        var names = ImmutableArray.CreateBuilder<string>();
+        foreach (IFieldSymbol member in Symbols.GeneratedSets(validator)!.GetMembers().OfType<IFieldSymbol>())
+        {
+            if (member.HasConstantValue && member.Name != "Default")
+            {
+                names.Add(member.Name);
+            }
+        }
+
+        return names.ToImmutable();
+    }
+
     public static string? SetName(ExpressionSyntax expression) =>
         expression is MemberAccessExpressionSyntax { Name: IdentifierNameSyntax name, Expression: var sets }
         && (sets is IdentifierNameSyntax { Identifier.ValueText: "Sets" } || sets is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Sets" })
@@ -96,7 +110,7 @@ internal static class Children
 
     private static string? Accessor(ParserContext context, INamedTypeSymbol validator)
     {
-        if (Symbols.HasInstance(validator))
+        if (Symbols.IsInCompilation(validator, context.Compilation) ? Symbols.HasInstance(validator) : Symbols.HasGeneratedInstance(validator))
         {
             return validator.ToDisplayString(Symbols.FullyQualified) + ".Instance";
         }
@@ -178,7 +192,7 @@ internal static class Children
 
     private static IEnumerable<INamedTypeSymbol> Includes(ParserContext context, INamedTypeSymbol validator)
     {
-        if (Symbols.RulesSyntax(validator) is not { } rules)
+        if (!Symbols.IsInCompilation(validator, context.Compilation) || Symbols.RulesSyntax(validator) is not { } rules)
         {
             yield break;
         }
