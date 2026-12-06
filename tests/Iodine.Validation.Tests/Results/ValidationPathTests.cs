@@ -17,6 +17,26 @@ public class ValidationPathTests
     }
 
     [Theory]
+    [InlineData("Settings", "key", "Settings[\"key\"]")]
+    [InlineData("Settings", "", "Settings[\"\"]")]
+    [InlineData("Settings", "a\"b", "Settings[\"a\\\"b\"]")]
+    [InlineData("Settings", "a\\b", "Settings[\"a\\\\b\"]")]
+    [InlineData("", "k", "[\"k\"]")]
+    public void Key_quotes_and_escapes_string_keys(string dictionary, string key, string expected)
+    {
+        ValidationPath.Key(dictionary, key).Should().Be(expected);
+    }
+
+    [Fact]
+    public void Key_formats_other_keys_with_the_invariant_culture()
+    {
+        ValidationPath.Key("Ids", 42).Should().Be("Ids[42]");
+        ValidationPath.Key("Ids", -7L).Should().Be("Ids[-7]");
+        ValidationPath.Key("Flags", true).Should().Be("Flags[True]");
+        ValidationPath.Key("Rates", 1.5).Should().Be("Rates[1.5]");
+    }
+
+    [Theory]
     [InlineData("Lines", 0, "Lines[0]")]
     [InlineData("Lines", 9, "Lines[9]")]
     [InlineData("Lines", 10, "Lines[10]")]

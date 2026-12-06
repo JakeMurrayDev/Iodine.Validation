@@ -273,3 +273,11 @@ static Iodine.Validation.StringRules.Url(string? value) -> bool
 static Iodine.Validation.ValidationPath.Combine(string! parent, string! child) -> string!
 static Iodine.Validation.ValidationPath.Index(string! collection, int index) -> string!
 static Iodine.Validation.Validator<T>.Seal(in T value) -> Iodine.Validation.Validated<T>
+Iodine.Validation.IOneOfBuilder<T, TCase>
+Iodine.Validation.IOneOfBuilder<T, TCase>.Otherwise(System.Action<Iodine.Validation.RuleSet<T>!>! rules) -> void
+Iodine.Validation.IOneOfBuilder<T, TCase>.When(TCase case, System.Action<Iodine.Validation.RuleSet<T>!>! rules) -> Iodine.Validation.IOneOfBuilder<T, TCase>!
+Iodine.Validation.PathNaming.Proto = 3 -> Iodine.Validation.PathNaming
+Iodine.Validation.PathNaming.ProtoJson = 4 -> Iodine.Validation.PathNaming
+Iodine.Validation.RuleSet<T>.OneOf<TCase>(System.Func<T, TCase>! selector) -> Iodine.Validation.IOneOfBuilder<T, TCase>!
+Iodine.Validation.RuleSet<T>.RuleForEachValue<TKey, TValue>(System.Func<T, System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>?>! selector) -> Iodine.Validation.IRuleBuilder<T, TValue>!
+static Iodine.Validation.ValidationPath.Key<TKey>(string! dictionary, TKey key) -> string!

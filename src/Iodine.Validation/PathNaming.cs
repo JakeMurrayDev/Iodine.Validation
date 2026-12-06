@@ -19,4 +19,16 @@ public enum PathNaming
     /// The JSON property name: <c>[JsonPropertyName]</c> when present; otherwise the configured JSON naming policy.
     /// </summary>
     Json = 2,
+
+    /// <summary>
+    /// The protobuf field name, such as <c>shipping_address.postal_code</c>, for members of protobuf-generated messages;
+    /// otherwise the C# member name.
+    /// </summary>
+    Proto = 3,
+
+    /// <summary>
+    /// The protobuf JSON name, such as <c>shippingAddress.postalCode</c>: the field's <c>json_name</c> when it sets one;
+    /// otherwise the lower camel case of the field name. Members of other types use the camel-cased member name.
+    /// </summary>
+    ProtoJson = 4,
 }

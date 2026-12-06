@@ -39,6 +39,48 @@ public static class ValidationPath
     /// <returns>The element path, such as <c>Lines[2]</c>.</returns>
     public static string Index(string collection, int index) => Index(collection, index, string.Empty);
 
+    /// <summary>
+    /// Builds the path of a dictionary entry.
+    /// </summary>
+    /// <typeparam name="TKey">The type of the key.</typeparam>
+    /// <param name="dictionary">The path of the dictionary, such as <c>Settings</c>.</param>
+    /// <param name="key">The key of the entry.</param>
+    /// <returns>The entry path: <c>Settings["key"]</c> for a string key, with <c>"</c> and <c>\</c> escaped; otherwise <c>Settings[5]</c>.</returns>
+    public static string Key<TKey>(string dictionary, TKey key)
+        where TKey : notnull
+    {
+        string text = key switch
+        {
+            string s => Quote(s),
+            IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
+            _ => key.ToString() ?? string.Empty,
+        };
+
+        return string.Concat(dictionary, "[", text, "]");
+    }
+
+    private static string Quote(string key)
+    {
+        if (key.AsSpan().IndexOfAny('"', '\\') < 0)
+        {
+            return string.Concat("\"", key, "\"");
+        }
+
+        var builder = new System.Text.StringBuilder(key.Length + 4);
+        builder.Append('"');
+        foreach (char c in key)
+        {
+            if (c is '"' or '\\')
+            {
+                builder.Append('\\');
+            }
+
+            builder.Append(c);
+        }
+
+        return builder.Append('"').ToString();
+    }
+
     internal static string Index(string collection, int index, string child)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(index);
