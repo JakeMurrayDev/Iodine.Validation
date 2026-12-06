@@ -41,7 +41,8 @@ internal static class RulesParser
             Usings: default,
             StaticArgs: default,
             Nodes: default,
-            Diagnostics: default);
+            Diagnostics: default,
+            ParallelExecution: settings.ParallelExecution);
 
         bool emittable = CheckPartial(symbol, diagnostics);
         if (!symbol.IsSealed)
@@ -82,7 +83,12 @@ internal static class RulesParser
         var parser = new ParserContext(compilation, semanticModel, symbol, modelType, settings, diagnostics, cancellationToken);
         string parameter = rules.ParameterList.Parameters[0].Identifier.ValueText;
         var scope = new Scope(parameter, ImmutableHashSet.Create(parameter));
+        parser.InParallel = settings.ParallelExecution;
         ImmutableArray<RuleNodeModel> nodes = BodyParser.ParseBody(parser, rules.Body, rules.ExpressionBody?.Expression, scope);
+        if (settings.ParallelExecution && !AsyncShape.MayBeAsync(nodes))
+        {
+            diagnostics.Add(DiagnosticFactory.Create(DiagnosticDescriptors.ParallelWithoutAsyncRules, declaration.Identifier.GetLocation(), symbol.Name));
+        }
 
         return model with
         {

@@ -78,6 +78,8 @@ public class RuleStubTests
         { "IODINE0105", "public static class R<T> { [Rule] public static bool M(int value) => true; }" },
         { "IODINE0106", "public static class R { [Rule] private static bool M(int value) => true; }" },
         { "IODINE0107", "public static class R { [Rule] public static bool M(ref int value, out int other) { other = 0; return true; } }" },
+        { "IODINE0108", "public static class R { [Rule] public static System.Threading.Tasks.ValueTask<bool> M(int value) => default; }" },
+        { "IODINE0102", "public static class R { [Rule] public static System.Threading.Tasks.ValueTask<bool> M(System.Threading.CancellationToken cancellationToken) => default; }" },
     };
 
     [Fact]
@@ -123,6 +125,32 @@ public class RuleStubTests
         IMethodSymbol between = stubs.GetMembers("Between").OfType<IMethodSymbol>().First();
         between.TypeParameters.Select(t => t.Name).Should().Equal("TModel1", "TModel");
         between.ReturnType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat).Should().Be("global::Iodine.Validation.IRuleBuilder<TModel1, TModel>");
+    }
+
+    [Fact]
+    public void Async_rule_stubs_leave_out_the_cancellation_token()
+    {
+        Compilation compilation = Compile("""
+            using System.Threading;
+            using System.Threading.Tasks;
+            using Iodine.Validation;
+
+            namespace Good;
+
+            public static class R
+            {
+                [Rule(Message = "{DisplayName} is unknown.")]
+                public static ValueTask<bool> M(string? value, int min, CancellationToken cancellationToken) => default;
+            }
+            """);
+        IMethodSymbol method = compilation.GetSymbolsWithName("M", SymbolFilter.Member, TestContext.Current.CancellationToken).OfType<IMethodSymbol>().Single();
+
+        RuleStubModel model = RuleStubParser.Parse(method, TestContext.Current.CancellationToken);
+        string stubs = string.Concat(RuleStubEmitter.Emit([model]).Select(s => s.Source));
+
+        model.Diagnostics.AsImmutableArray().Should().BeEmpty();
+        stubs.Should().Contain("int min)");
+        stubs.Should().NotContain("CancellationToken");
     }
 
     [Theory]

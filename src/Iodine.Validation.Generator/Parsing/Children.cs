@@ -62,7 +62,9 @@ internal static class Children
             accessor,
             validatorType + ".Sets",
             new EquatableArray<string>(Symbols.IsInCompilation(validator, context.Compilation) ? SetNames(validator) : MetadataSetNames(validator)),
-            !include && Symbols.CanBeNull(source));
+            !include && Symbols.CanBeNull(source),
+            validator.OriginalDefinition.ToDisplayString(Symbols.FullyQualified),
+            Symbols.IsMetadataAsyncValidator(validator, context.Compilation));
     }
 
     public static ImmutableArray<string> SetNames(INamedTypeSymbol validator)

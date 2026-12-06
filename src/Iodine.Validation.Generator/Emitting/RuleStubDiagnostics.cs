@@ -13,9 +13,9 @@ internal static class RuleStubDiagnostics
 
     public static readonly DiagnosticDescriptor RuleMustReturnBool = Create(
         "IODINE0101",
-        "Rule method must return bool",
-        "Rule method '{0}' must return bool",
-        "A [Rule] method returns true when the value is valid and false when it isn't.");
+        "Rule method must return bool or ValueTask<bool>",
+        "Rule method '{0}' must return bool or ValueTask<bool>",
+        "A [Rule] method returns true when the value is valid and false when it isn't; an async rule returns ValueTask<bool>.");
 
     public static readonly DiagnosticDescriptor RuleNeedsValueParameter = Create(
         "IODINE0102",
@@ -53,6 +53,12 @@ internal static class RuleStubDiagnostics
         "Parameter '{1}' of rule method '{0}' must be passed by value or with 'in'",
         "Rules read their value and arguments without changing them, so 'ref' and 'out' parameters aren't allowed.");
 
+    public static readonly DiagnosticDescriptor AsyncCheckNeedsCancellationToken = Create(
+        "IODINE0108",
+        "Async check must take a CancellationToken",
+        "'{0}' returns ValueTask<bool>, so its last parameter must be a CancellationToken",
+        "Async rules and MustAsync checks receive the token passed to ValidateAsync, so they can stop work that is no longer needed.");
+
     public static ImmutableArray<DiagnosticDescriptor> All { get; } =
     [
         RuleMustBeStatic,
@@ -63,6 +69,7 @@ internal static class RuleStubDiagnostics
         RuleClassMustNotBeGeneric,
         RuleMustBeAccessible,
         RuleParameterByReference,
+        AsyncCheckNeedsCancellationToken,
     ];
 
     private static DiagnosticDescriptor Create(string id, string title, string message, string description) =>

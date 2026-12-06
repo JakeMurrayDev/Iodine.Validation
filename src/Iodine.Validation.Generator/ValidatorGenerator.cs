@@ -26,13 +26,20 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
                 transform: static (ctx, ct) => RulesParser.Parse(ctx, ct))
             .WithTrackingName(TrackingNames.Validators);
 
-        context.RegisterSourceOutput(validators, static (spc, model) =>
+        IncrementalValueProvider<EquatableArray<string>> asyncValidators = validators
+            .Select(static (v, _) => AsyncShape.Node(v))
+            .Collect()
+            .Select(static (nodes, _) => AsyncShape.Solve(nodes))
+            .WithTrackingName(TrackingNames.AsyncValidators);
+
+        context.RegisterSourceOutput(validators, static (spc, model) => DiagnosticReporter.Report(spc, model.Diagnostics));
+
+        context.RegisterSourceOutput(validators.Combine(asyncValidators), static (spc, input) =>
         {
-            DiagnosticReporter.Report(spc, model.Diagnostics);
-            string? source = ValidatorEmitter.Emit(model);
+            string? source = ValidatorEmitter.Emit(input.Left, input.Right);
             if (source is not null)
             {
-                spc.AddSource(model.HintName, SourceText.From(source, Encoding.UTF8));
+                spc.AddSource(input.Left.HintName, SourceText.From(source, Encoding.UTF8));
             }
         });
 
@@ -62,7 +69,12 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
 
         IncrementalValueProvider<ImmutableArray<RegistrationModel>> registrations = validators
             .Where(static v => v.ModelType is not null && !v.IsGeneric)
-            .Select(static (v, _) => new RegistrationModel(v.FullyQualifiedName, v.ModelType!, v.Lifetime))
+            .Combine(asyncValidators)
+            .Select(static (input, _) => new RegistrationModel(
+                input.Left.FullyQualifiedName,
+                input.Left.ModelType!,
+                input.Left.Lifetime,
+                input.Right.AsImmutableArray().Contains(input.Left.FullyQualifiedName)))
             .Collect();
 
         context.RegisterSourceOutput(registrations.Combine(hasDependencyInjection), static (spc, input) =>
@@ -94,4 +106,9 @@ public static class TrackingNames
     /// The step that detects Microsoft.Extensions.DependencyInjection.
     /// </summary>
     public const string DependencyInjection = nameof(DependencyInjection);
+
+    /// <summary>
+    /// The step that finds the validators that are async, directly or through the validators they compose.
+    /// </summary>
+    public const string AsyncValidators = nameof(AsyncValidators);
 }

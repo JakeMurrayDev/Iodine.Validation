@@ -164,6 +164,69 @@ internal static class DiagnosticDescriptors
         "Including '{0}' creates a cycle: {1}",
         "Validators can't include each other in a cycle.");
 
+    public static readonly DiagnosticDescriptor MustAsyncCheckIsSync = Error(
+        "IODINE0109",
+        "MustAsync check isn't async",
+        "'{0}' returns bool; use Must for a synchronous check",
+        "MustAsync takes a check that returns ValueTask<bool>. A synchronous check belongs in Must, so the validator doesn't become async without need.");
+
+    public static readonly DiagnosticDescriptor MustCheckIsAsync = Error(
+        "IODINE0110",
+        "Must check is async",
+        "'{0}' returns ValueTask<bool>; use MustAsync for an async check",
+        "Must takes a check that returns bool. An async check belongs in MustAsync, which awaits it and passes the cancellation token.");
+
+    public static readonly DiagnosticDescriptor ParallelBlockStatement = Error(
+        "IODINE0111",
+        "Statement not allowed in a parallel block",
+        "A parallel block may contain only RuleFor and RuleForEach chains; '{0}' isn't allowed",
+        "The chains of a parallel block start together. Put conditions, rule sets, includes and object-level rules outside the block.");
+
+    public static readonly DiagnosticDescriptor ParallelWithoutAsyncRules = new(
+        "IODINE0112",
+        "Parallel execution has no async rules",
+        "'{0}' runs async rules in parallel, but it has no async rules or child validators",
+        Category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "Parallel execution only changes how async rules run, so it has no effect without them.");
+
+    public static readonly DiagnosticDescriptor InParallelRequiresForEach = Error(
+        "IODINE0113",
+        "InParallel requires RuleForEach",
+        "InParallel applies to the elements of a RuleForEach chain, but '{0}' is a RuleFor chain",
+        "InParallel validates the elements of a collection concurrently, so it needs a RuleForEach chain.");
+
+    public static readonly DiagnosticDescriptor InvalidMaxDegree = Error(
+        "IODINE0114",
+        "InParallel needs a positive constant",
+        "The argument of InParallel must be a positive constant; '{0}' isn't",
+        "The most elements pending at once is fixed at compile time, so it must be a constant greater than zero.");
+
+    public static readonly DiagnosticDescriptor EvenIfInvalidWithoutAsyncRules = new(
+        "IODINE0115",
+        "EvenIfInvalid on a chain without async rules",
+        "EvenIfInvalid has no effect because the chain for '{0}' has no async rules",
+        Category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "EvenIfInvalid lets a chain's own async rules run on input that is already invalid. Rules that aren't async always run, and child validators decide for their own rules.");
+
+    public static readonly DiagnosticDescriptor ParallelSharedDatabase = new(
+        "IODINE0116",
+        "Parallel async rules may share a database context",
+        "'{0}' runs in parallel and can use '{1}', which isn't safe to use concurrently",
+        Category,
+        DiagnosticSeverity.Info,
+        isEnabledByDefault: true,
+        description: "A database context or connection doesn't support concurrent operations. Run rules that use it sequentially.");
+
+    public static readonly DiagnosticDescriptor AsyncObjectRule = Error(
+        "IODINE0117",
+        "Object-level rules can't be async",
+        "'{0}' is an async object-level rule, which isn't supported; put the async check on a property with RuleFor(...).MustAsync",
+        "Object-level rules run after every property rule and are synchronous. Async checks belong to rule chains.");
+
     private static readonly ImmutableArray<DiagnosticDescriptor> Own =
     [
         ValidatorMustBePartial,
@@ -191,6 +254,15 @@ internal static class DiagnosticDescriptors
         ValidatorTypeMismatch,
         ValidatorNotResolvable,
         IncludeCycle,
+        MustAsyncCheckIsSync,
+        MustCheckIsAsync,
+        ParallelBlockStatement,
+        ParallelWithoutAsyncRules,
+        InParallelRequiresForEach,
+        InvalidMaxDegree,
+        EvenIfInvalidWithoutAsyncRules,
+        ParallelSharedDatabase,
+        AsyncObjectRule,
     ];
 
     public static ImmutableArray<DiagnosticDescriptor> All => Own;

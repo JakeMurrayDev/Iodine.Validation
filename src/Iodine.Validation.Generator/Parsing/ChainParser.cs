@@ -38,6 +38,8 @@ internal static class ChainParser
         string? displayName = null;
         bool stop = true;
         bool includeValue = context.Settings.IncludeValues;
+        FluentCall? evenIfInvalid = null;
+        int maxDegree = 0;
 
         foreach (FluentCall call in calls.Skip(1))
         {
@@ -59,6 +61,19 @@ internal static class ChainParser
                     sawRule = true;
                     string? predicate = Predicates.Lower(context, call, PredicateKind.Value, scope);
                     drafts.Add(predicate is null ? Draft.Dropped : Draft.Check("!" + predicate, "Must", null, null, []));
+                    break;
+
+                case "MustAsync":
+                    sawRule = true;
+                    drafts.Add(AsyncCheck(context, call, scope));
+                    break;
+
+                case "EvenIfInvalid":
+                    evenIfInvalid = call;
+                    break;
+
+                case "InParallel":
+                    maxDegree = MaxDegree(context, call, forEach, selector.MemberPath) ?? maxDegree;
                     break;
 
                 case "SetValidator":
@@ -96,6 +111,22 @@ internal static class ChainParser
             return null;
         }
 
+        if (evenIfInvalid is not null && !drafts.Any(static d => d.IsAsync))
+        {
+            context.Report(DiagnosticDescriptors.EvenIfInvalidWithoutAsyncRules, evenIfInvalid.NameSyntax, selector.MemberPath);
+        }
+
+        if ((context.InParallel || maxDegree > 0) && context.DatabaseDependency() is { } database)
+        {
+            foreach (Draft draft in drafts)
+            {
+                if (draft.IsAsync && draft.UsesInstance && draft.Syntax is not null)
+                {
+                    context.Report(DiagnosticDescriptors.ParallelSharedDatabase, draft.Syntax.NameSyntax, draft.Syntax.Name, database);
+                }
+            }
+        }
+
         var rules = ImmutableArray.CreateBuilder<RuleCallModel>();
         foreach (Draft draft in drafts)
         {
@@ -115,7 +146,7 @@ internal static class ChainParser
                     Keys(context.ModelTypeName + "_" + selector.KeyPath, context.ModelTypeName, code),
                     new EquatableArray<RuleArgModel>([.. draft.Args]),
                     draft.ComparisonName);
-                rules.Add(new RuleCallModel(RuleCallKind.Check, draft.FailureCondition, descriptor, null));
+                rules.Add(new RuleCallModel(RuleCallKind.Check, draft.FailureCondition, descriptor, null, draft.IsAsync));
             }
         }
 
@@ -135,7 +166,9 @@ internal static class ChainParser
             conditions.Count == 0 ? null : string.Join(" && ", conditions),
             stop,
             includeValue,
-            new EquatableArray<RuleCallModel>(rules.ToImmutable()));
+            new EquatableArray<RuleCallModel>(rules.ToImmutable()),
+            evenIfInvalid is not null,
+            maxDegree);
 
         return new RuleNodeModel(RuleNodeKind.Chain, chain, null, null, null, null, default);
     }
@@ -213,14 +246,66 @@ internal static class ChainParser
             return Draft.Dropped;
         }
 
+        bool isAsync = Symbols.IsAsyncRule(rule.Method);
+        if (isAsync)
+        {
+            parts.CallArguments.Add(Selectors.CancellationToken);
+        }
+
         string invocation = rule.Target + "(" + string.Join(", ", parts.CallArguments) + ")";
+        string check = isAsync ? "!await " + invocation + ".ConfigureAwait(false)" : "!" + invocation;
         string failure = parts.Guards.Count == 0
-            ? "!" + invocation
-            : string.Join(" && ", parts.Guards.Select(static g => g + " is not null")) + " && !" + invocation;
+            ? check
+            : string.Join(" && ", parts.Guards.Select(static g => g + " is not null")) + " && " + check;
 
         Draft draft = Draft.Check(failure, rule.Method.Name, rule.Code, rule.Message, parts.Args);
         draft.ComparisonName = parts.ComparisonName;
+        draft.IsAsync = isAsync;
+        draft.Syntax = call;
         return draft;
+    }
+
+    private static Draft AsyncCheck(ParserContext context, FluentCall call, Scope scope)
+    {
+        AsyncCheck? check = Predicates.LowerAsync(context, call, scope);
+        if (check is null)
+        {
+            return Draft.Dropped;
+        }
+
+        bool isRule = check.Method is not null && Symbols.HasAttribute(check.Method, Symbols.RuleAttribute);
+        AttributeData? attribute = isRule ? Symbols.Attribute(check.Method!, Symbols.RuleAttribute) : null;
+        Draft draft = Draft.Check(
+            check.FailureCondition,
+            isRule ? check.Method!.Name : "MustAsync",
+            Symbols.NamedString(attribute, "Code"),
+            Symbols.NamedString(attribute, "Message"),
+            []);
+        draft.IsAsync = true;
+        draft.UsesInstance = check.UsesInstance;
+        draft.Syntax = call;
+        return draft;
+    }
+
+    private static int? MaxDegree(ParserContext context, FluentCall call, bool forEach, string memberPath)
+    {
+        if (!forEach)
+        {
+            context.Report(DiagnosticDescriptors.InParallelRequiresForEach, call.NameSyntax, memberPath);
+            return null;
+        }
+
+        if (Symbols.Only(call.Arguments) is { RefKindKeyword.RawKind: 0 } argument
+            && (argument.NameColon is null || argument.NameColon.Name.Identifier.ValueText == "maxDegree")
+            && context.SemanticModel.GetConstantValue(argument.Expression, context.CancellationToken) is { HasValue: true, Value: int value }
+            && value > 0)
+        {
+            return value;
+        }
+
+        SyntaxNode node = call.Arguments.Count == 1 ? call.Arguments[0] : call.Invocation.ArgumentList;
+        context.Report(DiagnosticDescriptors.InvalidMaxDegree, node, DiagnosticFactory.Shorten(node));
+        return null;
     }
 
     private static void ApplyRuleModifier(ParserContext context, FluentCall call, Draft? target)
@@ -327,6 +412,12 @@ internal static class ChainParser
         public SeverityKind Severity { get; set; }
 
         public string? ComparisonName { get; set; }
+
+        public bool IsAsync { get; set; }
+
+        public bool UsesInstance { get; set; }
+
+        public FluentCall? Syntax { get; set; }
 
         public static Draft Check(string failureCondition, string methodName, string? code, string? message, List<RuleArgModel> args) =>
             new() { FailureCondition = failureCondition, MethodName = methodName, RuleCode = code, RuleMessage = message, Args = args };

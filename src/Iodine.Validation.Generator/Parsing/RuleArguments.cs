@@ -33,8 +33,8 @@ internal static class RuleArguments
     {
         var parts = new RuleCallParts();
         IMethodSymbol method = rule.Method;
-        int ruleParameters = method.Parameters.Length - 1;
-        IParameterSymbol? last = ruleParameters > 0 ? method.Parameters[method.Parameters.Length - 1] : null;
+        int ruleParameters = RuleResolver.RuleArgumentCount(method);
+        IParameterSymbol? last = ruleParameters > 0 ? method.Parameters[ruleParameters] : null;
         SeparatedSyntaxList<ArgumentSyntax> arguments = call.Arguments;
         bool expanded = last is { IsParams: true }
             && (arguments.Count != ruleParameters

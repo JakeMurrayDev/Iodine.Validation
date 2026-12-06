@@ -27,12 +27,19 @@ internal static class RuleStubParser
             Report(RuleStubDiagnostics.RuleMustBeStatic, method.Name);
         }
 
-        if (method.ReturnType.SpecialType != SpecialType.System_Boolean)
+        bool isAsync = Symbols.IsAsyncCheck(method.ReturnType);
+        if (method.ReturnType.SpecialType != SpecialType.System_Boolean && !isAsync)
         {
             Report(RuleStubDiagnostics.RuleMustReturnBool, method.Name);
         }
 
-        if (method.Parameters.IsEmpty)
+        if (isAsync && !Symbols.TakesCancellationToken(method))
+        {
+            Report(RuleStubDiagnostics.AsyncCheckNeedsCancellationToken, method.Name);
+        }
+
+        int ruleParameters = isAsync && Symbols.TakesCancellationToken(method) ? method.Parameters.Length - 1 : method.Parameters.Length;
+        if (ruleParameters == 0)
         {
             Report(RuleStubDiagnostics.RuleNeedsValueParameter, method.Name);
         }
@@ -73,8 +80,8 @@ internal static class RuleStubParser
             MethodName: method.Name,
             TypeParameters: new EquatableArray<string>(method.TypeParameters.Select(static p => p.Name).ToImmutableArray()),
             Constraints: new EquatableArray<string>(method.TypeParameters.Select(Constraint).Where(static c => c is not null).Select(static c => c!).ToImmutableArray()),
-            ValueType: method.Parameters.IsEmpty ? "" : DisplayType(method.Parameters[0].Type),
-            Parameters: new EquatableArray<RuleParameterModel>(method.Parameters.Skip(1).Select(static p => new RuleParameterModel(p.Name, DisplayType(p.Type))).ToImmutableArray()),
+            ValueType: ruleParameters == 0 ? "" : DisplayType(method.Parameters[0].Type),
+            Parameters: new EquatableArray<RuleParameterModel>(method.Parameters.Take(ruleParameters).Skip(1).Select(static p => new RuleParameterModel(p.Name, DisplayType(p.Type))).ToImmutableArray()),
             Diagnostics: new EquatableArray<DiagnosticModel>(diagnostics.ToImmutableArray()));
     }
 

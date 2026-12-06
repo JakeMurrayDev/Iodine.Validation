@@ -38,3 +38,13 @@ IODINE0104 | Iodine.Validation | Error | RuleStubDiagnostics
 IODINE0105 | Iodine.Validation | Error | RuleStubDiagnostics
 IODINE0106 | Iodine.Validation | Error | RuleStubDiagnostics
 IODINE0107 | Iodine.Validation | Error | RuleStubDiagnostics
+IODINE0108 | Iodine.Validation | Error | RuleStubDiagnostics
+IODINE0109 | Iodine.Validation | Error | MustAsync check isn't async
+IODINE0110 | Iodine.Validation | Error | Must check is async
+IODINE0111 | Iodine.Validation | Error | Statement not allowed in a parallel block
+IODINE0112 | Iodine.Validation | Warning | Parallel execution has no async rules
+IODINE0113 | Iodine.Validation | Error | InParallel requires RuleForEach
+IODINE0114 | Iodine.Validation | Error | InParallel needs a positive constant
+IODINE0115 | Iodine.Validation | Warning | EvenIfInvalid on a chain without async rules
+IODINE0116 | Iodine.Validation | Info | Parallel async rules may share a database context
+IODINE0117 | Iodine.Validation | Error | Object-level rules can't be async

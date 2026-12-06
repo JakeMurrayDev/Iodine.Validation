@@ -18,7 +18,8 @@ internal static class DependencyInjectionEmitter
         w.Line("/// </summary>");
         w.Open("internal static class IodineValidatorsServiceCollectionExtensions");
         w.Line("/// <summary>");
-        w.Line("/// Registers every validator generated in this assembly, and each as its <see cref=\"global::Iodine.Validation.IValidator{T}\"/>, unless already registered.");
+        w.Line("/// Registers every validator generated in this assembly that isn't already registered, as itself and as its <see cref=\"global::Iodine.Validation.IAsyncValidator{T}\"/>.");
+        w.Line("/// A validator without async rules is also registered as its <see cref=\"global::Iodine.Validation.IValidator{T}\"/>.");
         w.Line("/// </summary>");
         w.Line("/// <param name=\"services\">The service collection.</param>");
         w.Line("/// <returns>The same service collection.</returns>");
@@ -32,8 +33,15 @@ internal static class DependencyInjectionEmitter
 
             string method = "TryAdd" + registration.Lifetime;
             w.Line("services." + method + "<" + registration.ValidatorType + ">();");
+            if (!registration.IsAsync)
+            {
+                w.Line(
+                    "services." + method + "<global::Iodine.Validation.IValidator<" + registration.ModelType + ">>(static sp => sp.GetRequiredService<"
+                    + registration.ValidatorType + ">());");
+            }
+
             w.Line(
-                "services." + method + "<global::Iodine.Validation.IValidator<" + registration.ModelType + ">>(static sp => sp.GetRequiredService<"
+                "services." + method + "<global::Iodine.Validation.IAsyncValidator<" + registration.ModelType + ">>(static sp => sp.GetRequiredService<"
                 + registration.ValidatorType + ">());");
         }
 
