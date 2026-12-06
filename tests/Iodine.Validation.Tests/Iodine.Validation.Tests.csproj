@@ -2,6 +2,8 @@
   <!-- Runtime + allocation tests. Consumes the generator exactly as a package user would. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <!-- Debug builds compile async state machines as classes; the zero-allocation async tests need the optimized shape users ship. -->
+    <Optimize>true</Optimize>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
