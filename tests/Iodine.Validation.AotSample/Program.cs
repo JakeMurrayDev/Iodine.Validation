@@ -33,6 +33,11 @@ if (!expected.AsSpan().SequenceEqual(actual))
     return 1;
 }
 
+if (!DataAnnotationsSample.Run())
+{
+    return 1;
+}
+
 Console.WriteLine("AOT OK");
 return 0;
 

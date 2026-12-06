@@ -97,6 +97,45 @@ public static class CollectionRules
         }
     }
 
+    /// <summary>
+    /// Checks that no two elements of a collection have equal keys, using the default equality comparer for the keys.
+    /// </summary>
+    /// <typeparam name="TElement">The type of the elements.</typeparam>
+    /// <typeparam name="TKey">The type of the keys.</typeparam>
+    /// <param name="value">The value to validate.</param>
+    /// <param name="keySelector">A function that returns the key of an element.</param>
+    /// <returns><see langword="true"/> if <paramref name="value"/> is <see langword="null"/> or the keys of its elements are distinct; otherwise, <see langword="false"/>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="keySelector"/> is <see langword="null"/>.</exception>
+    /// <remarks>
+    /// The source generator passes a capture-free lambda such as <c>x =&gt; x.Sku</c> as a static lambda, which the compiler
+    /// caches, so a call allocates no delegate. The keys of collections of up to 32 elements are buffered in an array rented
+    /// from <see cref="ArrayPool{T}.Shared"/> and compared pairwise without allocating; collections that expose an indexer are
+    /// read without being enumerated. Larger collections are checked with a
+    /// <see cref="HashSet{T}"/>, which allocates. Every element, including a <see langword="null"/> element, is passed to
+    /// <paramref name="keySelector"/>. Enumerating a sequence that isn't an array or a list allocates if its enumerator is a
+    /// class or a boxed structure.
+    /// </remarks>
+    [Rule(Message = "{DisplayName} must not contain items with duplicate keys.")]
+    public static bool Unique<TElement, TKey>(IEnumerable<TElement>? value, Func<TElement, TKey> keySelector)
+    {
+        ArgumentNullException.ThrowIfNull(keySelector);
+        switch (value)
+        {
+            case null:
+                return true;
+            case TElement[] array:
+                return AreKeysUnique(new ReadOnlySpan<TElement>(array), keySelector);
+            case List<TElement> list:
+                return AreKeysUnique(CollectionsMarshal.AsSpan(list), keySelector);
+            case IReadOnlyList<TElement> readOnlyList when readOnlyList.Count <= SmallCollectionLimit:
+                return AreKeysUniqueSmall(readOnlyList, keySelector);
+            case IList<TElement> indexed when indexed.Count <= SmallCollectionLimit:
+                return AreKeysUniqueSmall(new ReadOnlyListAdapter<TElement>(indexed), keySelector);
+            default:
+                return AreKeysUniqueSequence(value, keySelector);
+        }
+    }
+
     private static int SaturatingIncrement(int value) => value == int.MaxValue ? value : value + 1;
 
     private static bool IsUnique<TElement>(ReadOnlySpan<TElement> elements)
@@ -190,6 +229,110 @@ public static class CollectionRules
                 {
                     return false;
                 }
+            }
+        }
+
+        return true;
+    }
+
+    private static bool AreKeysUnique<TElement, TKey>(ReadOnlySpan<TElement> elements, Func<TElement, TKey> keySelector)
+    {
+        if (elements.Length > SmallCollectionLimit)
+        {
+            var set = new HashSet<TKey>(EqualityComparer<TKey>.Default);
+            foreach (TElement element in elements)
+            {
+                if (!set.Add(keySelector(element)))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        TKey[] keys = ArrayPool<TKey>.Shared.Rent(SmallCollectionLimit);
+        try
+        {
+            for (int i = 0; i < elements.Length; i++)
+            {
+                keys[i] = keySelector(elements[i]);
+            }
+
+            return IsUnique(new ReadOnlySpan<TKey>(keys, 0, elements.Length));
+        }
+        finally
+        {
+            ArrayPool<TKey>.Shared.Return(keys, RuntimeHelpers.IsReferenceOrContainsReferences<TKey>());
+        }
+    }
+
+    private static bool AreKeysUniqueSmall<TList, TElement, TKey>(TList elements, Func<TElement, TKey> keySelector)
+        where TList : IReadOnlyList<TElement>
+    {
+        int count = elements.Count;
+        TKey[] keys = ArrayPool<TKey>.Shared.Rent(SmallCollectionLimit);
+        try
+        {
+            for (int i = 0; i < count; i++)
+            {
+                keys[i] = keySelector(elements[i]);
+            }
+
+            return IsUnique(new ReadOnlySpan<TKey>(keys, 0, count));
+        }
+        finally
+        {
+            ArrayPool<TKey>.Shared.Return(keys, RuntimeHelpers.IsReferenceOrContainsReferences<TKey>());
+        }
+    }
+
+    private static bool AreKeysUniqueSequence<TElement, TKey>(IEnumerable<TElement> value, Func<TElement, TKey> keySelector)
+    {
+        TKey[] keys = ArrayPool<TKey>.Shared.Rent(SmallCollectionLimit);
+        try
+        {
+            using IEnumerator<TElement> enumerator = value.GetEnumerator();
+            int count = 0;
+            while (enumerator.MoveNext())
+            {
+                if (count == SmallCollectionLimit)
+                {
+                    return AreKeysUniqueLarge(new ReadOnlySpan<TKey>(keys, 0, count), enumerator, keySelector);
+                }
+
+                keys[count++] = keySelector(enumerator.Current);
+            }
+
+            return IsUnique(new ReadOnlySpan<TKey>(keys, 0, count));
+        }
+        finally
+        {
+            ArrayPool<TKey>.Shared.Return(keys, RuntimeHelpers.IsReferenceOrContainsReferences<TKey>());
+        }
+    }
+
+    private static bool AreKeysUniqueLarge<TElement, TKey>(ReadOnlySpan<TKey> seen, IEnumerator<TElement> rest, Func<TElement, TKey> keySelector)
+    {
+        var set = new HashSet<TKey>(EqualityComparer<TKey>.Default);
+        foreach (TKey key in seen)
+        {
+            if (!set.Add(key))
+            {
+                return false;
+            }
+        }
+
+        if (!set.Add(keySelector(rest.Current)))
+        {
+            return false;
+        }
+
+        while (rest.MoveNext())
+        {
+            if (!set.Add(keySelector(rest.Current)))
+            {
+                return false;
             }
         }
 

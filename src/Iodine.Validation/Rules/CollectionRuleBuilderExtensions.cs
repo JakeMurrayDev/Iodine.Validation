@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Iodine.Validation;
@@ -53,5 +54,18 @@ public static class CollectionRuleBuilderExtensions
     /// <returns>The same builder.</returns>
     [RuleStub(typeof(CollectionRules), nameof(CollectionRules.Unique))]
     public static IRuleBuilder<T, IEnumerable<TElement>?> Unique<T, TElement>(this IRuleBuilder<T, IEnumerable<TElement>?> builder) =>
+        throw RuleSpecification.NotRunnable();
+
+    /// <summary>
+    /// Adds a rule that no two elements of the collection may have equal keys, using the default equality comparer for the keys. A <see langword="null"/> collection passes.
+    /// </summary>
+    /// <typeparam name="T">The type of the value being validated.</typeparam>
+    /// <typeparam name="TElement">The type of the elements.</typeparam>
+    /// <typeparam name="TKey">The type of the keys.</typeparam>
+    /// <param name="builder">The rule chain.</param>
+    /// <param name="keySelector">A capture-free lambda that returns the key of an element, such as <c>x =&gt; x.Sku</c>.</param>
+    /// <returns>The same builder.</returns>
+    [RuleStub(typeof(CollectionRules), nameof(CollectionRules.Unique))]
+    public static IRuleBuilder<T, IEnumerable<TElement>?> Unique<T, TElement, TKey>(this IRuleBuilder<T, IEnumerable<TElement>?> builder, Func<TElement, TKey> keySelector) =>
         throw RuleSpecification.NotRunnable();
 }

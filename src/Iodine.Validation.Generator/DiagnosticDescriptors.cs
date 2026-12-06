@@ -164,6 +164,36 @@ internal static class DiagnosticDescriptors
         "Including '{0}' creates a cycle: {1}",
         "Validators can't include each other in a cycle.");
 
+    public static readonly DiagnosticDescriptor ValidationAttributeNotLowered = Warning(
+        "IODINE0140",
+        "Validation attribute isn't lowered",
+        "Validation attribute '{0}' on '{1}' isn't lowered to a rule and won't be checked; express it with Must(...)",
+        "IncludeDataAnnotations lowers only the built-in DataAnnotations attributes it knows. Custom ValidationAttribute subclasses and other built-in attributes would need reflection and a ValidationContext at runtime, so they're not checked.");
+
+    public static readonly DiagnosticDescriptor ValidatableObjectNotCalled = Warning(
+        "IODINE0141",
+        "IValidatableObject isn't called",
+        "'{0}' implements IValidatableObject, but IncludeDataAnnotations doesn't call its Validate method; express the check with r.Must(...)",
+        "IValidatableObject.Validate needs a ValidationContext and allocates its results, so IncludeDataAnnotations doesn't call it.");
+
+    public static readonly DiagnosticDescriptor DataAnnotationNotLowerable = Warning(
+        "IODINE0142",
+        "Validation attribute can't be lowered",
+        "'[{0}]' on '{1}' can't be lowered and won't be checked: {2}",
+        "A supported DataAnnotations attribute is applied to a member whose type, or with arguments, that no built-in rule can check.");
+
+    public static readonly DiagnosticDescriptor NoDataAnnotations = Warning(
+        "IODINE0143",
+        "No DataAnnotations to lower",
+        "IncludeDataAnnotations lowers no rules because the members of '{0}' have no DataAnnotations validation attributes",
+        "IncludeDataAnnotations was called for a type without validation attributes on its members, so it has no effect.");
+
+    public static readonly DiagnosticDescriptor ErrorMessagePlaceholderNotMapped = Warning(
+        "IODINE0144",
+        "ErrorMessage placeholder has no equivalent",
+        "The ErrorMessage of '[{0}]' on '{1}' uses the placeholder '{2}', which the lowered rule has no value for",
+        "Numbered placeholders in a DataAnnotations ErrorMessage are translated to named rule arguments. A placeholder the attribute doesn't define is kept as written.");
+
     private static readonly ImmutableArray<DiagnosticDescriptor> Own =
     [
         ValidatorMustBePartial,
@@ -191,6 +221,11 @@ internal static class DiagnosticDescriptors
         ValidatorTypeMismatch,
         ValidatorNotResolvable,
         IncludeCycle,
+        ValidationAttributeNotLowered,
+        ValidatableObjectNotCalled,
+        DataAnnotationNotLowerable,
+        NoDataAnnotations,
+        ErrorMessagePlaceholderNotMapped,
     ];
 
     public static ImmutableArray<DiagnosticDescriptor> All => Own;
@@ -218,4 +253,7 @@ internal static class DiagnosticDescriptors
 
     private static DiagnosticDescriptor Error(string id, string title, string message, string description) =>
         new(id, title, message, Category, DiagnosticSeverity.Error, isEnabledByDefault: true, description: description);
+
+    private static DiagnosticDescriptor Warning(string id, string title, string message, string description) =>
+        new(id, title, message, Category, DiagnosticSeverity.Warning, isEnabledByDefault: true, description: description);
 }

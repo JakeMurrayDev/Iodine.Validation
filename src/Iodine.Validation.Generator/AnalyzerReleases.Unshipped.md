@@ -38,3 +38,8 @@ IODINE0104 | Iodine.Validation | Error | RuleStubDiagnostics
 IODINE0105 | Iodine.Validation | Error | RuleStubDiagnostics
 IODINE0106 | Iodine.Validation | Error | RuleStubDiagnostics
 IODINE0107 | Iodine.Validation | Error | RuleStubDiagnostics
+IODINE0140 | Iodine.Validation | Warning | Validation attribute isn't lowered
+IODINE0141 | Iodine.Validation | Warning | IValidatableObject isn't called
+IODINE0142 | Iodine.Validation | Warning | Validation attribute can't be lowered
+IODINE0143 | Iodine.Validation | Warning | No DataAnnotations to lower
+IODINE0144 | Iodine.Validation | Warning | ErrorMessage placeholder has no equivalent
