@@ -69,7 +69,7 @@ internal static class Snapshot
         }
 
         File.WriteAllText(receivedPath, normalized);
-        Assert.Fail(
+        throw new Xunit.Sdk.XunitException(
             File.Exists(verifiedPath)
                 ? $"Snapshot mismatch. Compare:\n  {verifiedPath}\n  {receivedPath}\nRe-run with {AcceptVariable}=1 to accept."
                 : $"No snapshot yet. Review {receivedPath}, then re-run with {AcceptVariable}=1 to accept.");

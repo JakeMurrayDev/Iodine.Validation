@@ -20,9 +20,9 @@ public class OrderValidatorTests
     {
         ValidationResult result = OrderValidator.Instance.Validate(ValidOrder());
 
-        Assert.True(result.IsValid);
-        Assert.Equal(0, result.Errors.Length);
-        Assert.True(OrderValidator.Instance.IsValid(ValidOrder()));
+        result.IsValid.Should().BeTrue();
+        result.Errors.Length.Should().Be(0);
+        OrderValidator.Instance.IsValid(ValidOrder()).Should().BeTrue();
     }
 
     [Fact]
@@ -43,10 +43,10 @@ public class OrderValidatorTests
 
         ValidationResult result = OrderValidator.Instance.Validate(order);
 
-        Assert.False(result.IsValid);
-        Assert.False(OrderValidator.Instance.IsValid(order));
+        result.IsValid.Should().BeFalse();
+        OrderValidator.Instance.IsValid(order).Should().BeFalse();
         string[] issues = [.. result.Errors.ToArray().Select(e => e.Path + ":" + e.Code + ":" + e.Severity)];
-        Assert.Equal(
+        issues.Should().Equal(
             [
                 "Customer:NotEmpty:Error",
                 "Email:EmailAddress:Error",
@@ -59,10 +59,9 @@ public class OrderValidatorTests
                 "Lines[1].Sku:NotEmpty:Error",
                 "Tags[1]:MaximumLength:Error",
                 "End:GreaterThan:Error",
-            ],
-            issues);
-        Assert.Equal("nope", result.ForPath("Email")[0].AttemptedValue);
-        Assert.Equal("Customer name must not be empty.", result.ForPath("Customer")[0].FormatMessage());
+            ]);
+        result.ForPath("Email")[0].AttemptedValue.Should().Be("nope");
+        result.ForPath("Customer")[0].FormatMessage().Should().Be("Customer name must not be empty.");
     }
 
     [Fact]
@@ -70,7 +69,7 @@ public class OrderValidatorTests
     {
         ValidationResult result = OrderValidator.Instance.Validate(ValidOrder(), OrderValidator.Sets.Bulk);
 
-        Assert.Equal(["Total"], [.. result.Errors.ToArray().Select(e => e.Path)]);
+        result.Errors.ToArray().Select(e => e.Path).Should().Equal(["Total"]);
     }
 
     [Fact]
@@ -79,7 +78,7 @@ public class OrderValidatorTests
         ValidationResult result = OrderValidator.Instance.Validate(ValidOrder(), OrderValidator.Sets.Default | OrderValidator.Sets.Bulk);
 
         string[] paths = [.. result.Errors.ToArray().Select(e => e.Path)];
-        Assert.Equal(["Lines[0].Quantity", "Lines[1].Quantity", "Total"], paths);
+        paths.Should().Equal(["Lines[0].Quantity", "Lines[1].Quantity", "Total"]);
     }
 
     [Fact]
@@ -89,8 +88,8 @@ public class OrderValidatorTests
 
         Address address = order.Shipping!;
         OrderLine line = order.Lines[0];
-        Assert.Equal(0, AllocationAssert.Measure(() => AddressValidator.Instance.Validate(address)));
-        Assert.Equal(0, AllocationAssert.Measure(() => OrderLineValidator.Instance.Validate(line)));
+        AllocationAssert.Measure(() => AddressValidator.Instance.Validate(address)).Should().Be(0);
+        AllocationAssert.Measure(() => OrderLineValidator.Instance.Validate(line)).Should().Be(0);
         AllocationAssert.NoAllocations(() => OrderValidator.Instance.Validate(order));
         AllocationAssert.NoAllocations(() => OrderValidator.Instance.IsValid(order));
         Order bulk = order with { Total = 2000, Lines = [new OrderLine("ABC123", 100), new OrderLine("XYZ", 200)] };

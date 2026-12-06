@@ -1,0 +1,1 @@
+T:Xunit.Assert;Use AwesomeAssertions: value.Should()... (ADR 0026)

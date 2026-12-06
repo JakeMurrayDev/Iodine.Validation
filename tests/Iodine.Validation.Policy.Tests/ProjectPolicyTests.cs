@@ -49,7 +49,7 @@ public class ProjectPolicyTests
         XElement generator = ProjectReferences(project)
             .Single(r => r.Attribute("Include")!.Value.Contains("Iodine.Validation.Generator", StringComparison.Ordinal));
 
-        Assert.Equal("false", generator.Attribute("ReferenceOutputAssembly")?.Value);
+        (generator.Attribute("ReferenceOutputAssembly")?.Value).Should().Be("false");
     }
 
     [Fact]
@@ -97,6 +97,35 @@ public class ProjectPolicyTests
         }
 
         violations.AssertNone("Dependency-free core");
+    }
+
+    [Fact]
+    public void Tests_use_AwesomeAssertions_and_NSubstitute_only()
+    {
+        string[] replaced =
+        [
+            "FluentAssertions", "Shouldly", "NFluent", "Moq", "FakeItEasy", "JustMock", "RhinoMocks", "Telerik.JustMock",
+        ];
+        var violations = new Violations();
+
+        foreach (string project in Repository.Projects("tests").Concat(Repository.Projects("benchmarks")))
+        {
+            string[] packages = XDocument.Load(project).Descendants("PackageReference")
+                .Select(r => r.Attribute("Include")!.Value)
+                .ToArray();
+
+            foreach (string package in packages.Where(p => replaced.Any(r => p.StartsWith(r, StringComparison.OrdinalIgnoreCase))))
+            {
+                violations.Add(Repository.Relative(project), "references " + package + ". Assert with AwesomeAssertions and mock with NSubstitute (ADR 0026).");
+            }
+
+            if (packages.Contains("NSubstitute", StringComparer.Ordinal) && !packages.Contains("NSubstitute.Analyzers.CSharp", StringComparer.Ordinal))
+            {
+                violations.Add(Repository.Relative(project), "references NSubstitute without NSubstitute.Analyzers.CSharp. Add the analyzer with PrivateAssets=\"all\" (ADR 0026).");
+            }
+        }
+
+        violations.AssertNone("Test libraries");
     }
 
     private static string Include(XElement reference) => reference.Attribute("Include")!.Value.Replace('\\', '/');

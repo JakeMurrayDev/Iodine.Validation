@@ -17,12 +17,12 @@ public class AllocationAssertTests
     {
         long allocated = AllocationAssert.Measure(() => s_sink = new byte[64]);
 
-        Assert.True(allocated >= 64);
+        (allocated >= 64).Should().BeTrue();
     }
 
     [Fact]
     public void Fails_when_code_allocates()
     {
-        Assert.ThrowsAny<Exception>(() => AllocationAssert.NoAllocations(() => s_sink = new byte[64]));
+        FluentActions.Invoking(() => AllocationAssert.NoAllocations(() => s_sink = new byte[64])).Should().Throw<Exception>();
     }
 }

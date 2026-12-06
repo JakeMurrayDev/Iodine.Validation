@@ -9,10 +9,10 @@ public class ErrorCollectorTests
 
         ValidationResult result = collector.ToResult();
 
-        Assert.Equal(0, collector.Count);
-        Assert.Equal(0, collector.ErrorCount);
-        Assert.True(result.IsValid);
-        Assert.True(result.Errors.IsEmpty);
+        collector.Count.Should().Be(0);
+        collector.ErrorCount.Should().Be(0);
+        result.IsValid.Should().BeTrue();
+        result.Errors.IsEmpty.Should().BeTrue();
     }
 
     [Fact]
@@ -26,11 +26,11 @@ public class ErrorCollectorTests
 
         ReadOnlySpan<ValidationError> errors = collector.ToResult().Errors;
 
-        Assert.Equal(37, collector.Count);
-        Assert.Equal(37, errors.Length);
+        collector.Count.Should().Be(37);
+        errors.Length.Should().Be(37);
         for (int i = 0; i < errors.Length; i++)
         {
-            Assert.Equal("P" + i, errors[i].Path);
+            errors[i].Path.Should().Be("P" + i);
         }
     }
 
@@ -44,8 +44,8 @@ public class ErrorCollectorTests
         collector.Add("C", TestRules.Note);
         collector.Add("D", TestRules.NotEmpty);
 
-        Assert.Equal(4, collector.Count);
-        Assert.Equal(2, collector.ErrorCount);
+        collector.Count.Should().Be(4);
+        collector.ErrorCount.Should().Be(2);
     }
 
     [Fact]
@@ -56,10 +56,10 @@ public class ErrorCollectorTests
         collector.Add("Age", TestRules.NotEmpty, 42);
 
         ValidationError error = collector.ToResult().Errors[0];
-        Assert.Equal(42, error.AttemptedValue);
-        Assert.Same(TestRules.NotEmpty, error.Rule);
-        Assert.Equal(Severity.Error, error.Severity);
-        Assert.Equal("NotEmpty", error.Code);
+        error.AttemptedValue.Should().Be(42);
+        error.Rule.Should().BeSameAs(TestRules.NotEmpty);
+        error.Severity.Should().Be(Severity.Error);
+        error.Code.Should().Be("NotEmpty");
     }
 
     [Fact]
@@ -76,13 +76,13 @@ public class ErrorCollectorTests
         collector.PrefixPaths(start, "Address");
 
         ReadOnlySpan<ValidationError> errors = collector.ToResult().Errors;
-        Assert.Equal("Name", errors[0].Path);
-        Assert.Equal("Address.City", errors[1].Path);
-        Assert.Equal("x", errors[1].AttemptedValue);
-        Assert.Equal("Address", errors[2].Path);
-        Assert.Same(TestRules.Weak, errors[2].Rule);
-        Assert.Equal("Address[3]", errors[3].Path);
-        Assert.Equal("Address.Lines[1].Sku", errors[4].Path);
+        errors[0].Path.Should().Be("Name");
+        errors[1].Path.Should().Be("Address.City");
+        errors[1].AttemptedValue.Should().Be("x");
+        errors[2].Path.Should().Be("Address");
+        errors[2].Rule.Should().BeSameAs(TestRules.Weak);
+        errors[3].Path.Should().Be("Address[3]");
+        errors[4].Path.Should().Be("Address.Lines[1].Sku");
     }
 
     [Fact]
@@ -99,12 +99,12 @@ public class ErrorCollectorTests
         collector.PrefixPaths(start, "Lines", 12);
 
         ReadOnlySpan<ValidationError> errors = collector.ToResult().Errors;
-        Assert.Equal("Name", errors[0].Path);
-        Assert.Equal("Lines[12].Sku", errors[1].Path);
-        Assert.Equal(7, errors[1].AttemptedValue);
-        Assert.Equal("Lines[12]", errors[2].Path);
-        Assert.Equal("Lines[12][0]", errors[3].Path);
-        Assert.Equal("Lines[12].Tags[1]", errors[4].Path);
+        errors[0].Path.Should().Be("Name");
+        errors[1].Path.Should().Be("Lines[12].Sku");
+        errors[1].AttemptedValue.Should().Be(7);
+        errors[2].Path.Should().Be("Lines[12]");
+        errors[3].Path.Should().Be("Lines[12][0]");
+        errors[4].Path.Should().Be("Lines[12].Tags[1]");
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public class ErrorCollectorTests
 
         collector.PrefixPaths(0, string.Empty, 4);
 
-        Assert.Equal("[4].Sku", collector.ToResult().Errors[0].Path);
+        collector.ToResult().Errors[0].Path.Should().Be("[4].Sku");
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public class ErrorCollectorTests
         collector.PrefixPaths(0, "Lines", 2);
         collector.PrefixPaths(0, "Order");
 
-        Assert.Equal("Order.Lines[2].Sku", collector.ToResult().Errors[0].Path);
+        collector.ToResult().Errors[0].Path.Should().Be("Order.Lines[2].Sku");
     }
 
     [Fact]
@@ -137,8 +137,8 @@ public class ErrorCollectorTests
         collector.PrefixPaths(0, "Address");
         collector.PrefixPaths(0, "Lines", 1);
 
-        Assert.Equal(0, collector.Count);
-        Assert.True(collector.ToResult().Errors.IsEmpty);
+        collector.Count.Should().Be(0);
+        collector.ToResult().Errors.IsEmpty.Should().BeTrue();
     }
 
     [Fact]
@@ -150,11 +150,11 @@ public class ErrorCollectorTests
 
         ValidationResult result = collector.ToResult();
 
-        Assert.False(result.IsValid);
-        Assert.True(result.TryGetValue(out Invalid invalid));
-        Assert.Equal(2, invalid.Errors.Length);
-        Assert.Equal(2, result.Errors.Length);
-        Assert.Same(invalid, result.Value);
+        result.IsValid.Should().BeFalse();
+        result.TryGetValue(out Invalid invalid).Should().BeTrue();
+        invalid.Errors.Length.Should().Be(2);
+        result.Errors.Length.Should().Be(2);
+        result.Value.Should().BeSameAs(invalid);
     }
 
     [Fact]
@@ -166,11 +166,11 @@ public class ErrorCollectorTests
 
         ValidationResult result = collector.ToResult();
 
-        Assert.True(result.IsValid);
-        Assert.True(result.TryGetValue(out Valid valid));
-        Assert.Equal(2, valid.Warnings.Length);
-        Assert.Equal("A", valid.Warnings[0].Path);
-        Assert.Equal(2, result.Errors.Length);
-        Assert.IsType<Valid>(result.Value);
+        result.IsValid.Should().BeTrue();
+        result.TryGetValue(out Valid valid).Should().BeTrue();
+        valid.Warnings.Length.Should().Be(2);
+        valid.Warnings[0].Path.Should().Be("A");
+        result.Errors.Length.Should().Be(2);
+        result.Value.Should().BeOfType<Valid>();
     }
 }

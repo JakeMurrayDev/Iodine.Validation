@@ -6,6 +6,8 @@
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
     <Using Include="Xunit" />
+    <PackageReference Include="AwesomeAssertions" />
+    <Using Include="AwesomeAssertions" />
     <PackageReference Include="CsCheck" />
     <!-- Newer compiler than the generator's floor so tests can compile C# 15 (unions). -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.12.0" />

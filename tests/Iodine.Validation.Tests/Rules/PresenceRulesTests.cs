@@ -12,92 +12,92 @@ public class PresenceRulesTests
     [Fact]
     public void NotNull_fails_only_on_null()
     {
-        Assert.True(PresenceRules.NotNull("x"));
-        Assert.True(PresenceRules.NotNull(""));
-        Assert.True(PresenceRules.NotNull<int?>(0));
-        Assert.True(PresenceRules.NotNull(0));
-        Assert.False(PresenceRules.NotNull<string>(null));
-        Assert.False(PresenceRules.NotNull<int?>(null));
+        PresenceRules.NotNull("x").Should().BeTrue();
+        PresenceRules.NotNull("").Should().BeTrue();
+        PresenceRules.NotNull<int?>(0).Should().BeTrue();
+        PresenceRules.NotNull(0).Should().BeTrue();
+        PresenceRules.NotNull<string>(null).Should().BeFalse();
+        PresenceRules.NotNull<int?>(null).Should().BeFalse();
     }
 
     [Fact]
     public void Null_passes_only_on_null()
     {
-        Assert.True(PresenceRules.Null<string>(null));
-        Assert.True(PresenceRules.Null<int?>(null));
-        Assert.False(PresenceRules.Null("x"));
-        Assert.False(PresenceRules.Null<int?>(0));
+        PresenceRules.Null<string>(null).Should().BeTrue();
+        PresenceRules.Null<int?>(null).Should().BeTrue();
+        PresenceRules.Null("x").Should().BeFalse();
+        PresenceRules.Null<int?>(0).Should().BeFalse();
     }
 
     [Fact]
     public void NotEmpty_on_strings_fails_on_null_empty_and_white_space()
     {
-        Assert.True(PresenceRules.NotEmpty("x"));
-        Assert.True(PresenceRules.NotEmpty(" x "));
-        Assert.False(PresenceRules.NotEmpty((string?)null));
-        Assert.False(PresenceRules.NotEmpty(""));
-        Assert.False(PresenceRules.NotEmpty(" \t\n"));
+        PresenceRules.NotEmpty("x").Should().BeTrue();
+        PresenceRules.NotEmpty(" x ").Should().BeTrue();
+        PresenceRules.NotEmpty((string?)null).Should().BeFalse();
+        PresenceRules.NotEmpty("").Should().BeFalse();
+        PresenceRules.NotEmpty(" \t\n").Should().BeFalse();
     }
 
     [Fact]
     public void Empty_on_strings_passes_on_null_empty_and_white_space()
     {
-        Assert.True(PresenceRules.Empty((string?)null));
-        Assert.True(PresenceRules.Empty(""));
-        Assert.True(PresenceRules.Empty("  "));
-        Assert.False(PresenceRules.Empty("x"));
+        PresenceRules.Empty((string?)null).Should().BeTrue();
+        PresenceRules.Empty("").Should().BeTrue();
+        PresenceRules.Empty("  ").Should().BeTrue();
+        PresenceRules.Empty("x").Should().BeFalse();
     }
 
     [Fact]
     public void NotEmpty_on_collections_checks_for_an_element()
     {
-        Assert.True(PresenceRules.NotEmpty(s_list));
-        Assert.True(PresenceRules.NotEmpty(new HashSet<int> { 1 }));
-        Assert.True(PresenceRules.NotEmpty(new ReadOnlyCollection<int>([1])));
-        Assert.True(PresenceRules.NotEmpty(Sequence(1)));
-        Assert.False(PresenceRules.NotEmpty(s_emptyArray));
-        Assert.False(PresenceRules.NotEmpty(new List<string>()));
-        Assert.False(PresenceRules.NotEmpty(Sequence(0)));
-        Assert.False(PresenceRules.NotEmpty((IEnumerable<int>?)null));
+        PresenceRules.NotEmpty(s_list).Should().BeTrue();
+        PresenceRules.NotEmpty(new HashSet<int> { 1 }).Should().BeTrue();
+        PresenceRules.NotEmpty(new ReadOnlyCollection<int>([1])).Should().BeTrue();
+        PresenceRules.NotEmpty(Sequence(1)).Should().BeTrue();
+        PresenceRules.NotEmpty(s_emptyArray).Should().BeFalse();
+        PresenceRules.NotEmpty(new List<string>()).Should().BeFalse();
+        PresenceRules.NotEmpty(Sequence(0)).Should().BeFalse();
+        PresenceRules.NotEmpty((IEnumerable<int>?)null).Should().BeFalse();
     }
 
     [Fact]
     public void Empty_on_collections_passes_on_null_or_no_elements()
     {
-        Assert.True(PresenceRules.Empty((IEnumerable<int>?)null));
-        Assert.True(PresenceRules.Empty(s_emptyArray));
-        Assert.True(PresenceRules.Empty(Sequence(0)));
-        Assert.False(PresenceRules.Empty(s_list));
-        Assert.False(PresenceRules.Empty(Sequence(2)));
+        PresenceRules.Empty((IEnumerable<int>?)null).Should().BeTrue();
+        PresenceRules.Empty(s_emptyArray).Should().BeTrue();
+        PresenceRules.Empty(Sequence(0)).Should().BeTrue();
+        PresenceRules.Empty(s_list).Should().BeFalse();
+        PresenceRules.Empty(Sequence(2)).Should().BeFalse();
     }
 
     [Fact]
     public void NotEmpty_on_value_types_fails_on_default()
     {
-        Assert.True(PresenceRules.NotEmpty(1));
-        Assert.True(PresenceRules.NotEmpty(Guid.NewGuid()));
-        Assert.True(PresenceRules.NotEmpty(new DateOnly(2026, 1, 1)));
-        Assert.False(PresenceRules.NotEmpty(0));
-        Assert.False(PresenceRules.NotEmpty(Guid.Empty));
-        Assert.False(PresenceRules.NotEmpty(default(DateTime)));
+        PresenceRules.NotEmpty(1).Should().BeTrue();
+        PresenceRules.NotEmpty(Guid.NewGuid()).Should().BeTrue();
+        PresenceRules.NotEmpty(new DateOnly(2026, 1, 1)).Should().BeTrue();
+        PresenceRules.NotEmpty(0).Should().BeFalse();
+        PresenceRules.NotEmpty(Guid.Empty).Should().BeFalse();
+        PresenceRules.NotEmpty(default(DateTime)).Should().BeFalse();
     }
 
     [Fact]
     public void NotEmpty_on_nullable_value_types_fails_on_null_and_default()
     {
-        Assert.True(PresenceRules.NotEmpty((int?)5));
-        Assert.False(PresenceRules.NotEmpty((int?)0));
-        Assert.False(PresenceRules.NotEmpty((int?)null));
+        PresenceRules.NotEmpty((int?)5).Should().BeTrue();
+        PresenceRules.NotEmpty((int?)0).Should().BeFalse();
+        PresenceRules.NotEmpty((int?)null).Should().BeFalse();
     }
 
     [Fact]
     public void Empty_on_value_types_passes_on_default_and_null()
     {
-        Assert.True(PresenceRules.Empty(0));
-        Assert.True(PresenceRules.Empty((int?)null));
-        Assert.True(PresenceRules.Empty((int?)0));
-        Assert.False(PresenceRules.Empty(3));
-        Assert.False(PresenceRules.Empty((int?)3));
+        PresenceRules.Empty(0).Should().BeTrue();
+        PresenceRules.Empty((int?)null).Should().BeTrue();
+        PresenceRules.Empty((int?)0).Should().BeTrue();
+        PresenceRules.Empty(3).Should().BeFalse();
+        PresenceRules.Empty((int?)3).Should().BeFalse();
     }
 
     [Fact]
@@ -123,16 +123,16 @@ public class PresenceRulesTests
     [Fact]
     public void Stubs_bind_to_the_overload_for_the_property_type()
     {
-        Assert.Equal(typeof(IRuleBuilder<Order, string>), StubBinding.BoundType(() => StubBinding.Chain<string>().NotEmpty()));
-        Assert.Equal(typeof(IRuleBuilder<Order, IEnumerable<int>>), StubBinding.BoundType(() => StubBinding.Chain<List<int>>().NotEmpty()));
-        Assert.Equal(typeof(IRuleBuilder<Order, IEnumerable<int>>), StubBinding.BoundType(() => StubBinding.Chain<int[]>().Empty()));
-        Assert.Equal(typeof(IRuleBuilder<Order, int>), StubBinding.BoundType(() => StubBinding.Chain<int>().NotEmpty()));
-        Assert.Equal(typeof(IRuleBuilder<Order, int?>), StubBinding.BoundType(() => StubBinding.Chain<int?>().NotEmpty()));
-        Assert.Equal(typeof(IRuleBuilder<Order, string>), StubBinding.BoundType(() => StubBinding.Chain<string>().Empty()));
-        Assert.Equal(typeof(IRuleBuilder<Order, Guid>), StubBinding.BoundType(() => StubBinding.Chain<Guid>().Empty()));
-        Assert.Equal(typeof(IRuleBuilder<Order, DateTime?>), StubBinding.BoundType(() => StubBinding.Chain<DateTime?>().Empty()));
-        Assert.Equal(typeof(IRuleBuilder<Order, Order>), StubBinding.BoundType(() => StubBinding.Chain<Order>().NotNull()));
-        Assert.Equal(typeof(IRuleBuilder<Order, string>), StubBinding.BoundType(() => StubBinding.Chain<string>().Null()));
+        StubBinding.BoundType(() => StubBinding.Chain<string>().NotEmpty()).Should().Be(typeof(IRuleBuilder<Order, string>));
+        StubBinding.BoundType(() => StubBinding.Chain<List<int>>().NotEmpty()).Should().Be(typeof(IRuleBuilder<Order, IEnumerable<int>>));
+        StubBinding.BoundType(() => StubBinding.Chain<int[]>().Empty()).Should().Be(typeof(IRuleBuilder<Order, IEnumerable<int>>));
+        StubBinding.BoundType(() => StubBinding.Chain<int>().NotEmpty()).Should().Be(typeof(IRuleBuilder<Order, int>));
+        StubBinding.BoundType(() => StubBinding.Chain<int?>().NotEmpty()).Should().Be(typeof(IRuleBuilder<Order, int?>));
+        StubBinding.BoundType(() => StubBinding.Chain<string>().Empty()).Should().Be(typeof(IRuleBuilder<Order, string>));
+        StubBinding.BoundType(() => StubBinding.Chain<Guid>().Empty()).Should().Be(typeof(IRuleBuilder<Order, Guid>));
+        StubBinding.BoundType(() => StubBinding.Chain<DateTime?>().Empty()).Should().Be(typeof(IRuleBuilder<Order, DateTime?>));
+        StubBinding.BoundType(() => StubBinding.Chain<Order>().NotNull()).Should().Be(typeof(IRuleBuilder<Order, Order>));
+        StubBinding.BoundType(() => StubBinding.Chain<string>().Null()).Should().Be(typeof(IRuleBuilder<Order, string>));
     }
 
     private static IEnumerable<int> Sequence(int count)

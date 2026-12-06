@@ -238,18 +238,15 @@ public class ValidatorEmitterTests
     {
         CSharpCompilation compilation = EmitterHarness.CompileClean(StructTypes + "\n" + EmitterHarness.Format, PointModel(), BoxModel());
 
-        Assert.Equal(
-            [
-                "invalid[X:XPositive]",
-                "invalid[:Ordered=Point { X = 5, Y = 1 }]",
-                "false",
-                "true",
-                "invalid[Corner.X:XPositive, Other:Ordered=Point { X = 3, Y = 1 }]",
-                "valid[]",
-                "false",
-                "true",
-            ],
-            EmitterHarness.Run(compilation));
+        EmitterHarness.Run(compilation).Should().Equal(
+            "invalid[X:XPositive]",
+            "invalid[:Ordered=Point { X = 5, Y = 1 }]",
+            "false",
+            "true",
+            "invalid[Corner.X:XPositive, Other:Ordered=Point { X = 3, Y = 1 }]",
+            "valid[]",
+            "false",
+            "true");
     }
 
     [Fact]
@@ -261,7 +258,7 @@ public class ValidatorEmitterTests
     [Fact]
     public void Returns_null_without_a_model_type()
     {
-        Assert.Null(ValidatorEmitter.Emit(Validator("Sample", "X", "global::Sample.M") with { ModelType = null }));
+        ValidatorEmitter.Emit(Validator("Sample", "X", "global::Sample.M") with { ModelType = null }).Should().BeNull();
     }
 
     [Fact]
@@ -290,40 +287,37 @@ public class ValidatorEmitterTests
 
         string[] results = EmitterHarness.Run(compilation);
 
-        Assert.Equal(
-            [
-                "valid[]",
-                "true",
-                "invalid[Name:NameRequired, Age:AgeEven, Age:AgeMax]",
-                "valid[Name:NameShort:Warning=A]",
-                "true",
-                "invalid[Name:NameLong=Abcdefg]",
-                "invalid[Address.City:CityRequired, Address.Zip:ZipRequired]",
-                "invalid[Lines[0].Sku:SkuRequired, Lines[0].Qty:QtyPositive, Lines[1]:LineRequired]",
-                "invalid[Lines[0].Qty:CreateQtyLimit]",
-                "invalid[Tags[1]:TagLong, Scores[1]:ScorePositive, Scores[2]:ScorePositive, Notes[1]:NoteEmpty:Info]",
-                "invalid[Age:AgeEven, Vat:VatRequired, Age:AdultCompany]",
-                "invalid[:VatUpper]",
-                "invalid[Age:AgeEven, Age:AdultCompany]",
-                "invalid[:Range]",
-                "invalid[Age:AgeEven, :WideRange:Warning]",
-                "valid[:WideRange:Warning]",
-                "true",
-                "false",
-                "invalid[Name:NotBad]",
-                "valid[]",
-                "invalid[Name:NoX, Age:AgeRequired]",
-                "invalid[Name:NotXBad]",
-                "true",
-                "false",
-                "false",
-                "false",
-                "false",
-                "proof",
-                "no proof invalid[Age:AgeEven]",
-                "invalid[Age:AgeEven]",
-            ],
-            results);
+        results.Should().Equal(
+            "valid[]",
+            "true",
+            "invalid[Name:NameRequired, Age:AgeEven, Age:AgeMax]",
+            "valid[Name:NameShort:Warning=A]",
+            "true",
+            "invalid[Name:NameLong=Abcdefg]",
+            "invalid[Address.City:CityRequired, Address.Zip:ZipRequired]",
+            "invalid[Lines[0].Sku:SkuRequired, Lines[0].Qty:QtyPositive, Lines[1]:LineRequired]",
+            "invalid[Lines[0].Qty:CreateQtyLimit]",
+            "invalid[Tags[1]:TagLong, Scores[1]:ScorePositive, Scores[2]:ScorePositive, Notes[1]:NoteEmpty:Info]",
+            "invalid[Age:AgeEven, Vat:VatRequired, Age:AdultCompany]",
+            "invalid[:VatUpper]",
+            "invalid[Age:AgeEven, Age:AdultCompany]",
+            "invalid[:Range]",
+            "invalid[Age:AgeEven, :WideRange:Warning]",
+            "valid[:WideRange:Warning]",
+            "true",
+            "false",
+            "invalid[Name:NotBad]",
+            "valid[]",
+            "invalid[Name:NoX, Age:AgeRequired]",
+            "invalid[Name:NotXBad]",
+            "true",
+            "false",
+            "false",
+            "false",
+            "false",
+            "proof",
+            "no proof invalid[Age:AgeEven]",
+            "invalid[Age:AgeEven]");
     }
 
     [Fact]
@@ -332,7 +326,7 @@ public class ValidatorEmitterTests
         CSharpCompilation compilation = EmitterHarness.CompileClean(
             Types + "\n" + EmitterHarness.Format + "\n" + CustomerProbe, CustomerModel(), AddressModel(), LineModel(), NamedModel());
 
-        Assert.Equal(["0", "0"], EmitterHarness.Run(compilation, "Allocations"));
+        EmitterHarness.Run(compilation, "Allocations").Should().Equal("0", "0");
     }
 
     private static void MatchSnapshot(string actual, [CallerFilePath] string testFile = "", [CallerMemberName] string testName = "") =>

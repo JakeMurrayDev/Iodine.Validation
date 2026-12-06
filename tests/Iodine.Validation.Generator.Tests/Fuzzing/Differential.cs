@@ -16,7 +16,7 @@ internal static class Differential
         bool actual = validator.IsValid(model);
         if (expected != actual)
         {
-            Assert.Fail("IsValid disagrees for " + Describe(model) + ": expected " + expected + ", generated " + actual);
+            throw new Xunit.Sdk.XunitException("IsValid disagrees for " + Describe(model) + ": expected " + expected + ", generated " + actual);
         }
     }
 
@@ -54,7 +54,7 @@ internal static class Differential
         bool expectedValid = !expected.Exists(static i => i.Severity == Severity.Error);
         if (!wanted.SequenceEqual(actual) || result.IsValid != expectedValid)
         {
-            Assert.Fail(
+            throw new Xunit.Sdk.XunitException(
                 "Validate(sets: " + sets + ") disagrees for " + Describe(model)
                 + "\nexpected (valid=" + expectedValid + "): [" + string.Join(", ", wanted) + "]"
                 + "\ngenerated (valid=" + result.IsValid + "): [" + string.Join(", ", actual) + "]");

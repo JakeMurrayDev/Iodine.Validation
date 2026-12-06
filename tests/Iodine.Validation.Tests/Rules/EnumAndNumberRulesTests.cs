@@ -20,20 +20,20 @@ public class EnumAndNumberRulesTests
     [Fact]
     public void IsInEnum_accepts_only_named_values()
     {
-        Assert.True(EnumRules.IsInEnum(Color.Red));
-        Assert.True(EnumRules.IsInEnum(Color.Blue));
-        Assert.True(EnumRules.IsInEnum(Tiny.One));
-        Assert.False(EnumRules.IsInEnum((Color)0));
-        Assert.False(EnumRules.IsInEnum((Color)3));
-        Assert.False(EnumRules.IsInEnum((Tiny)200));
+        EnumRules.IsInEnum(Color.Red).Should().BeTrue();
+        EnumRules.IsInEnum(Color.Blue).Should().BeTrue();
+        EnumRules.IsInEnum(Tiny.One).Should().BeTrue();
+        EnumRules.IsInEnum((Color)0).Should().BeFalse();
+        EnumRules.IsInEnum((Color)3).Should().BeFalse();
+        EnumRules.IsInEnum((Tiny)200).Should().BeFalse();
     }
 
     [Fact]
     public void IsInEnum_passes_null()
     {
-        Assert.True(EnumRules.IsInEnum((Color?)null));
-        Assert.True(EnumRules.IsInEnum((Color?)Color.Green));
-        Assert.False(EnumRules.IsInEnum((Color?)(Color)8));
+        EnumRules.IsInEnum((Color?)null).Should().BeTrue();
+        EnumRules.IsInEnum((Color?)Color.Green).Should().BeTrue();
+        EnumRules.IsInEnum((Color?)(Color)8).Should().BeFalse();
     }
 
     [Theory]
@@ -51,13 +51,13 @@ public class EnumAndNumberRulesTests
     [InlineData("79228162514264337593543950335", 29, 0, false, true)]
     [InlineData("79228162514264337593543950335", 28, 0, false, false)]
     public void PrecisionScale_limits_integer_and_fraction_digits(string number, int precision, int scale, bool ignoreTrailingZeros, bool expected) =>
-        Assert.Equal(expected, NumberRules.PrecisionScale(decimal.Parse(number, System.Globalization.CultureInfo.InvariantCulture), precision, scale, ignoreTrailingZeros));
+        NumberRules.PrecisionScale(decimal.Parse(number, System.Globalization.CultureInfo.InvariantCulture), precision, scale, ignoreTrailingZeros).Should().Be(expected);
 
     [Fact]
     public void PrecisionScale_passes_null()
     {
-        Assert.True(NumberRules.PrecisionScale((decimal?)null, 4, 2, false));
-        Assert.False(NumberRules.PrecisionScale((decimal?)123.45m, 4, 2, false));
+        NumberRules.PrecisionScale((decimal?)null, 4, 2, false).Should().BeTrue();
+        NumberRules.PrecisionScale((decimal?)123.45m, 4, 2, false).Should().BeFalse();
     }
 
     [Fact]
@@ -74,9 +74,9 @@ public class EnumAndNumberRulesTests
     [Fact]
     public void Stubs_bind_to_enum_and_decimal_chains()
     {
-        Assert.Equal(typeof(IRuleBuilder<Order, Color>), StubBinding.BoundType(() => StubBinding.Chain<Color>().IsInEnum()));
-        Assert.Equal(typeof(IRuleBuilder<Order, Color?>), StubBinding.BoundType(() => StubBinding.Chain<Color?>().IsInEnum()));
-        Assert.Equal(typeof(IRuleBuilder<Order, decimal>), StubBinding.BoundType(() => StubBinding.Chain<decimal>().PrecisionScale(4, 2, false)));
-        Assert.Equal(typeof(IRuleBuilder<Order, decimal?>), StubBinding.BoundType(() => StubBinding.Chain<decimal?>().PrecisionScale(4, 2, true)));
+        StubBinding.BoundType(() => StubBinding.Chain<Color>().IsInEnum()).Should().Be(typeof(IRuleBuilder<Order, Color>));
+        StubBinding.BoundType(() => StubBinding.Chain<Color?>().IsInEnum()).Should().Be(typeof(IRuleBuilder<Order, Color?>));
+        StubBinding.BoundType(() => StubBinding.Chain<decimal>().PrecisionScale(4, 2, false)).Should().Be(typeof(IRuleBuilder<Order, decimal>));
+        StubBinding.BoundType(() => StubBinding.Chain<decimal?>().PrecisionScale(4, 2, true)).Should().Be(typeof(IRuleBuilder<Order, decimal?>));
     }
 }

@@ -27,19 +27,18 @@ public class ChainParsingTests
 
         result.AssertNoDiagnostics();
         ChainModel chain = result.Chain();
-        Assert.Equal("__instance.Email", chain.ValueExpression);
-        Assert.Equal("string", chain.ValueType);
-        Assert.Equal("Email", chain.Path);
-        Assert.Empty(chain.NullGuards.AsImmutableArray());
-        Assert.True(chain.StopOnFailure);
-        Assert.False(chain.IncludeValue);
-        Assert.Null(chain.Condition);
+        chain.ValueExpression.Should().Be("__instance.Email");
+        chain.ValueType.Should().Be("string");
+        chain.Path.Should().Be("Email");
+        chain.NullGuards.AsImmutableArray().Should().BeEmpty();
+        chain.StopOnFailure.Should().BeTrue();
+        chain.IncludeValue.Should().BeFalse();
+        chain.Condition.Should().BeNull();
 
         RuleCallModel notEmpty = result.Rule(rule: 0);
-        Assert.Equal(RuleCallKind.Check, notEmpty.Kind);
-        Assert.Equal("!global::TestRules.Checks.Present(__value)", notEmpty.FailureCondition);
-        Assert.Equal(
-            new DescriptorModel(
+        notEmpty.Kind.Should().Be(RuleCallKind.Check);
+        notEmpty.FailureCondition.Should().Be("!global::TestRules.Checks.Present(__value)");
+        notEmpty.Descriptor.Should().Be(new DescriptorModel(
                 "Present",
                 "Email",
                 "Email",
@@ -47,15 +46,14 @@ public class ChainParsingTests
                 SeverityKind.Error,
                 new(["CreateUser_Email_Present_Error", "CreateUser_Present_Error", "Present_Error"]),
                 default,
-                null),
-            notEmpty.Descriptor);
+                null));
 
         RuleCallModel maximumLength = result.Rule(rule: 1);
-        Assert.Equal("!global::TestRules.Checks.MaxChars(__value, 100)", maximumLength.FailureCondition);
-        Assert.Equal("MaxLen", maximumLength.Descriptor!.Code);
-        Assert.Equal("Too long.", maximumLength.Descriptor.Template);
-        Assert.Equal([new RuleArgModel("MaxLength", "100")], maximumLength.Descriptor.Args.AsImmutableArray());
-        Assert.Equal(["using global::Iodine.Validation;", "using global::TestRules;"], result.Model.Usings.AsImmutableArray());
+        maximumLength.FailureCondition.Should().Be("!global::TestRules.Checks.MaxChars(__value, 100)");
+        maximumLength.Descriptor!.Code.Should().Be("MaxLen");
+        maximumLength.Descriptor.Template.Should().Be("Too long.");
+        maximumLength.Descriptor.Args.AsImmutableArray().Should().Equal(new RuleArgModel("MaxLength", "100"));
+        result.Model.Usings.AsImmutableArray().Should().Equal("using global::Iodine.Validation;", "using global::TestRules;");
     }
 
     [Fact]
@@ -87,14 +85,14 @@ public class ChainParsingTests
 
         result.AssertNoDiagnostics();
         ImmutableArray<RuleCallModel> rules = result.Chain().Rules.AsImmutableArray();
-        Assert.Equal(3, rules.Length);
-        Assert.Equal("!global::Sample.SkuRules.IsSku(__value)", rules[0].FailureCondition);
-        Assert.Equal("Sku", rules[0].Descriptor!.Code);
-        Assert.Equal(SeverityKind.Warning, rules[0].Descriptor!.Severity);
-        Assert.Equal("!global::TestRules.Checks.Present(__value)", rules[1].FailureCondition);
-        Assert.Equal("Required", rules[1].Descriptor!.Code);
-        Assert.Equal("!(__value!.Length > 1)", rules[2].FailureCondition);
-        Assert.Equal("Must", rules[2].Descriptor!.Code);
-        Assert.Equal("{DisplayName} is invalid.", rules[2].Descriptor!.Template);
+        rules.Length.Should().Be(3);
+        rules[0].FailureCondition.Should().Be("!global::Sample.SkuRules.IsSku(__value)");
+        rules[0].Descriptor!.Code.Should().Be("Sku");
+        rules[0].Descriptor!.Severity.Should().Be(SeverityKind.Warning);
+        rules[1].FailureCondition.Should().Be("!global::TestRules.Checks.Present(__value)");
+        rules[1].Descriptor!.Code.Should().Be("Required");
+        rules[2].FailureCondition.Should().Be("!(__value!.Length > 1)");
+        rules[2].Descriptor!.Code.Should().Be("Must");
+        rules[2].Descriptor!.Template.Should().Be("{DisplayName} is invalid.");
     }
 }

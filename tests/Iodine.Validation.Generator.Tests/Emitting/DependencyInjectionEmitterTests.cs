@@ -56,16 +56,13 @@ public class DependencyInjectionEmitterTests
             [MetadataReference.CreateFromFile(typeof(IServiceCollection).Assembly.Location)]);
         EmitterHarness.AssertClean(compilation);
 
-        Assert.Equal(
-            [
-                "Sample.AddressValidator Singleton",
-                "Iodine.Validation.IValidator`1[Sample.Address] Singleton factory",
-                "Sample.LineValidator Scoped",
-                "Iodine.Validation.IValidator`1[Sample.Line] Scoped factory",
-                "Sample.CustomerValidator Transient",
-                "Iodine.Validation.IValidator`1[Sample.Customer] Transient factory",
-            ],
-            EmitterHarness.Run(compilation));
+        EmitterHarness.Run(compilation).Should().Equal(
+            "Sample.AddressValidator Singleton",
+            "Iodine.Validation.IValidator`1[Sample.Address] Singleton factory",
+            "Sample.LineValidator Scoped",
+            "Iodine.Validation.IValidator`1[Sample.Line] Scoped factory",
+            "Sample.CustomerValidator Transient",
+            "Iodine.Validation.IValidator`1[Sample.Customer] Transient factory");
     }
 
     private static void MatchSnapshot(string actual, [CallerFilePath] string testFile = "", [CallerMemberName] string testName = "") =>

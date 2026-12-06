@@ -14,49 +14,49 @@ public class CollectionAndSetRulesTests
     [Fact]
     public void MinCount_includes_the_bound_and_passes_null()
     {
-        Assert.True(CollectionRules.MinCount(s_numbers, 5));
-        Assert.True(CollectionRules.MinCount(Sequence(10), 3));
-        Assert.True(CollectionRules.MinCount((IEnumerable<int>?)null, 3));
-        Assert.False(CollectionRules.MinCount(s_numbers, 6));
-        Assert.False(CollectionRules.MinCount(Sequence(2), 3));
+        CollectionRules.MinCount(s_numbers, 5).Should().BeTrue();
+        CollectionRules.MinCount(Sequence(10), 3).Should().BeTrue();
+        CollectionRules.MinCount((IEnumerable<int>?)null, 3).Should().BeTrue();
+        CollectionRules.MinCount(s_numbers, 6).Should().BeFalse();
+        CollectionRules.MinCount(Sequence(2), 3).Should().BeFalse();
     }
 
     [Fact]
     public void MaxCount_includes_the_bound_and_passes_null()
     {
-        Assert.True(CollectionRules.MaxCount(s_numbers, 5));
-        Assert.True(CollectionRules.MaxCount(Sequence(3), 3));
-        Assert.True(CollectionRules.MaxCount((IEnumerable<int>?)null, 0));
-        Assert.True(CollectionRules.MaxCount(s_numbers, int.MaxValue));
-        Assert.False(CollectionRules.MaxCount(s_numbers, 4));
-        Assert.False(CollectionRules.MaxCount(Sequence(4), 3));
+        CollectionRules.MaxCount(s_numbers, 5).Should().BeTrue();
+        CollectionRules.MaxCount(Sequence(3), 3).Should().BeTrue();
+        CollectionRules.MaxCount((IEnumerable<int>?)null, 0).Should().BeTrue();
+        CollectionRules.MaxCount(s_numbers, int.MaxValue).Should().BeTrue();
+        CollectionRules.MaxCount(s_numbers, 4).Should().BeFalse();
+        CollectionRules.MaxCount(Sequence(4), 3).Should().BeFalse();
     }
 
     [Fact]
     public void Count_includes_both_bounds_and_passes_null()
     {
-        Assert.True(CollectionRules.Count(s_names, 1, 3));
-        Assert.True(CollectionRules.Count(Sequence(2), 2, 2));
-        Assert.True(CollectionRules.Count((IEnumerable<int>?)null, 1, 3));
-        Assert.False(CollectionRules.Count(s_names, 4, 10));
-        Assert.False(CollectionRules.Count(Sequence(4), 1, 3));
+        CollectionRules.Count(s_names, 1, 3).Should().BeTrue();
+        CollectionRules.Count(Sequence(2), 2, 2).Should().BeTrue();
+        CollectionRules.Count((IEnumerable<int>?)null, 1, 3).Should().BeTrue();
+        CollectionRules.Count(s_names, 4, 10).Should().BeFalse();
+        CollectionRules.Count(Sequence(4), 1, 3).Should().BeFalse();
     }
 
     [Fact]
     public void Unique_detects_duplicates_in_every_collection_shape()
     {
-        Assert.True(CollectionRules.Unique(s_numbers));
-        Assert.True(CollectionRules.Unique(s_names));
-        Assert.True(CollectionRules.Unique(new Collection<int> { 1, 2 }));
-        Assert.True(CollectionRules.Unique(ImmutableArray.Create(1, 2)));
-        Assert.True(CollectionRules.Unique(Sequence(5)));
-        Assert.True(CollectionRules.Unique(Array.Empty<int>()));
-        Assert.True(CollectionRules.Unique((IEnumerable<int>?)null));
-        Assert.False(CollectionRules.Unique(new[] { 1, 2, 1 }));
-        Assert.False(CollectionRules.Unique(new List<string?> { null, "a", null }));
-        Assert.False(CollectionRules.Unique(new Collection<int> { 2, 2 }));
-        Assert.False(CollectionRules.Unique(ImmutableArray.Create(3, 3)));
-        Assert.False(CollectionRules.Unique(Repeat(7, 2)));
+        CollectionRules.Unique(s_numbers).Should().BeTrue();
+        CollectionRules.Unique(s_names).Should().BeTrue();
+        CollectionRules.Unique(new Collection<int> { 1, 2 }).Should().BeTrue();
+        CollectionRules.Unique(ImmutableArray.Create(1, 2)).Should().BeTrue();
+        CollectionRules.Unique(Sequence(5)).Should().BeTrue();
+        CollectionRules.Unique(Array.Empty<int>()).Should().BeTrue();
+        CollectionRules.Unique((IEnumerable<int>?)null).Should().BeTrue();
+        CollectionRules.Unique(new[] { 1, 2, 1 }).Should().BeFalse();
+        CollectionRules.Unique(new List<string?> { null, "a", null }).Should().BeFalse();
+        CollectionRules.Unique(new Collection<int> { 2, 2 }).Should().BeFalse();
+        CollectionRules.Unique(ImmutableArray.Create(3, 3)).Should().BeFalse();
+        CollectionRules.Unique(Repeat(7, 2)).Should().BeFalse();
     }
 
     [Theory]
@@ -74,35 +74,35 @@ public class CollectionAndSetRulesTests
         int[] duplicated = (int[])distinct.Clone();
         duplicated[count - 1] = 0;
 
-        Assert.True(CollectionRules.Unique(distinct));
-        Assert.True(CollectionRules.Unique(new List<int>(distinct)));
-        Assert.True(CollectionRules.Unique(new Collection<int>(distinct)));
-        Assert.True(CollectionRules.Unique(Sequence(count)));
-        Assert.False(CollectionRules.Unique(duplicated));
-        Assert.False(CollectionRules.Unique(new Collection<int>(duplicated)));
-        Assert.False(CollectionRules.Unique(Echo(duplicated)));
+        CollectionRules.Unique(distinct).Should().BeTrue();
+        CollectionRules.Unique(new List<int>(distinct)).Should().BeTrue();
+        CollectionRules.Unique(new Collection<int>(distinct)).Should().BeTrue();
+        CollectionRules.Unique(Sequence(count)).Should().BeTrue();
+        CollectionRules.Unique(duplicated).Should().BeFalse();
+        CollectionRules.Unique(new Collection<int>(duplicated)).Should().BeFalse();
+        CollectionRules.Unique(Echo(duplicated)).Should().BeFalse();
     }
 
     [Fact]
     public void In_accepts_only_listed_values_and_passes_null()
     {
-        Assert.True(SetRules.In(2, 1, 2, 3));
-        Assert.True(SetRules.In("b", "a", "b"));
-        Assert.True(SetRules.In<string?>(null, "a", "b"));
-        Assert.True(SetRules.In<int?>(null, 1));
-        Assert.False(SetRules.In(4, 1, 2, 3));
-        Assert.False(SetRules.In("B", "a", "b"));
-        Assert.False(SetRules.In(1, Array.Empty<int>()));
+        SetRules.In(2, 1, 2, 3).Should().BeTrue();
+        SetRules.In("b", "a", "b").Should().BeTrue();
+        SetRules.In<string?>(null, "a", "b").Should().BeTrue();
+        SetRules.In<int?>(null, 1).Should().BeTrue();
+        SetRules.In(4, 1, 2, 3).Should().BeFalse();
+        SetRules.In("B", "a", "b").Should().BeFalse();
+        SetRules.In(1, Array.Empty<int>()).Should().BeFalse();
     }
 
     [Fact]
     public void NotIn_rejects_listed_values_and_passes_null()
     {
-        Assert.True(SetRules.NotIn(4, 1, 2, 3));
-        Assert.True(SetRules.NotIn("Admin", s_reserved));
-        Assert.True(SetRules.NotIn<string?>(null, s_reserved));
-        Assert.False(SetRules.NotIn("admin", s_reserved));
-        Assert.False(SetRules.NotIn<int?>(1, 1, 2));
+        SetRules.NotIn(4, 1, 2, 3).Should().BeTrue();
+        SetRules.NotIn("Admin", s_reserved).Should().BeTrue();
+        SetRules.NotIn<string?>(null, s_reserved).Should().BeTrue();
+        SetRules.NotIn("admin", s_reserved).Should().BeFalse();
+        SetRules.NotIn<int?>(1, 1, 2).Should().BeFalse();
     }
 
     [Fact]
@@ -131,19 +131,19 @@ public class CollectionAndSetRulesTests
             large[i] = i;
         }
 
-        Assert.True(AllocationAssert.Measure(() => s_sink = CollectionRules.Unique(large)) > 0);
+        (AllocationAssert.Measure(() => s_sink = CollectionRules.Unique(large)) > 0).Should().BeTrue();
     }
 
     [Fact]
     public void Stubs_bind_to_collection_chains_and_any_value()
     {
         Type enumerable = typeof(IRuleBuilder<Order, IEnumerable<int>>);
-        Assert.Equal(enumerable, StubBinding.BoundType(() => StubBinding.Chain<List<int>>().MinCount(1)));
-        Assert.Equal(enumerable, StubBinding.BoundType(() => StubBinding.Chain<int[]>().MaxCount(3)));
-        Assert.Equal(enumerable, StubBinding.BoundType(() => StubBinding.Chain<IReadOnlyList<int>>().Count(1, 3)));
-        Assert.Equal(enumerable, StubBinding.BoundType(() => StubBinding.Chain<HashSet<int>>().Unique()));
-        Assert.Equal(typeof(IRuleBuilder<Order, int>), StubBinding.BoundType(() => StubBinding.Chain<int>().In(1, 2, 3)));
-        Assert.Equal(typeof(IRuleBuilder<Order, string>), StubBinding.BoundType(() => StubBinding.Chain<string>().NotIn("admin", "root")));
+        StubBinding.BoundType(() => StubBinding.Chain<List<int>>().MinCount(1)).Should().Be(enumerable);
+        StubBinding.BoundType(() => StubBinding.Chain<int[]>().MaxCount(3)).Should().Be(enumerable);
+        StubBinding.BoundType(() => StubBinding.Chain<IReadOnlyList<int>>().Count(1, 3)).Should().Be(enumerable);
+        StubBinding.BoundType(() => StubBinding.Chain<HashSet<int>>().Unique()).Should().Be(enumerable);
+        StubBinding.BoundType(() => StubBinding.Chain<int>().In(1, 2, 3)).Should().Be(typeof(IRuleBuilder<Order, int>));
+        StubBinding.BoundType(() => StubBinding.Chain<string>().NotIn("admin", "root")).Should().Be(typeof(IRuleBuilder<Order, string>));
     }
 
     private static IEnumerable<int> Sequence(int count)

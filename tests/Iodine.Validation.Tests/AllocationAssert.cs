@@ -13,7 +13,7 @@ internal static class AllocationAssert
     public static void NoAllocations(Action action, int warmup = 3)
     {
         long allocated = Measure(action, warmup);
-        Assert.True(allocated == 0, "Expected no allocations, but " + allocated + " bytes were allocated.");
+        allocated.Should().Be(0, "the action must not allocate after warm-up");
     }
 
     /// <summary>

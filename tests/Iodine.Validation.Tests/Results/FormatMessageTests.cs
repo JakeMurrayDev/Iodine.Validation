@@ -19,7 +19,7 @@ public class FormatMessageTests
 
         string message = Error(rule, "Bob").FormatMessage();
 
-        Assert.Equal("Full name|Customer.Name|Bob|Nickname|1|10", message);
+        message.Should().Be("Full name|Customer.Name|Bob|Nickname|1|10");
     }
 
     [Fact]
@@ -27,7 +27,7 @@ public class FormatMessageTests
     {
         RuleDescriptor rule = TestRules.Create("Max", template: "at most {Max} on {Day}", args: [new RuleArg("Max", 1234.5m), new RuleArg("Day", new DateOnly(2026, 12, 6))]);
 
-        Assert.Equal("at most 1234.5 on 12/06/2026", Error(rule).FormatMessage());
+        Error(rule).FormatMessage().Should().Be("at most 1234.5 on 12/06/2026");
     }
 
     [Fact]
@@ -37,7 +37,7 @@ public class FormatMessageTests
 
         string message = Error(rule, 2000.25).FormatMessage(culture: new CultureInfo("de-DE"));
 
-        Assert.Equal("2000,25 > 1234,5", message);
+        message.Should().Be("2000,25 > 1234,5");
     }
 
     [Fact]
@@ -46,7 +46,7 @@ public class FormatMessageTests
         var value = new string('x', 100);
         RuleDescriptor rule = TestRules.Create("Long", template: "[{Value}] [{Big}]", args: [new RuleArg("Value", value), new RuleArg("Big", new LongFormattable())]);
 
-        Assert.Equal("[" + value + "] [" + LongFormattable.Text + "]", Error(rule).FormatMessage());
+        Error(rule).FormatMessage().Should().Be("[" + value + "] [" + LongFormattable.Text + "]");
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public class FormatMessageTests
     {
         RuleDescriptor rule = TestRules.Create("X", template: "<{Plain}><{Missing}><{Flag}>", args: [new RuleArg("Plain", new Plain()), new RuleArg("Missing", null), new RuleArg("Flag", true)]);
 
-        Assert.Equal("<plain><><True>", Error(rule).FormatMessage());
+        Error(rule).FormatMessage().Should().Be("<plain><><True>");
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public class FormatMessageTests
     {
         RuleDescriptor rule = TestRules.Create("X", template: "got {PropertyValue}");
 
-        Assert.Equal("got {PropertyValue}", Error(rule).FormatMessage());
+        Error(rule).FormatMessage().Should().Be("got {PropertyValue}");
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public class FormatMessageTests
     {
         RuleDescriptor rule = TestRules.Create("X", template: "not {ComparisonName}");
 
-        Assert.Equal("not {ComparisonName}", Error(rule).FormatMessage());
+        Error(rule).FormatMessage().Should().Be("not {ComparisonName}");
     }
 
     [Theory]
@@ -85,7 +85,7 @@ public class FormatMessageTests
     [InlineData("", "")]
     public void Handles_template_edge_cases(string template, string expected)
     {
-        Assert.Equal(expected, Error(TestRules.Create("X", template: template)).FormatMessage());
+        Error(TestRules.Create("X", template: template)).FormatMessage().Should().Be(expected);
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public class FormatMessageTests
     {
         RuleDescriptor rule = TestRules.Create("X", template: "Plain message.");
 
-        Assert.Same(rule.DefaultTemplate, Error(rule).FormatMessage());
+        Error(rule).FormatMessage().Should().BeSameAs(rule.DefaultTemplate);
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public class FormatMessageTests
             ["Customer_NotEmpty_Error"] = "customer {DisplayName}",
         });
 
-        Assert.Equal("customer Name", Error(rule).FormatMessage(formatter));
+        Error(rule).FormatMessage(formatter).Should().Be("customer Name");
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public class FormatMessageTests
         RuleDescriptor rule = TestRules.Create("NotEmpty", template: "default {DisplayName}");
         var formatter = new DictionaryMessageFormatter(new Dictionary<string, string> { ["Other_Error"] = "other" });
 
-        Assert.Equal("default Name", Error(rule).FormatMessage(formatter));
+        Error(rule).FormatMessage(formatter).Should().Be("default Name");
     }
 
     [Fact]
@@ -124,8 +124,8 @@ public class FormatMessageTests
         RuleDescriptor rule = TestRules.Create("NotEmpty", keys: []);
         var formatter = new DictionaryMessageFormatter(new Dictionary<string, string> { ["NotEmpty_Error"] = "fallback" });
 
-        Assert.Equal("NotEmpty_Error", rule.LocalizationKey);
-        Assert.Equal("fallback", Error(rule).FormatMessage(formatter));
+        rule.LocalizationKey.Should().Be("NotEmpty_Error");
+        Error(rule).FormatMessage(formatter).Should().Be("fallback");
     }
 
     [Fact]
@@ -135,17 +135,17 @@ public class FormatMessageTests
         ValidationError error = Error(TestRules.Create("X"));
 
         error.FormatMessage(formatter);
-        Assert.Same(CultureInfo.InvariantCulture, formatter.Culture);
+        formatter.Culture.Should().BeSameAs(CultureInfo.InvariantCulture);
 
         var french = new CultureInfo("fr-FR");
         error.FormatMessage(formatter, french);
-        Assert.Same(french, formatter.Culture);
+        formatter.Culture.Should().BeSameAs(french);
     }
 
     [Fact]
     public void Default_error_has_no_message()
     {
-        Assert.Throws<InvalidOperationException>(() => default(ValidationError).FormatMessage());
+        FluentActions.Invoking(() => default(ValidationError).FormatMessage()).Should().ThrowExactly<InvalidOperationException>();
     }
 
     private sealed class Plain

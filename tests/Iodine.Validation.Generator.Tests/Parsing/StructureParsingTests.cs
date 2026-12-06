@@ -39,7 +39,7 @@ public class StructureParsingTests
         ParserHarness.Result result = RunRules("r.RuleFor(x => x.Sku).When(x => x.IsCompany).Unless(IsGuest).Present();");
 
         result.AssertNoDiagnostics();
-        Assert.Equal("(__instance.IsCompany) && !IsGuest(__instance)", result.Chain().Condition);
+        result.Chain().Condition.Should().Be("(__instance.IsCompany) && !IsGuest(__instance)");
     }
 
     [Fact]
@@ -54,14 +54,14 @@ public class StructureParsingTests
             """);
 
         result.AssertNoDiagnostics();
-        RuleNodeModel when = Assert.Single(result.Nodes);
-        Assert.Equal(RuleNodeKind.Condition, when.Kind);
-        Assert.Equal("(__instance.IsCompany)", when.Condition);
+        RuleNodeModel when = result.Nodes.Should().ContainSingle().Which;
+        when.Kind.Should().Be(RuleNodeKind.Condition);
+        when.Condition.Should().Be("(__instance.IsCompany)");
         ImmutableArray<RuleNodeModel> children = when.Children.AsImmutableArray();
-        Assert.Equal(RuleNodeKind.Chain, children[0].Kind);
-        Assert.Equal(RuleNodeKind.Condition, children[1].Kind);
-        Assert.Equal("!(__instance.IsGuest)", children[1].Condition);
-        Assert.Equal(RuleNodeKind.Chain, Assert.Single(children[1].Children.AsImmutableArray()).Kind);
+        children[0].Kind.Should().Be(RuleNodeKind.Chain);
+        children[1].Kind.Should().Be(RuleNodeKind.Condition);
+        children[1].Condition.Should().Be("!(__instance.IsGuest)");
+        children[1].Children.AsImmutableArray().Should().ContainSingle().Which.Kind.Should().Be(RuleNodeKind.Chain);
     }
 
     [Fact]
@@ -75,12 +75,10 @@ public class StructureParsingTests
             """);
 
         result.AssertNoDiagnostics();
-        Assert.Equal(["Create", "Update"], result.Model.SetNames.AsImmutableArray());
-        Assert.Equal(
-            [RuleNodeKind.RuleSet, RuleNodeKind.Chain, RuleNodeKind.RuleSet, RuleNodeKind.RuleSet],
-            result.Nodes.Select(n => n.Kind));
-        Assert.Equal(["Create", null, "Update", "Default"], result.Nodes.Select(n => n.SetName));
-        Assert.Equal("Create", result.Nodes[2].Children.AsImmutableArray()[0].SetName);
+        result.Model.SetNames.AsImmutableArray().Should().Equal("Create", "Update");
+        result.Nodes.Select(n => n.Kind).Should().Equal(RuleNodeKind.RuleSet, RuleNodeKind.Chain, RuleNodeKind.RuleSet, RuleNodeKind.RuleSet);
+        result.Nodes.Select(n => n.SetName).Should().Equal("Create", null, "Update", "Default");
+        result.Nodes[2].Children.AsImmutableArray()[0].SetName.Should().Be("Create");
     }
 
     [Fact]
@@ -93,17 +91,15 @@ public class StructureParsingTests
 
         result.AssertNoDiagnostics();
         ObjectRuleModel range = result.Nodes[0].ObjectRule!;
-        Assert.Equal("!(__instance.Start < __instance.End)", range.FailureCondition);
-        Assert.True(range.EvenIfPropertiesInvalid);
-        Assert.Equal(
-            new DescriptorModel("Range", "Order", "", "Start must precede end.", SeverityKind.Error, new(["Order_Range_Error", "Range_Error"]), default, null),
-            range.Descriptor);
+        range.FailureCondition.Should().Be("!(__instance.Start < __instance.End)");
+        range.EvenIfPropertiesInvalid.Should().BeTrue();
+        range.Descriptor.Should().Be(new DescriptorModel("Range", "Order", "", "Start must precede end.", SeverityKind.Error, new(["Order_Range_Error", "Range_Error"]), default, null));
 
         ObjectRuleModel lines = result.Nodes[1].ObjectRule!;
-        Assert.Equal("!HasLines(__instance)", lines.FailureCondition);
-        Assert.False(lines.EvenIfPropertiesInvalid);
-        Assert.Equal(SeverityKind.Info, lines.Descriptor.Severity);
-        Assert.Equal("Must", lines.Descriptor.Code);
+        lines.FailureCondition.Should().Be("!HasLines(__instance)");
+        lines.EvenIfPropertiesInvalid.Should().BeFalse();
+        lines.Descriptor.Severity.Should().Be(SeverityKind.Info);
+        lines.Descriptor.Code.Should().Be("Must");
     }
 
     [Fact]
@@ -119,15 +115,12 @@ public class StructureParsingTests
             """);
 
         result.AssertNoDiagnostics();
-        Assert.Equal(
-            [
-                "!(__value % 2 == 0)",
-                "!(__value >= __instance.Minimum)",
-                "!IsPositive(__value)",
-                "!global::Sample.Numbers.IsSmall(__value)",
-                "!(Math.Abs(__value) < 1000)",
-            ],
-            result.Chain().Rules.AsImmutableArray().Select(r => r.FailureCondition));
+        result.Chain().Rules.AsImmutableArray().Select(r => r.FailureCondition).Should().Equal(
+            "!(__value % 2 == 0)",
+            "!(__value >= __instance.Minimum)",
+            "!IsPositive(__value)",
+            "!global::Sample.Numbers.IsSmall(__value)",
+            "!(Math.Abs(__value) < 1000)");
     }
 
     [Fact]
@@ -136,9 +129,7 @@ public class StructureParsingTests
         ParserHarness.Result result = RunRules("r.RuleFor(x => x.Tags).Must((x, Tags) => Tags.Length > x.Quantity && Array.TrueForAll(Tags, Tags => Tags.Length > 0));");
 
         result.AssertNoDiagnostics();
-        Assert.Equal(
-            "!(__value.Length > __instance.Quantity && Array.TrueForAll(__value, Tags => Tags.Length > 0))",
-            result.Rule().FailureCondition);
+        result.Rule().FailureCondition.Should().Be("!(__value.Length > __instance.Quantity && Array.TrueForAll(__value, Tags => Tags.Length > 0))");
     }
 
     [Fact]
@@ -152,23 +143,21 @@ public class StructureParsingTests
 
         result.AssertNoDiagnostics();
         ChainModel city = result.Chain(0);
-        Assert.Equal("__instance.Address.City", city.ValueExpression);
-        Assert.Equal(["__instance.Address"], city.NullGuards.AsImmutableArray());
-        Assert.Equal("Address.City", city.Path);
-        Assert.Equal("City", city.Rules.AsImmutableArray()[0].Descriptor!.DisplayName);
-        Assert.Equal("Address.City", city.Rules.AsImmutableArray()[0].Descriptor!.PropertyName);
-        Assert.Equal("Order_Address_City_Present_Error", city.Rules.AsImmutableArray()[0].Descriptor!.LocalizationKeys.AsImmutableArray()[0]);
+        city.ValueExpression.Should().Be("__instance.Address.City");
+        city.NullGuards.AsImmutableArray().Should().Equal("__instance.Address");
+        city.Path.Should().Be("Address.City");
+        city.Rules.AsImmutableArray()[0].Descriptor!.DisplayName.Should().Be("City");
+        city.Rules.AsImmutableArray()[0].Descriptor!.PropertyName.Should().Be("Address.City");
+        city.Rules.AsImmutableArray()[0].Descriptor!.LocalizationKeys.AsImmutableArray()[0].Should().Be("Order_Address_City_Present_Error");
 
         RuleCallModel periodRule = result.Rule(chain: 1);
-        Assert.Equal(
-            "__instance.Period is not null && !global::TestRules.Checks.Exceeds(__value, __instance.Period.Start)",
-            periodRule.FailureCondition);
-        Assert.Equal("Period.Start", periodRule.Descriptor!.ComparisonName);
+        periodRule.FailureCondition.Should().Be("__instance.Period is not null && !global::TestRules.Checks.Exceeds(__value, __instance.Period.Start)");
+        periodRule.Descriptor!.ComparisonName.Should().Be("Period.Start");
 
         RuleCallModel endRule = result.Rule(chain: 2);
-        Assert.Equal("!global::TestRules.Checks.Exceeds(__value, __instance.Start)", endRule.FailureCondition);
-        Assert.Equal([new RuleArgModel("Other", "\"Start\"")], endRule.Descriptor!.Args.AsImmutableArray());
-        Assert.Equal("Start", endRule.Descriptor.ComparisonName);
+        endRule.FailureCondition.Should().Be("!global::TestRules.Checks.Exceeds(__value, __instance.Start)");
+        endRule.Descriptor!.Args.AsImmutableArray().Should().Equal(new RuleArgModel("Other", "\"Start\""));
+        endRule.Descriptor.ComparisonName.Should().Be("Start");
     }
 
     [Fact]
@@ -187,9 +176,9 @@ public class StructureParsingTests
             """);
 
         result.AssertNoDiagnostics();
-        Assert.Equal("__instance.Window.Value.Size", result.Chain().ValueExpression);
-        Assert.Equal(["__instance.Window"], result.Chain().NullGuards.AsImmutableArray());
-        Assert.Equal("Window.Size", result.Chain().Path);
+        result.Chain().ValueExpression.Should().Be("__instance.Window.Value.Size");
+        result.Chain().NullGuards.AsImmutableArray().Should().Equal("__instance.Window");
+        result.Chain().Path.Should().Be("Window.Size");
     }
 
     [Fact]
@@ -203,16 +192,12 @@ public class StructureParsingTests
             """);
 
         result.AssertNoDiagnostics();
-        Assert.Equal(
-            [CollectionKind.Array, CollectionKind.List, CollectionKind.IndexedInterface, CollectionKind.Enumerable],
-            result.Nodes.Select(n => n.Chain!.CollectionKind));
-        Assert.Equal(
-            ["string", "global::Sample.Address", "string", "int"],
-            result.Nodes.Select(n => n.Chain!.ElementType));
-        Assert.All(result.Nodes, n => Assert.True(n.Chain!.IsForEach));
-        Assert.Equal("string[]", result.Chain(0).ValueType);
-        Assert.Equal("Tags", result.Chain(0).Path);
-        Assert.True(result.Chain(1).Rules.AsImmutableArray()[0].Child!.ValueCanBeNull);
+        result.Nodes.Select(n => n.Chain!.CollectionKind).Should().Equal(CollectionKind.Array, CollectionKind.List, CollectionKind.IndexedInterface, CollectionKind.Enumerable);
+        result.Nodes.Select(n => n.Chain!.ElementType).Should().Equal("string", "global::Sample.Address", "string", "int");
+        result.Nodes.Should().AllSatisfy(n => n.Chain!.IsForEach.Should().BeTrue());
+        result.Chain(0).ValueType.Should().Be("string[]");
+        result.Chain(0).Path.Should().Be("Tags");
+        result.Chain(1).Rules.AsImmutableArray()[0].Child!.ValueCanBeNull.Should().BeTrue();
     }
 
     [Fact]
@@ -221,7 +206,7 @@ public class StructureParsingTests
         ParserHarness.Result result = RunRules("r.RuleFor(x => x.Lines).AtLeastCount(1);");
 
         result.AssertNoDiagnostics();
-        Assert.Equal("!global::TestRules.Checks.AtLeastCount(__value, 1)", result.Rule().FailureCondition);
+        result.Rule().FailureCondition.Should().Be("!global::TestRules.Checks.AtLeastCount(__value, 1)");
     }
 
     [Fact]
@@ -233,24 +218,21 @@ public class StructureParsingTests
             """);
 
         result.AssertNoDiagnostics();
-        Assert.Equal(
-            [
-                new StaticArgModel("__arg0", "global::System.Text.RegularExpressions.Regex", "global::Sample.OrderValidator.SkuPattern()"),
-                new StaticArgModel("__arg1", "global::System.Text.RegularExpressions.Regex", "global::Sample.Patterns.Upper"),
-                new StaticArgModel("__arg2", "string[]", "new string[] { \"A\", \"B\" }"),
-                new StaticArgModel("__arg3", "int", "global::Sample.Limits.Floor"),
-            ],
-            result.Model.StaticArgs.AsImmutableArray());
+        result.Model.StaticArgs.AsImmutableArray().Should().Equal(
+            new StaticArgModel("__arg0", "global::System.Text.RegularExpressions.Regex", "global::Sample.OrderValidator.SkuPattern()"),
+            new StaticArgModel("__arg1", "global::System.Text.RegularExpressions.Regex", "global::Sample.Patterns.Upper"),
+            new StaticArgModel("__arg2", "string[]", "new string[] { \"A\", \"B\" }"),
+            new StaticArgModel("__arg3", "int", "global::Sample.Limits.Floor"));
 
         ImmutableArray<RuleCallModel> sku = result.Chain(0).Rules.AsImmutableArray();
-        Assert.Equal("!global::TestRules.Checks.Fits(__value, __arg0)", sku[0].FailureCondition);
-        Assert.Equal([new RuleArgModel("Regex", "__arg0")], sku[0].Descriptor!.Args.AsImmutableArray());
-        Assert.Equal("!global::TestRules.Checks.OneOf(__value, __arg2)", sku[2].FailureCondition);
-        Assert.Equal([new RuleArgModel("Values", "__arg2")], sku[2].Descriptor!.Args.AsImmutableArray());
+        sku[0].FailureCondition.Should().Be("!global::TestRules.Checks.Fits(__value, __arg0)");
+        sku[0].Descriptor!.Args.AsImmutableArray().Should().Equal(new RuleArgModel("Regex", "__arg0"));
+        sku[2].FailureCondition.Should().Be("!global::TestRules.Checks.OneOf(__value, __arg2)");
+        sku[2].Descriptor!.Args.AsImmutableArray().Should().Equal(new RuleArgModel("Values", "__arg2"));
 
         ImmutableArray<RuleCallModel> quantity = result.Chain(1).Rules.AsImmutableArray();
-        Assert.Equal("!global::TestRules.Checks.Exceeds(__value, 5)", quantity[0].FailureCondition);
-        Assert.Equal("!global::TestRules.Checks.Exceeds(__value, __arg3)", quantity[1].FailureCondition);
+        quantity[0].FailureCondition.Should().Be("!global::TestRules.Checks.Exceeds(__value, 5)");
+        quantity[1].FailureCondition.Should().Be("!global::TestRules.Checks.Exceeds(__value, __arg3)");
     }
 
     [Fact]
@@ -277,11 +259,9 @@ public class StructureParsingTests
             """);
 
         result.AssertNoDiagnostics();
-        Assert.Equal("new global::Sample.Color[] { ((global::Sample.Color)(((byte)(200)))) }", result.Model.StaticArgs.AsImmutableArray()[0].Initializer);
-        Assert.Equal(
-            ["-5L", "1.5M", "0.25D", "'a'"],
-            Enumerable.Range(1, 4).Select(i => result.Rule(chain: i).Descriptor!.Args.AsImmutableArray()[0].ValueExpression));
-        Assert.Equal("Say \"hi\"\n", result.Rule(chain: 5).Descriptor!.Template);
+        result.Model.StaticArgs.AsImmutableArray()[0].Initializer.Should().Be("new global::Sample.Color[] { ((global::Sample.Color)(((byte)(200)))) }");
+        Enumerable.Range(1, 4).Select(i => result.Rule(chain: i).Descriptor!.Args.AsImmutableArray()[0].ValueExpression).Should().Equal("-5L", "1.5M", "0.25D", "'a'");
+        result.Rule(chain: 5).Descriptor!.Template.Should().Be("Say \"hi\"\n");
     }
 
     [Fact]
@@ -311,15 +291,12 @@ public class StructureParsingTests
             """);
 
         result.AssertNoDiagnostics();
-        Assert.Equal(
-            [
-                "!(__value is global::Sample.Status.Draft or global::Sample.Status.Live)",
-                "!(__value is null or global::Sample.Status.Draft or global::Sample.Status.Live)",
-                "(unchecked((ulong)__value) & 18446744073709551612UL) != 0UL",
-                "__value is not null && ((unchecked((ulong)__value.Value) & 18446744073709551612UL) != 0UL)",
-            ],
-            result.Nodes.Select(n => n.Chain!.Rules.AsImmutableArray()[0].FailureCondition));
-        Assert.Equal("IsInEnum", result.Rule().Descriptor!.Code);
+        result.Nodes.Select(n => n.Chain!.Rules.AsImmutableArray()[0].FailureCondition).Should().Equal(
+            "!(__value is global::Sample.Status.Draft or global::Sample.Status.Live)",
+            "!(__value is null or global::Sample.Status.Draft or global::Sample.Status.Live)",
+            "(unchecked((ulong)__value) & 18446744073709551612UL) != 0UL",
+            "__value is not null && ((unchecked((ulong)__value.Value) & 18446744073709551612UL) != 0UL)");
+        result.Rule().Descriptor!.Code.Should().Be("IsInEnum");
     }
 
     [Fact]
@@ -341,12 +318,12 @@ public class StructureParsingTests
 
         result.AssertNoDiagnostics();
         ChainModel email = result.Chain(0);
-        Assert.False(email.StopOnFailure);
-        Assert.True(email.IncludeValue);
-        Assert.Equal(["E-mail", "E-mail"], email.Rules.AsImmutableArray().Select(r => r.Descriptor!.DisplayName));
-        Assert.Equal([SeverityKind.Warning, SeverityKind.Error], email.Rules.AsImmutableArray().Select(r => r.Descriptor!.Severity));
-        Assert.Equal("Telephone", result.Rule(chain: 1).Descriptor!.DisplayName);
-        Assert.True(result.Chain(1).StopOnFailure);
+        email.StopOnFailure.Should().BeFalse();
+        email.IncludeValue.Should().BeTrue();
+        email.Rules.AsImmutableArray().Select(r => r.Descriptor!.DisplayName).Should().Equal("E-mail", "E-mail");
+        email.Rules.AsImmutableArray().Select(r => r.Descriptor!.Severity).Should().Equal(SeverityKind.Warning, SeverityKind.Error);
+        result.Rule(chain: 1).Descriptor!.DisplayName.Should().Be("Telephone");
+        result.Chain(1).StopOnFailure.Should().BeTrue();
     }
 
     [Fact]
@@ -394,21 +371,17 @@ public class StructureParsingTests
             """);
 
         result.AssertNoDiagnostics();
-        Assert.False(result.Validator("PeriodValidator").HasInstance);
-        Assert.True(result.Validator("AddressValidator").HasInstance);
-        Assert.False(result.Validator("FieldParentValidator").HasInstance);
+        result.Validator("PeriodValidator").HasInstance.Should().BeFalse();
+        result.Validator("AddressValidator").HasInstance.Should().BeTrue();
+        result.Validator("FieldParentValidator").HasInstance.Should().BeFalse();
 
         ImmutableArray<RuleNodeModel> fieldParent = result.Validator("FieldParentValidator").Nodes.AsImmutableArray();
-        Assert.Equal(
-            new ChildModel("global::Sample.PeriodValidator", "this._period", "global::Sample.PeriodValidator.Sets", default, true),
-            fieldParent[0].Chain!.Rules.AsImmutableArray()[0].Child);
-        Assert.Equal(
-            new ChildModel("global::Sample.AddressValidator", "global::Sample.AddressValidator.Instance", "global::Sample.AddressValidator.Sets", new(["Create", "Strict"]), true),
-            fieldParent[1].Chain!.Rules.AsImmutableArray()[0].Child);
-        Assert.Equal(RuleCallKind.Child, fieldParent[1].Chain!.Rules.AsImmutableArray()[0].Kind);
+        fieldParent[0].Chain!.Rules.AsImmutableArray()[0].Child.Should().Be(new ChildModel("global::Sample.PeriodValidator", "this._period", "global::Sample.PeriodValidator.Sets", default, true));
+        fieldParent[1].Chain!.Rules.AsImmutableArray()[0].Child.Should().Be(new ChildModel("global::Sample.AddressValidator", "global::Sample.AddressValidator.Instance", "global::Sample.AddressValidator.Sets", new(["Create", "Strict"]), true));
+        fieldParent[1].Chain!.Rules.AsImmutableArray()[0].Kind.Should().Be(RuleCallKind.Child);
 
         ChildModel? parameter = result.Validator("ParameterParentValidator").Nodes.AsImmutableArray()[0].Chain!.Rules.AsImmutableArray()[0].Child;
-        Assert.Equal("period", parameter!.Accessor);
+        parameter!.Accessor.Should().Be("period");
     }
 
     [Fact]
@@ -438,10 +411,8 @@ public class StructureParsingTests
 
         result.AssertNoDiagnostics();
         RuleNodeModel include = result.Validator("ArticleValidator").Nodes.AsImmutableArray()[0];
-        Assert.Equal(RuleNodeKind.Include, include.Kind);
-        Assert.Equal(
-            new ChildModel("global::Sample.AuditableValidator", "global::Sample.AuditableValidator.Instance", "global::Sample.AuditableValidator.Sets", new(["Audit"]), false),
-            include.Include);
+        include.Kind.Should().Be(RuleNodeKind.Include);
+        include.Include.Should().Be(new ChildModel("global::Sample.AuditableValidator", "global::Sample.AuditableValidator.Instance", "global::Sample.AuditableValidator.Sets", new(["Audit"]), false));
     }
 
     [Fact]
@@ -489,10 +460,8 @@ public class StructureParsingTests
             library);
 
         result.AssertNoDiagnostics();
-        Assert.Equal(
-            ["!global::Sample.LocalRules.IsSku(__value)", "!global::Shared.TextRules.IsTrimmed(__value)"],
-            result.Chain().Rules.AsImmutableArray().Select(r => r.FailureCondition));
-        Assert.Equal("Trimmed", result.Rule(rule: 1).Descriptor!.Code);
+        result.Chain().Rules.AsImmutableArray().Select(r => r.FailureCondition).Should().Equal("!global::Sample.LocalRules.IsSku(__value)", "!global::Shared.TextRules.IsTrimmed(__value)");
+        result.Rule(rule: 1).Descriptor!.Code.Should().Be("Trimmed");
     }
 
     [Fact]
@@ -507,7 +476,7 @@ public class StructureParsingTests
             """);
 
         result.AssertNoDiagnostics();
-        Assert.Equal(RuleNodeKind.Condition, Assert.Single(result.Nodes).Kind);
+        result.Nodes.Should().ContainSingle().Which.Kind.Should().Be(RuleNodeKind.Condition);
     }
 
     private static ParserHarness.Result RunRules(string rules) =>

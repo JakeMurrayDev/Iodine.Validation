@@ -8,7 +8,7 @@ internal static class StubBinding
 
     public static Type BoundType<TResult>(Func<TResult> call)
     {
-        Assert.Throws<NotSupportedException>(() => call());
+        FluentActions.Invoking(() => call()).Should().ThrowExactly<NotSupportedException>();
         return typeof(TResult);
     }
 

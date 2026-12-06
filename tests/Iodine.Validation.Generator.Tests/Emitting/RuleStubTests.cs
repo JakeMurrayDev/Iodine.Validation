@@ -93,7 +93,7 @@ public class RuleStubTests
     {
         CreateDriver().RunGeneratorsAndUpdateCompilation(Compile(RulesSource, UsageSource), out Compilation output, out ImmutableArray<Diagnostic> diagnostics, TestContext.Current.CancellationToken);
 
-        Assert.Empty(diagnostics);
+        diagnostics.Should().BeEmpty();
         EmitterHarness.AssertClean(output);
     }
 
@@ -105,24 +105,24 @@ public class RuleStubTests
         INamedTypeSymbol stubs = output.GetTypeByMetadataName("Shop.Rules.SkuRulesRuleBuilderExtensions")!;
         INamedTypeSymbol hidden = output.GetTypeByMetadataName("Shop.Rules.HiddenRulesRuleBuilderExtensions")!;
 
-        Assert.Equal(Accessibility.Public, stubs.DeclaredAccessibility);
-        Assert.Equal(Accessibility.Internal, hidden.DeclaredAccessibility);
-        Assert.Equal(Accessibility.Internal, hidden.GetMembers("NotBlank").Single().DeclaredAccessibility);
-        Assert.Equal(Accessibility.Internal, stubs.GetMembers("Internal").Single().DeclaredAccessibility);
-        Assert.Equal(2, stubs.GetMembers("MultipleOf").Length);
-        Assert.Single(stubs.GetMembers("IsSku"));
+        stubs.DeclaredAccessibility.Should().Be(Accessibility.Public);
+        hidden.DeclaredAccessibility.Should().Be(Accessibility.Internal);
+        hidden.GetMembers("NotBlank").Single().DeclaredAccessibility.Should().Be(Accessibility.Internal);
+        stubs.GetMembers("Internal").Single().DeclaredAccessibility.Should().Be(Accessibility.Internal);
+        stubs.GetMembers("MultipleOf").Length.Should().Be(2);
+        stubs.GetMembers("IsSku").Should().ContainSingle();
 
         foreach (IMethodSymbol stub in stubs.GetMembers().OfType<IMethodSymbol>().Where(m => m.MethodKind == MethodKind.Ordinary))
         {
             AttributeData link = stub.GetAttributes().Single(a => a.AttributeClass!.Name == "RuleStubAttribute");
-            Assert.Equal("Shop.Rules.SkuRules", ((INamedTypeSymbol)link.ConstructorArguments[0].Value!).ToDisplayString());
-            Assert.Equal(stub.Name, link.ConstructorArguments[1].Value);
-            Assert.True(stub.IsExtensionMethod);
+            ((INamedTypeSymbol)link.ConstructorArguments[0].Value!).ToDisplayString().Should().Be("Shop.Rules.SkuRules");
+            link.ConstructorArguments[1].Value.Should().Be(stub.Name);
+            stub.IsExtensionMethod.Should().BeTrue();
         }
 
         IMethodSymbol between = stubs.GetMembers("Between").OfType<IMethodSymbol>().First();
-        Assert.Equal(["TModel1", "TModel"], between.TypeParameters.Select(t => t.Name));
-        Assert.Equal("global::Iodine.Validation.IRuleBuilder<TModel1, TModel>", between.ReturnType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
+        between.TypeParameters.Select(t => t.Name).Should().Equal("TModel1", "TModel");
+        between.ReturnType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat).Should().Be("global::Iodine.Validation.IRuleBuilder<TModel1, TModel>");
     }
 
     [Theory]
@@ -135,20 +135,20 @@ public class RuleStubTests
         RuleStubModel model = RuleStubParser.Parse(method, TestContext.Current.CancellationToken);
 
         DiagnosticModel diagnostic = model.Diagnostics.AsImmutableArray().First(d => d.Id == id);
-        Assert.Equal("Rules.cs", Path.GetFileName(diagnostic.FilePath));
-        Assert.Contains(RuleStubDiagnostics.All, d => d.Id == id);
-        Assert.Empty(RuleStubEmitter.Emit([model]));
+        Path.GetFileName(diagnostic.FilePath).Should().Be("Rules.cs");
+        RuleStubDiagnostics.All.Should().Contain(d => d.Id == id);
+        RuleStubEmitter.Emit([model]).Should().BeEmpty();
     }
 
     [Fact]
     public void Rule_shape_diagnostics_are_errors_in_their_range()
     {
-        Assert.All(RuleStubDiagnostics.All, d =>
+        RuleStubDiagnostics.All.Should().AllSatisfy(d =>
         {
-            Assert.Matches("^IODINE01[0-9]{2}$", d.Id);
-            Assert.Equal(DiagnosticSeverity.Error, d.DefaultSeverity);
+            d.Id.Should().MatchRegex("^IODINE01[0-9]{2}$");
+            d.DefaultSeverity.Should().Be(DiagnosticSeverity.Error);
         });
-        Assert.Equal(RuleStubDiagnostics.All.Length, RuleStubDiagnostics.All.Select(d => d.Id).Distinct().Count());
+        RuleStubDiagnostics.All.Select(d => d.Id).Distinct().Count().Should().Be(RuleStubDiagnostics.All.Length);
     }
 
     private static CSharpCompilation Compile(params string[] sources) =>

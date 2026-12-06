@@ -45,6 +45,6 @@ public class ValidatorGeneratorTests
             .SelectMany(step => step.Outputs)
             .Select(o => o.Reason);
 
-        Assert.All(outputs, reason => Assert.Contains(reason, NotReEmitted));
+        outputs.Should().AllSatisfy(reason => NotReEmitted.Should().Contain(reason));
     }
 }

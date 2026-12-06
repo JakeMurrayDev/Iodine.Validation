@@ -49,12 +49,10 @@ public class ShapingTests
     {
         Dictionary<string, string[]> dictionary = Sample().ToDictionary();
 
-        Assert.Equal(
-            ["Lines[2].Sku", "", "Name", "Lines[20].Sku", "Lines[2]", "Lines[2][0]", "LinesTotal", "Settings[\"a.b\"]", "Lines"],
-            dictionary.Keys);
-        Assert.Equal(["Name is required.", "At most 1.5."], dictionary["Lines[2].Sku"]);
-        Assert.Equal(["Name is short."], dictionary["Name"]);
-        Assert.Equal(["Name is required."], dictionary[""]);
+        dictionary.Keys.Should().Equal(["Lines[2].Sku", "", "Name", "Lines[20].Sku", "Lines[2]", "Lines[2][0]", "LinesTotal", "Settings[\"a.b\"]", "Lines"]);
+        dictionary["Lines[2].Sku"].Should().Equal(["Name is required.", "At most 1.5."]);
+        dictionary["Name"].Should().Equal(["Name is short."]);
+        dictionary[""].Should().Equal(["Name is required."]);
     }
 
     [Fact]
@@ -64,13 +62,13 @@ public class ShapingTests
 
         Dictionary<string, string[]> dictionary = Result(("Price", Max)).ToDictionary(formatter, new CultureInfo("de-DE"));
 
-        Assert.Equal(["Höchstens 1,5."], dictionary["Price"]);
+        dictionary["Price"].Should().Equal(["Höchstens 1,5."]);
     }
 
     [Fact]
     public void ToDictionary_of_a_valid_result_is_empty()
     {
-        Assert.Empty(default(ValidationResult).ToDictionary());
+        default(ValidationResult).ToDictionary().Should().BeEmpty();
     }
 
     [Fact]
@@ -78,8 +76,8 @@ public class ShapingTests
     {
         ValidationResult result = Result(("Name", Short));
 
-        Assert.True(result.IsValid);
-        Assert.Equal(["Name is short."], result.ToDictionary()["Name"]);
+        result.IsValid.Should().BeTrue();
+        result.ToDictionary()["Name"].Should().Equal(["Name is short."]);
     }
 
     [Fact]
@@ -88,16 +86,16 @@ public class ShapingTests
         ValidationResult result = Sample();
 
         ValidationError[] sku = result.ForPath("Lines[2].Sku");
-        Assert.Equal(2, sku.Length);
-        Assert.Same(Required, sku[0].Rule);
-        Assert.Same(Max, sku[1].Rule);
+        sku.Length.Should().Be(2);
+        sku[0].Rule.Should().BeSameAs(Required);
+        sku[1].Rule.Should().BeSameAs(Max);
 
-        Assert.Single(result.ForPath(""));
-        Assert.Single(result.ForPath("Name"));
-        Assert.Equal(Severity.Warning, result.ForPath("Name")[0].Severity);
-        Assert.Empty(result.ForPath("Lines[2].sku"));
-        Assert.Empty(result.ForPath("Missing"));
-        Assert.Empty(default(ValidationResult).ForPath(""));
+        result.ForPath("").Should().ContainSingle();
+        result.ForPath("Name").Should().ContainSingle();
+        result.ForPath("Name")[0].Severity.Should().Be(Severity.Warning);
+        result.ForPath("Lines[2].sku").Should().BeEmpty();
+        result.ForPath("Missing").Should().BeEmpty();
+        default(ValidationResult).ForPath("").Should().BeEmpty();
     }
 
     [Fact]
@@ -105,14 +103,12 @@ public class ShapingTests
     {
         ValidationResult result = Sample();
 
-        Assert.Equal(["Lines[2].Sku", "Lines[2].Sku", "Lines[2]", "Lines[2][0]"], Paths(result.ForPathPrefix("Lines[2]")));
-        Assert.Equal(
-            ["Lines[2].Sku", "Lines[2].Sku", "Lines[20].Sku", "Lines[2]", "Lines[2][0]", "Lines"],
-            Paths(result.ForPathPrefix("Lines")));
-        Assert.Equal(["Settings[\"a.b\"]"], Paths(result.ForPathPrefix("Settings")));
-        Assert.Equal(["Lines[2].Sku", "Lines[2].Sku"], Paths(result.ForPathPrefix("Lines[2].Sku")));
-        Assert.Empty(result.ForPathPrefix("Line"));
-        Assert.Empty(result.ForPathPrefix("Missing"));
+        Paths(result.ForPathPrefix("Lines[2]")).Should().Equal(["Lines[2].Sku", "Lines[2].Sku", "Lines[2]", "Lines[2][0]"]);
+        Paths(result.ForPathPrefix("Lines")).Should().Equal(["Lines[2].Sku", "Lines[2].Sku", "Lines[20].Sku", "Lines[2]", "Lines[2][0]", "Lines"]);
+        Paths(result.ForPathPrefix("Settings")).Should().Equal(["Settings[\"a.b\"]"]);
+        Paths(result.ForPathPrefix("Lines[2].Sku")).Should().Equal(["Lines[2].Sku", "Lines[2].Sku"]);
+        result.ForPathPrefix("Line").Should().BeEmpty();
+        result.ForPathPrefix("Missing").Should().BeEmpty();
     }
 
     [Fact]
@@ -120,8 +116,8 @@ public class ShapingTests
     {
         ValidationResult result = Sample();
 
-        Assert.Equal(result.Errors.Length, result.ForPathPrefix("").Length);
-        Assert.Empty(default(ValidationResult).ForPathPrefix(""));
+        result.ForPathPrefix("").Length.Should().Be(result.Errors.Length);
+        default(ValidationResult).ForPathPrefix("").Should().BeEmpty();
     }
 
     [Fact]
@@ -129,39 +125,39 @@ public class ShapingTests
     {
         ErrorNode root = Sample().ToTree();
 
-        Assert.Equal("", root.Name);
-        Assert.Equal("", root.Path);
-        Assert.Single(root.Errors);
-        Assert.Equal(["Lines", "Name", "LinesTotal", "Settings"], Names(root.Children));
+        root.Name.Should().Be("");
+        root.Path.Should().Be("");
+        root.Errors.Should().ContainSingle();
+        Names(root.Children).Should().Equal(["Lines", "Name", "LinesTotal", "Settings"]);
 
         ErrorNode lines = root.Children[0];
-        Assert.Equal("Lines", lines.Path);
-        Assert.Single(lines.Errors);
-        Assert.Equal(["[2]", "[20]"], Names(lines.Children));
+        lines.Path.Should().Be("Lines");
+        lines.Errors.Should().ContainSingle();
+        Names(lines.Children).Should().Equal(["[2]", "[20]"]);
 
         ErrorNode line2 = lines.Children[0];
-        Assert.Equal("Lines[2]", line2.Path);
-        Assert.Single(line2.Errors);
-        Assert.Equal(["Sku", "[0]"], Names(line2.Children));
+        line2.Path.Should().Be("Lines[2]");
+        line2.Errors.Should().ContainSingle();
+        Names(line2.Children).Should().Equal(["Sku", "[0]"]);
 
         ErrorNode sku = line2.Children[0];
-        Assert.Equal("Lines[2].Sku", sku.Path);
-        Assert.Equal(2, sku.Errors.Count);
-        Assert.Same(Max, sku.Errors[1].Rule);
-        Assert.Empty(sku.Children);
+        sku.Path.Should().Be("Lines[2].Sku");
+        sku.Errors.Count.Should().Be(2);
+        sku.Errors[1].Rule.Should().BeSameAs(Max);
+        sku.Children.Should().BeEmpty();
 
-        Assert.Equal("Lines[2][0]", line2.Children[1].Path);
-        Assert.Equal("Lines[20].Sku", lines.Children[1].Children[0].Path);
+        line2.Children[1].Path.Should().Be("Lines[2][0]");
+        lines.Children[1].Children[0].Path.Should().Be("Lines[20].Sku");
 
         ErrorNode name = root.Children[1];
-        Assert.Equal(Severity.Warning, name.Errors[0].Severity);
+        name.Errors[0].Severity.Should().Be(Severity.Warning);
 
         ErrorNode settings = root.Children[3];
-        Assert.Empty(settings.Errors);
-        ErrorNode key = Assert.Single(settings.Children);
-        Assert.Equal("[\"a.b\"]", key.Name);
-        Assert.Equal("Settings[\"a.b\"]", key.Path);
-        Assert.Single(key.Errors);
+        settings.Errors.Should().BeEmpty();
+        ErrorNode key = settings.Children.Should().ContainSingle().Which;
+        key.Name.Should().Be("[\"a.b\"]");
+        key.Path.Should().Be("Settings[\"a.b\"]");
+        key.Errors.Should().ContainSingle();
     }
 
     [Fact]
@@ -169,11 +165,11 @@ public class ShapingTests
     {
         ErrorNode root = Result(("Settings[\"a]\\\"b\"].Value", Required), ("[3].Name", Required)).ToTree();
 
-        Assert.Equal(["Settings", "[3]"], Names(root.Children));
-        ErrorNode key = Assert.Single(root.Children[0].Children);
-        Assert.Equal("[\"a]\\\"b\"]", key.Name);
-        Assert.Equal("Value", Assert.Single(key.Children).Name);
-        Assert.Equal("Name", Assert.Single(root.Children[1].Children).Name);
+        Names(root.Children).Should().Equal(["Settings", "[3]"]);
+        ErrorNode key = root.Children[0].Children.Should().ContainSingle().Which;
+        key.Name.Should().Be("[\"a]\\\"b\"]");
+        key.Children.Should().ContainSingle().Which.Name.Should().Be("Value");
+        root.Children[1].Children.Should().ContainSingle().Which.Name.Should().Be("Name");
     }
 
     [Fact]
@@ -181,8 +177,8 @@ public class ShapingTests
     {
         ErrorNode root = default(ValidationResult).ToTree();
 
-        Assert.Empty(root.Errors);
-        Assert.Empty(root.Children);
+        root.Errors.Should().BeEmpty();
+        root.Children.Should().BeEmpty();
     }
 
     private static string[] Names(IReadOnlyList<ErrorNode> nodes)

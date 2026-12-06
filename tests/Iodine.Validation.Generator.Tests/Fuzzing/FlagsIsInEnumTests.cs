@@ -66,23 +66,23 @@ public class FlagsIsInEnumTests
             .. FlagsReference.IsInEnum(model.Mixed) ? [] : new[] { "Mixed" },
             .. model.Optional is not { } optional || FlagsReference.IsInEnum(optional) ? [] : new[] { "Optional" },
         ];
-        Assert.Equal(expected, failing);
+        failing.Should().Equal(expected);
     }
 
     [Fact]
     public void Zero_passes_only_when_it_is_a_named_value()
     {
-        Assert.False(FlagsReference.IsInEnum((SingleBitsNoZero)0));
-        Assert.True(FlagsReference.IsInEnum((MultiBitMembers)0));
+        FlagsReference.IsInEnum((SingleBitsNoZero)0).Should().BeFalse();
+        FlagsReference.IsInEnum((MultiBitMembers)0).Should().BeTrue();
     }
 
     [Fact]
     public void Parts_of_a_multi_bit_member_are_not_combinations()
     {
-        Assert.False(FlagsReference.IsInEnum((MultiBitMembers)1));
-        Assert.False(FlagsReference.IsInEnum((MultiBitMembers)5));
-        Assert.True(FlagsReference.IsInEnum(MultiBitMembers.ReadWrite | MultiBitMembers.Admin));
-        Assert.False(FlagsReference.IsInEnum((MixedMembers)4));
-        Assert.True(FlagsReference.IsInEnum(MixedMembers.Write | MixedMembers.Owner));
+        FlagsReference.IsInEnum((MultiBitMembers)1).Should().BeFalse();
+        FlagsReference.IsInEnum((MultiBitMembers)5).Should().BeFalse();
+        FlagsReference.IsInEnum(MultiBitMembers.ReadWrite | MultiBitMembers.Admin).Should().BeTrue();
+        FlagsReference.IsInEnum((MixedMembers)4).Should().BeFalse();
+        FlagsReference.IsInEnum(MixedMembers.Write | MixedMembers.Owner).Should().BeTrue();
     }
 }

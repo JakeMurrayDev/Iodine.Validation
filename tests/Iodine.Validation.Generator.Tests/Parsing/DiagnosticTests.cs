@@ -38,7 +38,7 @@ public class DiagnosticTests
         ParserHarness.Result result = Run("[Validator] public sealed class PersonValidator : Validator<Person> { static void Rules(RuleSet<Person> r) { } }");
 
         result.AssertSingle("IODINE0001", "PersonValidator");
-        Assert.Null(result.Model.ModelType);
+        result.Model.ModelType.Should().BeNull();
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public class DiagnosticTests
         ParserHarness.Result result = Run("public static class Outer { [Validator] public sealed partial class PersonValidator : Validator<Person> { static void Rules(RuleSet<Person> r) { } } }");
 
         result.AssertSingle("IODINE0001", "Outer");
-        Assert.Null(result.Model.ModelType);
+        result.Model.ModelType.Should().BeNull();
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public class DiagnosticTests
         ParserHarness.Result result = Run("[Validator] public partial class PersonValidator : Validator<Person> { static void Rules(RuleSet<Person> r) { } }");
 
         result.AssertSingle("IODINE0002", "PersonValidator");
-        Assert.Equal("global::Sample.Person", result.Model.ModelType);
+        result.Model.ModelType.Should().Be("global::Sample.Person");
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public class DiagnosticTests
         ParserHarness.Result result = Run("[Validator] public sealed partial class PersonValidator { static void Rules(RuleSet<Person> r) { } }");
 
         result.AssertSingle("IODINE0003", "PersonValidator");
-        Assert.Null(result.Model.ModelType);
+        result.Model.ModelType.Should().BeNull();
     }
 
     [Fact]
@@ -74,8 +74,8 @@ public class DiagnosticTests
         ParserHarness.Result result = Run("[Validator] public sealed partial class PersonValidator : Validator<Person> { }");
 
         Diagnostic diagnostic = result.AssertSingle("IODINE0004", "PersonValidator");
-        Assert.Contains("static void Rules(RuleSet<Sample.Person> r)", diagnostic.GetMessage(), StringComparison.Ordinal);
-        Assert.Empty(result.Model.Nodes.AsImmutableArray());
+        diagnostic.GetMessage().Should().Contain("static void Rules(RuleSet<Sample.Person> r)");
+        result.Model.Nodes.AsImmutableArray().Should().BeEmpty();
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public class DiagnosticTests
         ParserHarness.Result result = Run("[Validator] public sealed partial class PersonValidator : Validator<Person> { void Rules(RuleSet<Person> r) { r.RuleFor(x => x.Name).Present(); } }");
 
         result.AssertSingle("IODINE0005", "Rules");
-        Assert.Empty(result.Model.Nodes.AsImmutableArray());
+        result.Model.Nodes.AsImmutableArray().Should().BeEmpty();
     }
 
     [Fact]
@@ -100,8 +100,8 @@ public class DiagnosticTests
             """);
 
         Diagnostic diagnostic = result.AssertSingle("IODINE0006", "Rules");
-        Assert.True(diagnostic.Location.SourceSpan.Start > result.Source.IndexOf("Rules(RuleSet<Person> r)", StringComparison.Ordinal));
-        Assert.Single(result.Model.Nodes.AsImmutableArray());
+        diagnostic.Location.SourceSpan.Start.Should().BeGreaterThan(result.Source.IndexOf("Rules(RuleSet<Person> r)", StringComparison.Ordinal));
+        result.Model.Nodes.AsImmutableArray().Should().ContainSingle();
     }
 
     [Fact]
@@ -115,8 +115,8 @@ public class DiagnosticTests
             """);
 
         Diagnostic diagnostic = result.AssertSingle("IODINE0007", "DraftValidator");
-        Assert.Equal(DiagnosticSeverity.Info, diagnostic.Severity);
-        Assert.Contains("'Title'", diagnostic.GetMessage(), StringComparison.Ordinal);
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Info);
+        diagnostic.GetMessage().Should().Contain("'Title'");
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public class DiagnosticTests
     {
         ParserHarness.Result result = RunRules("");
 
-        Assert.Empty(result.WithId("IODINE0007"));
+        result.WithId("IODINE0007").Should().BeEmpty();
     }
 
     [Fact]
@@ -133,7 +133,7 @@ public class DiagnosticTests
         ParserHarness.Result result = RunRules("var limit = 3; r.RuleFor(x => x.Name).Present();");
 
         result.AssertSingle("IODINE0010", "var limit = 3;");
-        Assert.Single(result.Nodes);
+        result.Nodes.Should().ContainSingle();
     }
 
     [Fact]
@@ -142,7 +142,7 @@ public class DiagnosticTests
         ParserHarness.Result result = RunRules("Console.WriteLine(); r.RuleFor(x => x.Name).Present();");
 
         result.AssertSingle("IODINE0011", "Console.WriteLine()");
-        Assert.Single(result.Nodes);
+        result.Nodes.Should().ContainSingle();
     }
 
     [Fact]
@@ -167,8 +167,8 @@ public class DiagnosticTests
         ParserHarness.Result result = RunRules("r.RuleFor(x => x.Name).WithName(\"Full name\");");
 
         Diagnostic diagnostic = result.AssertSingle("IODINE0013", "r.RuleFor(x => x.Name)");
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Empty(result.Nodes);
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
+        result.Nodes.Should().BeEmpty();
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public class DiagnosticTests
         ParserHarness.Result result = RunRules("r.RuleFor(x => x.Name.Trim()).Present(); r.RuleFor(x => x.Name).Present();");
 
         result.AssertSingle("IODINE0020", "x => x.Name.Trim()");
-        Assert.Single(result.Nodes);
+        result.Nodes.Should().ContainSingle();
     }
 
     [Fact]
@@ -194,8 +194,8 @@ public class DiagnosticTests
         ParserHarness.Result result = RunRules("r.RuleFor(x => x.Name).Bogus().Present();");
 
         Diagnostic diagnostic = result.AssertSingle("IODINE0030", "Bogus");
-        Assert.Contains("'string'", diagnostic.GetMessage(), StringComparison.Ordinal);
-        Assert.Single(result.Chain().Rules.AsImmutableArray());
+        diagnostic.GetMessage().Should().Contain("'string'");
+        result.Chain().Rules.AsImmutableArray().Should().ContainSingle();
     }
 
     [Fact]
@@ -212,7 +212,7 @@ public class DiagnosticTests
         ParserHarness.Result result = RunRules("r.RuleFor(x => x.Name).MaxChars(DateTime.Now.Second);");
 
         result.AssertSingle("IODINE0031", "DateTime.Now.Second");
-        Assert.Empty(result.Nodes);
+        result.Nodes.Should().BeEmpty();
     }
 
     [Fact]
@@ -221,7 +221,7 @@ public class DiagnosticTests
         ParserHarness.Result result = RunRules("r.RuleFor(x => x.Name).OneOf(\"a\", Helpers.Text);");
 
         result.AssertSingle("IODINE0031", "Helpers.Text");
-        Assert.Empty(result.Model.StaticArgs.AsImmutableArray());
+        result.Model.StaticArgs.AsImmutableArray().Should().BeEmpty();
     }
 
     [Fact]
@@ -230,8 +230,8 @@ public class DiagnosticTests
         ParserHarness.Result result = RunRules("r.RuleFor(x => x.Age).Between(Ranges.Floor, DateTime.Now.Second).Must(_ => true);");
 
         result.AssertSingle("IODINE0031", "DateTime.Now.Second");
-        Assert.Empty(result.Model.StaticArgs.AsImmutableArray());
-        Assert.Equal("!(true)", Assert.Single(result.Chain().Rules.AsImmutableArray()).FailureCondition);
+        result.Model.StaticArgs.AsImmutableArray().Should().BeEmpty();
+        result.Chain().Rules.AsImmutableArray().Should().ContainSingle().Which.FailureCondition.Should().Be("!(true)");
     }
 
     [Fact]
@@ -248,7 +248,7 @@ public class DiagnosticTests
         ParserHarness.Result result = RunRules("r.Must(x => r != null);");
 
         result.AssertSingle("IODINE0041", "r");
-        Assert.Empty(result.Nodes);
+        result.Nodes.Should().BeEmpty();
     }
 
     [Fact]
@@ -288,7 +288,7 @@ public class DiagnosticTests
         ParserHarness.Result result = RunRules("r.RuleFor(x => x.Name).Present().When(x => x.Flag);");
 
         result.AssertSingle("IODINE0043", "When");
-        Assert.Null(result.Chain().Condition);
+        result.Chain().Condition.Should().BeNull();
     }
 
     [Fact]
@@ -297,7 +297,7 @@ public class DiagnosticTests
         ParserHarness.Result result = RunRules("r.RuleFor(x => x.Name).Present().WithMessage(Helpers.Text);");
 
         result.AssertSingle("IODINE0044", "Helpers.Text");
-        Assert.Equal("{DisplayName} must not be empty.", result.Rule().Descriptor!.Template);
+        result.Rule().Descriptor!.Template.Should().Be("{DisplayName} must not be empty.");
     }
 
     [Fact]
@@ -306,7 +306,7 @@ public class DiagnosticTests
         ParserHarness.Result result = RunRules("r.RuleFor(x => x.Name).WithMessage(\"Required.\").Present();");
 
         result.AssertSingle("IODINE0045", "WithMessage");
-        Assert.Equal("{DisplayName} must not be empty.", result.Rule().Descriptor!.Template);
+        result.Rule().Descriptor!.Template.Should().Be("{DisplayName} must not be empty.");
     }
 
     [Fact]
@@ -332,7 +332,7 @@ public class DiagnosticTests
         ParserHarness.Result result = RunRules("r.RuleSet(Sets.Create | Sets.Update, s => s.RuleFor(x => x.Name).Present());");
 
         result.AssertSingle("IODINE0050", "Sets.Create | Sets.Update");
-        Assert.Empty(result.Nodes);
+        result.Nodes.Should().BeEmpty();
     }
 
     [Fact]
@@ -394,10 +394,10 @@ public class DiagnosticTests
             """);
 
         Diagnostic[] cycles = [.. result.WithId("IODINE0063").OrderBy(d => d.Location.SourceSpan.Start)];
-        Assert.Equal(2, cycles.Length);
-        Assert.Equal("SecondValidator", result.Located(cycles[0]));
-        Assert.Contains("FirstValidator -> SecondValidator -> FirstValidator", cycles[0].GetMessage(), StringComparison.Ordinal);
-        Assert.Equal("FirstValidator", result.Located(cycles[1]));
+        cycles.Length.Should().Be(2);
+        result.Located(cycles[0]).Should().Be("SecondValidator");
+        cycles[0].GetMessage().Should().Contain("FirstValidator -> SecondValidator -> FirstValidator");
+        result.Located(cycles[1]).Should().Be("FirstValidator");
     }
 
     [Fact]
@@ -411,8 +411,8 @@ public class DiagnosticTests
     [Fact]
     public void Every_reported_id_has_a_descriptor()
     {
-        Assert.All(DiagnosticDescriptors.All, d => Assert.Same(d, DiagnosticDescriptors.Get(d.Id)));
-        Assert.Throws<ArgumentOutOfRangeException>(() => DiagnosticDescriptors.Get("IODINE9999"));
+        DiagnosticDescriptors.All.Should().AllSatisfy(d => DiagnosticDescriptors.Get(d.Id).Should().BeSameAs(d));
+        FluentActions.Invoking(() => DiagnosticDescriptors.Get("IODINE9999")).Should().Throw<ArgumentOutOfRangeException>();
     }
 
     private static ParserHarness.Result Run(string declarations) => ParserHarness.Run(Prelude + declarations);

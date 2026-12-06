@@ -8,121 +8,121 @@ public class ComparisonRulesTests
     [Fact]
     public void Equal_uses_default_equality_and_ordinal_strings()
     {
-        Assert.True(ComparisonRules.Equal(5, 5));
-        Assert.True(ComparisonRules.Equal("abc", "abc"));
-        Assert.True(ComparisonRules.Equal<string?>(null, null));
-        Assert.True(ComparisonRules.Equal<int?>(null, null));
-        Assert.False(ComparisonRules.Equal("abc", "ABC"));
-        Assert.False(ComparisonRules.Equal(5, 6));
-        Assert.False(ComparisonRules.Equal<string?>(null, "abc"));
-        Assert.False(ComparisonRules.Equal<int?>(5, null));
+        ComparisonRules.Equal(5, 5).Should().BeTrue();
+        ComparisonRules.Equal("abc", "abc").Should().BeTrue();
+        ComparisonRules.Equal<string?>(null, null).Should().BeTrue();
+        ComparisonRules.Equal<int?>(null, null).Should().BeTrue();
+        ComparisonRules.Equal("abc", "ABC").Should().BeFalse();
+        ComparisonRules.Equal(5, 6).Should().BeFalse();
+        ComparisonRules.Equal<string?>(null, "abc").Should().BeFalse();
+        ComparisonRules.Equal<int?>(5, null).Should().BeFalse();
     }
 
     [Fact]
     public void NotEqual_is_the_negation_of_Equal()
     {
-        Assert.True(ComparisonRules.NotEqual(5, 6));
-        Assert.True(ComparisonRules.NotEqual("abc", "ABC"));
-        Assert.True(ComparisonRules.NotEqual<string?>(null, "abc"));
-        Assert.False(ComparisonRules.NotEqual(5, 5));
-        Assert.False(ComparisonRules.NotEqual<string?>(null, null));
+        ComparisonRules.NotEqual(5, 6).Should().BeTrue();
+        ComparisonRules.NotEqual("abc", "ABC").Should().BeTrue();
+        ComparisonRules.NotEqual<string?>(null, "abc").Should().BeTrue();
+        ComparisonRules.NotEqual(5, 5).Should().BeFalse();
+        ComparisonRules.NotEqual<string?>(null, null).Should().BeFalse();
     }
 
     [Fact]
     public void LessThan_compares_with_generic_math()
     {
-        Assert.True(ComparisonRules.LessThan(1, 2));
-        Assert.True(ComparisonRules.LessThan(1.5m, 2m));
-        Assert.True(ComparisonRules.LessThan(s_today, s_today.AddDays(1)));
-        Assert.False(ComparisonRules.LessThan(2, 2));
-        Assert.False(ComparisonRules.LessThan(3, 2));
+        ComparisonRules.LessThan(1, 2).Should().BeTrue();
+        ComparisonRules.LessThan(1.5m, 2m).Should().BeTrue();
+        ComparisonRules.LessThan(s_today, s_today.AddDays(1)).Should().BeTrue();
+        ComparisonRules.LessThan(2, 2).Should().BeFalse();
+        ComparisonRules.LessThan(3, 2).Should().BeFalse();
     }
 
     [Fact]
     public void Ordering_rules_compare_strings_ordinally_and_pass_null()
     {
-        Assert.True(ComparisonRules.LessThan("B", "a"));
-        Assert.False(ComparisonRules.GreaterThan("B", "a"));
-        Assert.True(ComparisonRules.InclusiveBetween("b", "a", "c"));
-        Assert.True(ComparisonRules.LessThan<string?>(null, "a"));
-        Assert.True(ComparisonRules.GreaterThanOrEqual<string?>("a", null));
-        Assert.True(ComparisonRules.ExclusiveBetween<string?>("a", null, "c"));
+        ComparisonRules.LessThan("B", "a").Should().BeTrue();
+        ComparisonRules.GreaterThan("B", "a").Should().BeFalse();
+        ComparisonRules.InclusiveBetween("b", "a", "c").Should().BeTrue();
+        ComparisonRules.LessThan<string?>(null, "a").Should().BeTrue();
+        ComparisonRules.GreaterThanOrEqual<string?>("a", null).Should().BeTrue();
+        ComparisonRules.ExclusiveBetween<string?>("a", null, "c").Should().BeTrue();
     }
 
     [Fact]
     public void LessThanOrEqual_includes_equal_values()
     {
-        Assert.True(ComparisonRules.LessThanOrEqual(2, 2));
-        Assert.True(ComparisonRules.LessThanOrEqual(1, 2));
-        Assert.False(ComparisonRules.LessThanOrEqual(3, 2));
+        ComparisonRules.LessThanOrEqual(2, 2).Should().BeTrue();
+        ComparisonRules.LessThanOrEqual(1, 2).Should().BeTrue();
+        ComparisonRules.LessThanOrEqual(3, 2).Should().BeFalse();
     }
 
     [Fact]
     public void GreaterThan_compares_with_generic_math()
     {
-        Assert.True(ComparisonRules.GreaterThan(3, 2));
-        Assert.True(ComparisonRules.GreaterThan(TimeSpan.FromHours(2), TimeSpan.FromHours(1)));
-        Assert.False(ComparisonRules.GreaterThan(2, 2));
-        Assert.False(ComparisonRules.GreaterThan(double.NaN, 0d));
+        ComparisonRules.GreaterThan(3, 2).Should().BeTrue();
+        ComparisonRules.GreaterThan(TimeSpan.FromHours(2), TimeSpan.FromHours(1)).Should().BeTrue();
+        ComparisonRules.GreaterThan(2, 2).Should().BeFalse();
+        ComparisonRules.GreaterThan(double.NaN, 0d).Should().BeFalse();
     }
 
     [Fact]
     public void GreaterThanOrEqual_includes_equal_values()
     {
-        Assert.True(ComparisonRules.GreaterThanOrEqual(2, 2));
-        Assert.True(ComparisonRules.GreaterThanOrEqual(3L, 2L));
-        Assert.False(ComparisonRules.GreaterThanOrEqual(1, 2));
+        ComparisonRules.GreaterThanOrEqual(2, 2).Should().BeTrue();
+        ComparisonRules.GreaterThanOrEqual(3L, 2L).Should().BeTrue();
+        ComparisonRules.GreaterThanOrEqual(1, 2).Should().BeFalse();
     }
 
     [Fact]
     public void Ordering_rules_pass_on_null_values()
     {
         int? none = null;
-        Assert.True(ComparisonRules.LessThan(none, 0));
-        Assert.True(ComparisonRules.LessThanOrEqual(none, 0));
-        Assert.True(ComparisonRules.GreaterThan(none, 0));
-        Assert.True(ComparisonRules.GreaterThanOrEqual(none, 0));
-        Assert.True(ComparisonRules.InclusiveBetween(none, 1, 2));
-        Assert.True(ComparisonRules.ExclusiveBetween(none, 1, 2));
-        Assert.True(ComparisonRules.GreaterThan((int?)5, none));
-        Assert.True(ComparisonRules.LessThan(none, none));
-        Assert.True(ComparisonRules.LessThanOrEqual((int?)5, none));
-        Assert.True(ComparisonRules.GreaterThanOrEqual(none, (int?)5));
+        ComparisonRules.LessThan(none, 0).Should().BeTrue();
+        ComparisonRules.LessThanOrEqual(none, 0).Should().BeTrue();
+        ComparisonRules.GreaterThan(none, 0).Should().BeTrue();
+        ComparisonRules.GreaterThanOrEqual(none, 0).Should().BeTrue();
+        ComparisonRules.InclusiveBetween(none, 1, 2).Should().BeTrue();
+        ComparisonRules.ExclusiveBetween(none, 1, 2).Should().BeTrue();
+        ComparisonRules.GreaterThan((int?)5, none).Should().BeTrue();
+        ComparisonRules.LessThan(none, none).Should().BeTrue();
+        ComparisonRules.LessThanOrEqual((int?)5, none).Should().BeTrue();
+        ComparisonRules.GreaterThanOrEqual(none, (int?)5).Should().BeTrue();
     }
 
     [Fact]
     public void Ordering_rules_compare_nullable_values_that_are_present()
     {
-        Assert.True(ComparisonRules.LessThan((int?)1, 2));
-        Assert.False(ComparisonRules.LessThan((int?)2, 2));
-        Assert.True(ComparisonRules.LessThanOrEqual((int?)2, 2));
-        Assert.False(ComparisonRules.LessThanOrEqual((int?)3, (int?)2));
-        Assert.True(ComparisonRules.GreaterThan((int?)3, (int?)2));
-        Assert.False(ComparisonRules.GreaterThan((int?)2, 2));
-        Assert.True(ComparisonRules.GreaterThanOrEqual((int?)2, 2));
-        Assert.False(ComparisonRules.GreaterThanOrEqual((int?)1, (int?)2));
-        Assert.False(ComparisonRules.LessThan((int?)3, (int?)2));
+        ComparisonRules.LessThan((int?)1, 2).Should().BeTrue();
+        ComparisonRules.LessThan((int?)2, 2).Should().BeFalse();
+        ComparisonRules.LessThanOrEqual((int?)2, 2).Should().BeTrue();
+        ComparisonRules.LessThanOrEqual((int?)3, (int?)2).Should().BeFalse();
+        ComparisonRules.GreaterThan((int?)3, (int?)2).Should().BeTrue();
+        ComparisonRules.GreaterThan((int?)2, 2).Should().BeFalse();
+        ComparisonRules.GreaterThanOrEqual((int?)2, 2).Should().BeTrue();
+        ComparisonRules.GreaterThanOrEqual((int?)1, (int?)2).Should().BeFalse();
+        ComparisonRules.LessThan((int?)3, (int?)2).Should().BeFalse();
     }
 
     [Fact]
     public void InclusiveBetween_includes_both_bounds()
     {
-        Assert.True(ComparisonRules.InclusiveBetween(1, 1, 3));
-        Assert.True(ComparisonRules.InclusiveBetween(3, 1, 3));
-        Assert.True(ComparisonRules.InclusiveBetween((int?)2, 1, 3));
-        Assert.False(ComparisonRules.InclusiveBetween(0, 1, 3));
-        Assert.False(ComparisonRules.InclusiveBetween(4, 1, 3));
-        Assert.False(ComparisonRules.InclusiveBetween((int?)4, 1, 3));
+        ComparisonRules.InclusiveBetween(1, 1, 3).Should().BeTrue();
+        ComparisonRules.InclusiveBetween(3, 1, 3).Should().BeTrue();
+        ComparisonRules.InclusiveBetween((int?)2, 1, 3).Should().BeTrue();
+        ComparisonRules.InclusiveBetween(0, 1, 3).Should().BeFalse();
+        ComparisonRules.InclusiveBetween(4, 1, 3).Should().BeFalse();
+        ComparisonRules.InclusiveBetween((int?)4, 1, 3).Should().BeFalse();
     }
 
     [Fact]
     public void ExclusiveBetween_excludes_both_bounds()
     {
-        Assert.True(ComparisonRules.ExclusiveBetween(2, 1, 3));
-        Assert.True(ComparisonRules.ExclusiveBetween((int?)2, 1, 3));
-        Assert.False(ComparisonRules.ExclusiveBetween(1, 1, 3));
-        Assert.False(ComparisonRules.ExclusiveBetween(3, 1, 3));
-        Assert.False(ComparisonRules.ExclusiveBetween((int?)3, 1, 3));
+        ComparisonRules.ExclusiveBetween(2, 1, 3).Should().BeTrue();
+        ComparisonRules.ExclusiveBetween((int?)2, 1, 3).Should().BeTrue();
+        ComparisonRules.ExclusiveBetween(1, 1, 3).Should().BeFalse();
+        ComparisonRules.ExclusiveBetween(3, 1, 3).Should().BeFalse();
+        ComparisonRules.ExclusiveBetween((int?)3, 1, 3).Should().BeFalse();
     }
 
     [Fact]
@@ -157,22 +157,22 @@ public class ComparisonRulesTests
     [Fact]
     public void Stubs_bind_constants_and_selectors()
     {
-        Assert.Equal(typeof(IRuleBuilder<Order, string>), StubBinding.BoundType(() => StubBinding.Chain<string>().Equal("x")));
-        Assert.Equal(typeof(IRuleBuilder<Order, string>), StubBinding.BoundType(() => StubBinding.Chain<string>().Equal(x => x.Password!)));
-        Assert.Equal(typeof(IRuleBuilder<Order, string>), StubBinding.BoundType(() => StubBinding.Chain<string>().NotEqual(x => x.Password!)));
-        Assert.Equal(typeof(IRuleBuilder<Order, int>), StubBinding.BoundType(() => StubBinding.Chain<int>().NotEqual(0)));
-        Assert.Equal(typeof(IRuleBuilder<Order, decimal>), StubBinding.BoundType(() => StubBinding.Chain<decimal>().GreaterThan(0)));
-        Assert.Equal(typeof(IRuleBuilder<Order, DateOnly>), StubBinding.BoundType(() => StubBinding.Chain<DateOnly>().GreaterThan(x => x.Start)));
-        Assert.Equal(typeof(IRuleBuilder<Order, DateOnly>), StubBinding.BoundType(() => StubBinding.Chain<DateOnly>().GreaterThanOrEqual(x => x.Start)));
-        Assert.Equal(typeof(IRuleBuilder<Order, int>), StubBinding.BoundType(() => StubBinding.Chain<int>().LessThan(100)));
-        Assert.Equal(typeof(IRuleBuilder<Order, int>), StubBinding.BoundType(() => StubBinding.Chain<int>().LessThanOrEqual(x => x.MaxQuantity)));
-        Assert.Equal(typeof(IRuleBuilder<Order, int?>), StubBinding.BoundType(() => StubBinding.Chain<int?>().GreaterThan(0)));
-        Assert.Equal(typeof(IRuleBuilder<Order, int?>), StubBinding.BoundType(() => StubBinding.Chain<int?>().LessThan(x => x.MaxQuantity)));
-        Assert.Equal(typeof(IRuleBuilder<Order, int?>), StubBinding.BoundType(() => StubBinding.Chain<int?>().LessThanOrEqual(x => x.MinQuantity)));
-        Assert.Equal(typeof(IRuleBuilder<Order, int?>), StubBinding.BoundType(() => StubBinding.Chain<int?>().GreaterThanOrEqual(x => x.MinQuantity)));
-        Assert.Equal(typeof(IRuleBuilder<Order, int>), StubBinding.BoundType(() => StubBinding.Chain<int>().InclusiveBetween(1, 10)));
-        Assert.Equal(typeof(IRuleBuilder<Order, DateOnly>), StubBinding.BoundType(() => StubBinding.Chain<DateOnly>().InclusiveBetween(x => x.Start, x => x.End)));
-        Assert.Equal(typeof(IRuleBuilder<Order, int?>), StubBinding.BoundType(() => StubBinding.Chain<int?>().ExclusiveBetween(0, 10)));
-        Assert.Equal(typeof(IRuleBuilder<Order, int?>), StubBinding.BoundType(() => StubBinding.Chain<int?>().ExclusiveBetween(x => x.MaxQuantity, x => x.MaxQuantity)));
+        StubBinding.BoundType(() => StubBinding.Chain<string>().Equal("x")).Should().Be(typeof(IRuleBuilder<Order, string>));
+        StubBinding.BoundType(() => StubBinding.Chain<string>().Equal(x => x.Password!)).Should().Be(typeof(IRuleBuilder<Order, string>));
+        StubBinding.BoundType(() => StubBinding.Chain<string>().NotEqual(x => x.Password!)).Should().Be(typeof(IRuleBuilder<Order, string>));
+        StubBinding.BoundType(() => StubBinding.Chain<int>().NotEqual(0)).Should().Be(typeof(IRuleBuilder<Order, int>));
+        StubBinding.BoundType(() => StubBinding.Chain<decimal>().GreaterThan(0)).Should().Be(typeof(IRuleBuilder<Order, decimal>));
+        StubBinding.BoundType(() => StubBinding.Chain<DateOnly>().GreaterThan(x => x.Start)).Should().Be(typeof(IRuleBuilder<Order, DateOnly>));
+        StubBinding.BoundType(() => StubBinding.Chain<DateOnly>().GreaterThanOrEqual(x => x.Start)).Should().Be(typeof(IRuleBuilder<Order, DateOnly>));
+        StubBinding.BoundType(() => StubBinding.Chain<int>().LessThan(100)).Should().Be(typeof(IRuleBuilder<Order, int>));
+        StubBinding.BoundType(() => StubBinding.Chain<int>().LessThanOrEqual(x => x.MaxQuantity)).Should().Be(typeof(IRuleBuilder<Order, int>));
+        StubBinding.BoundType(() => StubBinding.Chain<int?>().GreaterThan(0)).Should().Be(typeof(IRuleBuilder<Order, int?>));
+        StubBinding.BoundType(() => StubBinding.Chain<int?>().LessThan(x => x.MaxQuantity)).Should().Be(typeof(IRuleBuilder<Order, int?>));
+        StubBinding.BoundType(() => StubBinding.Chain<int?>().LessThanOrEqual(x => x.MinQuantity)).Should().Be(typeof(IRuleBuilder<Order, int?>));
+        StubBinding.BoundType(() => StubBinding.Chain<int?>().GreaterThanOrEqual(x => x.MinQuantity)).Should().Be(typeof(IRuleBuilder<Order, int?>));
+        StubBinding.BoundType(() => StubBinding.Chain<int>().InclusiveBetween(1, 10)).Should().Be(typeof(IRuleBuilder<Order, int>));
+        StubBinding.BoundType(() => StubBinding.Chain<DateOnly>().InclusiveBetween(x => x.Start, x => x.End)).Should().Be(typeof(IRuleBuilder<Order, DateOnly>));
+        StubBinding.BoundType(() => StubBinding.Chain<int?>().ExclusiveBetween(0, 10)).Should().Be(typeof(IRuleBuilder<Order, int?>));
+        StubBinding.BoundType(() => StubBinding.Chain<int?>().ExclusiveBetween(x => x.MaxQuantity, x => x.MaxQuantity)).Should().Be(typeof(IRuleBuilder<Order, int?>));
     }
 }

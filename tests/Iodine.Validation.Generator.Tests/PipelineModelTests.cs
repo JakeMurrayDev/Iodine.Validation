@@ -14,16 +14,14 @@ public class PipelineModelTests
     [Fact]
     public void Generator_has_pipeline_models()
     {
-        Assert.NotEmpty(ModelTypes());
+        ModelTypes().Should().NotBeEmpty();
     }
 
     [Theory]
     [MemberData(nameof(ModelTypes))]
     public void Model_is_equatable(Type model)
     {
-        Assert.True(
-            typeof(IEquatable<>).MakeGenericType(model).IsAssignableFrom(model),
-            model.Name + " must implement IEquatable<" + model.Name + "> so incremental caching compares by value (ADR 0019).");
+        typeof(IEquatable<>).MakeGenericType(model).IsAssignableFrom(model).Should().BeTrue(model.Name + " must implement IEquatable<" + model.Name + "> so incremental caching compares by value (ADR 0019).");
     }
 
     [Theory]
@@ -37,9 +35,7 @@ public class PipelineModelTests
 
         Type? forbidden = held.FirstOrDefault(t => ForbiddenInModels.Any(f => f.IsAssignableFrom(t)));
 
-        Assert.True(
-            forbidden is null,
-            model.Name + " holds " + forbidden?.Name + ", which keeps compilations alive and breaks caching. Copy the data you need into equatable values (ADR 0019).");
+        forbidden.Should().BeNull(model.Name + " holds " + forbidden?.Name + ", which keeps compilations alive and breaks caching. Copy the data you need into equatable values (ADR 0019).");
     }
 
     private static IEnumerable<Type> Flatten(Type type) =>

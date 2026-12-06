@@ -110,7 +110,7 @@ internal static class ParserHarness
         CSharpCompilation compilation = Compile(source, extraReferences);
         GeneratorDriver driver = GeneratorDriverHelper.CreateDriver().RunGenerators(compilation, TestContext.Current.CancellationToken);
         GeneratorRunResult run = driver.GetRunResult().Results.Single();
-        Assert.Null(run.Exception);
+        run.Exception.Should().BeNull();
 
         ImmutableArray<ValidatorModel> models =
         [
@@ -138,18 +138,18 @@ internal static class ParserHarness
 
         public string Located(Diagnostic diagnostic)
         {
-            Assert.Equal(FilePath, diagnostic.Location.GetLineSpan().Path);
+            diagnostic.Location.GetLineSpan().Path.Should().Be(FilePath);
             return Source.Substring(diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length);
         }
 
         public Diagnostic AssertSingle(string id, string located)
         {
-            Diagnostic diagnostic = Assert.Single(WithId(id));
-            Assert.Equal(located, Located(diagnostic));
+            Diagnostic diagnostic = WithId(id).Should().ContainSingle().Which;
+            Located(diagnostic).Should().Be(located);
             return diagnostic;
         }
 
         public void AssertNoDiagnostics() =>
-            Assert.Empty(Diagnostics.Where(d => d.Id.StartsWith("IODINE", StringComparison.Ordinal)).Select(d => d.ToString()));
+            Diagnostics.Where(d => d.Id.StartsWith("IODINE", StringComparison.Ordinal)).Select(d => d.ToString()).Should().BeEmpty();
     }
 }

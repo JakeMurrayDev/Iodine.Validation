@@ -22,7 +22,7 @@ internal sealed class Violations
     {
         if (_items.Count > 0)
         {
-            Assert.Fail(policy + " — " + _items.Count + " violation(s):\n  " + string.Join("\n  ", _items.Order(StringComparer.Ordinal)));
+            throw new Xunit.Sdk.XunitException(policy + " — " + _items.Count + " violation(s):\n  " + string.Join("\n  ", _items.Order(StringComparer.Ordinal)));
         }
     }
 }

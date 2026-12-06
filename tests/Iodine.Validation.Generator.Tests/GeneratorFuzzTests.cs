@@ -42,15 +42,15 @@ public class GeneratorFuzzTests
             {
                 string source = spec.ToSource();
                 Compilation input = GeneratorDriverHelper.Compile(source);
-                Assert.Empty(Errors(input.GetDiagnostics()));
+                Errors(input.GetDiagnostics()).Should().BeEmpty();
 
                 GeneratorDriver driver = GeneratorDriverHelper.CreateDriver()
                     .RunGeneratorsAndUpdateCompilation(input, out Compilation output, out _);
 
                 GeneratorRunResult run = driver.GetRunResult().Results.Single();
-                Assert.Null(run.Exception);
-                Assert.Single(run.GeneratedSources, s => s.HintName != "IodineValidators.DependencyInjection.g.cs");
-                Assert.Empty(Errors(output.GetDiagnostics()));
+                run.Exception.Should().BeNull();
+                run.GeneratedSources.Should().ContainSingle(s => s.HintName != "IodineValidators.DependencyInjection.g.cs");
+                Errors(output.GetDiagnostics()).Should().BeEmpty();
             },
             print: spec => spec.ToSource());
     }

@@ -66,7 +66,7 @@ internal sealed class GeneratedValidator : IDisposable
         Compilation output = CompileClean(source);
         using var stream = new MemoryStream();
         Microsoft.CodeAnalysis.Emit.EmitResult emitted = output.Emit(stream);
-        Assert.True(emitted.Success, string.Join("\n", emitted.Diagnostics));
+        emitted.Success.Should().BeTrue(string.Join("\n", emitted.Diagnostics));
         stream.Position = 0;
 
         var context = new AssemblyLoadContext("Fuzz", isCollectible: true);
@@ -104,7 +104,7 @@ internal sealed class GeneratedValidator : IDisposable
             .RunGeneratorsAndUpdateCompilation(input, out Compilation output, out _);
 
         GeneratorRunResult run = driver.GetRunResult().Results.Single();
-        Assert.Null(run.Exception);
+        run.Exception.Should().BeNull();
         string[] problems =
         [
             .. run.Diagnostics.Select(static d => "generator: " + d),
@@ -115,7 +115,7 @@ internal sealed class GeneratedValidator : IDisposable
         ];
         if (problems.Length != 0)
         {
-            Assert.Fail(string.Join("\n", problems) + "\n\n" + string.Join("\n\n", output.SyntaxTrees.Skip(1).Select(static t => t.ToString())));
+            throw new Xunit.Sdk.XunitException(string.Join("\n", problems) + "\n\n" + string.Join("\n\n", output.SyntaxTrees.Skip(1).Select(static t => t.ToString())));
         }
 
         return output;

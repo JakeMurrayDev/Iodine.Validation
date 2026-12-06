@@ -27,19 +27,19 @@ public class ValidationResultUnionTests
     {
         ValidationResult result = default;
 
-        Assert.True(result.IsValid);
-        Assert.True(result.HasValue);
-        Assert.Equal("valid:0", Describe(result));
-        Assert.IsType<Valid>(result.Value);
-        Assert.False(result.TryGetValue(out Invalid _));
+        result.IsValid.Should().BeTrue();
+        result.HasValue.Should().BeTrue();
+        Describe(result).Should().Be("valid:0");
+        result.Value.Should().BeOfType<Valid>();
+        result.TryGetValue(out Invalid _).Should().BeFalse();
     }
 
     [Fact]
     public void Switch_is_exhaustive_over_Valid_and_Invalid()
     {
-        Assert.Equal("valid:0", Describe(new ErrorCollector().ToResult()));
-        Assert.Equal("valid:1", Describe(WithWarning()));
-        Assert.Equal("invalid:1", Describe(WithError()));
+        Describe(new ErrorCollector().ToResult()).Should().Be("valid:0");
+        Describe(WithWarning()).Should().Be("valid:1");
+        Describe(WithError()).Should().Be("invalid:1");
     }
 
     [Fact]
@@ -48,10 +48,10 @@ public class ValidationResultUnionTests
         ValidationResult invalid = WithError();
         ValidationResult valid = WithWarning();
 
-        Assert.True(invalid is Invalid);
-        Assert.False(invalid is Valid);
-        Assert.True(valid is Valid { Warnings.Length: 1 });
-        Assert.False(valid is Invalid);
+        (invalid is Invalid).Should().BeTrue();
+        (invalid is Valid).Should().BeFalse();
+        (valid is Valid { Warnings.Length: 1 }).Should().BeTrue();
+        (valid is Invalid).Should().BeFalse();
     }
 
     [Fact]
@@ -61,12 +61,12 @@ public class ValidationResultUnionTests
         ValidationResult warnings = WithWarning();
         ValidationResult errors = WithError();
 
-        Assert.Same(none.Value, none.Value);
-        Assert.Same(none.Value, new ValidationResult(default(Valid)).Value);
-        Assert.Same(warnings.Value, warnings.Value);
-        Assert.Equal(1, ((Valid)warnings.Value!).Warnings.Length);
-        Assert.Same(errors.Value, errors.Value);
-        Assert.IsType<Invalid>(errors.Value);
+        none.Value.Should().BeSameAs(none.Value);
+        (new ValidationResult(default(Valid)).Value).Should().BeSameAs(none.Value);
+        warnings.Value.Should().BeSameAs(warnings.Value);
+        ((Valid)warnings.Value!).Warnings.Length.Should().Be(1);
+        errors.Value.Should().BeSameAs(errors.Value);
+        errors.Value.Should().BeOfType<Invalid>();
 
         object? sink = null;
         AllocationAssert.NoAllocations(() =>
@@ -75,7 +75,7 @@ public class ValidationResultUnionTests
             sink = warnings.Value;
             sink = errors.Value;
         });
-        Assert.NotNull(sink);
+        sink.Should().NotBeNull();
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public class ValidationResultUnionTests
             total += Count(none) + Count(warnings) + Count(errors);
         });
 
-        Assert.True(total > 0);
+        (total > 0).Should().BeTrue();
 
         static int Count(ValidationResult result) => result switch
         {
@@ -104,24 +104,24 @@ public class ValidationResultUnionTests
     public void Constructors_wrap_each_case()
     {
         ValidationResult fromValid = new(default(Valid));
-        Assert.True(fromValid.IsValid);
-        Assert.True(fromValid.Errors.IsEmpty);
+        fromValid.IsValid.Should().BeTrue();
+        fromValid.Errors.IsEmpty.Should().BeTrue();
 
-        Assert.True(WithError().TryGetValue(out Invalid invalid));
+        WithError().TryGetValue(out Invalid invalid).Should().BeTrue();
         ValidationResult fromInvalid = new(invalid);
-        Assert.False(fromInvalid.IsValid);
-        Assert.Same(invalid, fromInvalid.Value);
+        fromInvalid.IsValid.Should().BeFalse();
+        fromInvalid.Value.Should().BeSameAs(invalid);
 
-        Assert.True(WithWarning().TryGetValue(out Valid valid));
+        WithWarning().TryGetValue(out Valid valid).Should().BeTrue();
         ValidationResult fromWarnings = new(valid);
-        Assert.True(fromWarnings.IsValid);
-        Assert.Equal(1, fromWarnings.Errors.Length);
+        fromWarnings.IsValid.Should().BeTrue();
+        fromWarnings.Errors.Length.Should().Be(1);
     }
 
     [Fact]
     public void Invalid_constructor_rejects_null()
     {
-        Assert.Throws<ArgumentNullException>(() => new ValidationResult((Invalid)null!));
+        FluentActions.Invoking(() => new ValidationResult((Invalid)null!)).Should().ThrowExactly<ArgumentNullException>();
     }
 
     [Fact]
@@ -130,9 +130,9 @@ public class ValidationResultUnionTests
         ValidationResult invalid = WithError();
         ValidationResult valid = WithWarning();
 
-        Assert.False(invalid.TryGetValue(out Valid _));
-        Assert.True(invalid.TryGetValue(out Invalid _));
-        Assert.True(valid.TryGetValue(out Valid _));
-        Assert.False(valid.TryGetValue(out Invalid _));
+        invalid.TryGetValue(out Valid _).Should().BeFalse();
+        invalid.TryGetValue(out Invalid _).Should().BeTrue();
+        valid.TryGetValue(out Valid _).Should().BeTrue();
+        valid.TryGetValue(out Invalid _).Should().BeFalse();
     }
 }

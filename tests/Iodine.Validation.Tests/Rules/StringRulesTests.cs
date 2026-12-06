@@ -11,39 +11,39 @@ public partial class StringRulesTests
     [Fact]
     public void Length_includes_both_bounds_and_passes_null()
     {
-        Assert.True(StringRules.Length("ab", 2, 4));
-        Assert.True(StringRules.Length("abcd", 2, 4));
-        Assert.True(StringRules.Length(null, 2, 4));
-        Assert.False(StringRules.Length("a", 2, 4));
-        Assert.False(StringRules.Length("abcde", 2, 4));
+        StringRules.Length("ab", 2, 4).Should().BeTrue();
+        StringRules.Length("abcd", 2, 4).Should().BeTrue();
+        StringRules.Length(null, 2, 4).Should().BeTrue();
+        StringRules.Length("a", 2, 4).Should().BeFalse();
+        StringRules.Length("abcde", 2, 4).Should().BeFalse();
     }
 
     [Fact]
     public void MinimumLength_includes_the_bound_and_passes_null()
     {
-        Assert.True(StringRules.MinimumLength("abc", 3));
-        Assert.True(StringRules.MinimumLength(null, 3));
-        Assert.False(StringRules.MinimumLength("ab", 3));
-        Assert.False(StringRules.MinimumLength("", 1));
+        StringRules.MinimumLength("abc", 3).Should().BeTrue();
+        StringRules.MinimumLength(null, 3).Should().BeTrue();
+        StringRules.MinimumLength("ab", 3).Should().BeFalse();
+        StringRules.MinimumLength("", 1).Should().BeFalse();
     }
 
     [Fact]
     public void MaximumLength_includes_the_bound_and_passes_null()
     {
-        Assert.True(StringRules.MaximumLength("abc", 3));
-        Assert.True(StringRules.MaximumLength("", 0));
-        Assert.True(StringRules.MaximumLength(null, 3));
-        Assert.False(StringRules.MaximumLength("abcd", 3));
+        StringRules.MaximumLength("abc", 3).Should().BeTrue();
+        StringRules.MaximumLength("", 0).Should().BeTrue();
+        StringRules.MaximumLength(null, 3).Should().BeTrue();
+        StringRules.MaximumLength("abcd", 3).Should().BeFalse();
     }
 
     [Fact]
     public void Matches_uses_the_regular_expression_and_passes_null()
     {
-        Assert.True(StringRules.Matches("AB-1234", SkuPattern()));
-        Assert.True(StringRules.Matches(null, SkuPattern()));
-        Assert.False(StringRules.Matches("ab-1234", SkuPattern()));
-        Assert.True(StringRules.Matches("abc", new Regex("c$", RegexOptions.RightToLeft)));
-        Assert.Throws<ArgumentNullException>(() => StringRules.Matches("x", null!));
+        StringRules.Matches("AB-1234", SkuPattern()).Should().BeTrue();
+        StringRules.Matches(null, SkuPattern()).Should().BeTrue();
+        StringRules.Matches("ab-1234", SkuPattern()).Should().BeFalse();
+        StringRules.Matches("abc", new Regex("c$", RegexOptions.RightToLeft)).Should().BeTrue();
+        FluentActions.Invoking(() => StringRules.Matches("x", null!)).Should().ThrowExactly<ArgumentNullException>();
     }
 
     [Theory]
@@ -55,10 +55,10 @@ public partial class StringRulesTests
     [InlineData("a@b@c", false)]
     [InlineData("", false)]
     public void EmailAddress_requires_one_inner_at_sign(string value, bool expected) =>
-        Assert.Equal(expected, StringRules.EmailAddress(value));
+        StringRules.EmailAddress(value).Should().Be(expected);
 
     [Fact]
-    public void EmailAddress_passes_null() => Assert.True(StringRules.EmailAddress(null));
+    public void EmailAddress_passes_null() => StringRules.EmailAddress(null).Should().BeTrue();
 
     [Theory]
     [InlineData("https://example.com", true)]
@@ -70,33 +70,33 @@ public partial class StringRulesTests
     [InlineData("http://", false)]
     [InlineData("", false)]
     public void Url_requires_an_absolute_http_or_https_url(string value, bool expected) =>
-        Assert.Equal(expected, StringRules.Url(value));
+        StringRules.Url(value).Should().Be(expected);
 
     [Fact]
-    public void Url_passes_null() => Assert.True(StringRules.Url(null));
+    public void Url_passes_null() => StringRules.Url(null).Should().BeTrue();
 
     [Fact]
     public void StartsWith_is_ordinal_and_passes_null()
     {
-        Assert.True(StringRules.StartsWith("prefix-value", "prefix"));
-        Assert.True(StringRules.StartsWith(null, "prefix"));
-        Assert.False(StringRules.StartsWith("Prefix-value", "prefix"));
+        StringRules.StartsWith("prefix-value", "prefix").Should().BeTrue();
+        StringRules.StartsWith(null, "prefix").Should().BeTrue();
+        StringRules.StartsWith("Prefix-value", "prefix").Should().BeFalse();
     }
 
     [Fact]
     public void EndsWith_is_ordinal_and_passes_null()
     {
-        Assert.True(StringRules.EndsWith("value.json", ".json"));
-        Assert.True(StringRules.EndsWith(null, ".json"));
-        Assert.False(StringRules.EndsWith("value.JSON", ".json"));
+        StringRules.EndsWith("value.json", ".json").Should().BeTrue();
+        StringRules.EndsWith(null, ".json").Should().BeTrue();
+        StringRules.EndsWith("value.JSON", ".json").Should().BeFalse();
     }
 
     [Fact]
     public void Contains_is_ordinal_and_passes_null()
     {
-        Assert.True(StringRules.Contains("a needle here", "needle"));
-        Assert.True(StringRules.Contains(null, "needle"));
-        Assert.False(StringRules.Contains("a NEEDLE here", "needle"));
+        StringRules.Contains("a needle here", "needle").Should().BeTrue();
+        StringRules.Contains(null, "needle").Should().BeTrue();
+        StringRules.Contains("a NEEDLE here", "needle").Should().BeFalse();
     }
 
     [Fact]
@@ -118,22 +118,22 @@ public partial class StringRulesTests
     {
         AllocationAssert.NoAllocations(() => s_sink = StringRules.Url(null));
         AllocationAssert.NoAllocations(() => s_sink = StringRules.Url("example.com"));
-        Assert.InRange(AllocationAssert.Measure(() => s_sink = StringRules.Url(s_url)), 1, 512);
+        AllocationAssert.Measure(() => s_sink = StringRules.Url(s_url)).Should().BeInRange(1, 512);
     }
 
     [Fact]
     public void Stubs_bind_to_string_chains()
     {
         Type expected = typeof(IRuleBuilder<Order, string>);
-        Assert.Equal(expected, StubBinding.BoundType(() => StubBinding.Chain<string>().Length(1, 2)));
-        Assert.Equal(expected, StubBinding.BoundType(() => StubBinding.Chain<string>().MinimumLength(1)));
-        Assert.Equal(expected, StubBinding.BoundType(() => StubBinding.Chain<string>().MaximumLength(1)));
-        Assert.Equal(expected, StubBinding.BoundType(() => StubBinding.Chain<string>().Matches(SkuPattern())));
-        Assert.Equal(expected, StubBinding.BoundType(() => StubBinding.Chain<string>().EmailAddress()));
-        Assert.Equal(expected, StubBinding.BoundType(() => StubBinding.Chain<string>().Url()));
-        Assert.Equal(expected, StubBinding.BoundType(() => StubBinding.Chain<string>().StartsWith("a")));
-        Assert.Equal(expected, StubBinding.BoundType(() => StubBinding.Chain<string>().EndsWith("a")));
-        Assert.Equal(expected, StubBinding.BoundType(() => StubBinding.Chain<string>().Contains("a")));
+        StubBinding.BoundType(() => StubBinding.Chain<string>().Length(1, 2)).Should().Be(expected);
+        StubBinding.BoundType(() => StubBinding.Chain<string>().MinimumLength(1)).Should().Be(expected);
+        StubBinding.BoundType(() => StubBinding.Chain<string>().MaximumLength(1)).Should().Be(expected);
+        StubBinding.BoundType(() => StubBinding.Chain<string>().Matches(SkuPattern())).Should().Be(expected);
+        StubBinding.BoundType(() => StubBinding.Chain<string>().EmailAddress()).Should().Be(expected);
+        StubBinding.BoundType(() => StubBinding.Chain<string>().Url()).Should().Be(expected);
+        StubBinding.BoundType(() => StubBinding.Chain<string>().StartsWith("a")).Should().Be(expected);
+        StubBinding.BoundType(() => StubBinding.Chain<string>().EndsWith("a")).Should().Be(expected);
+        StubBinding.BoundType(() => StubBinding.Chain<string>().Contains("a")).Should().Be(expected);
     }
 
     [GeneratedRegex("^[A-Z]{2}-[0-9]{4}$")]

@@ -39,8 +39,8 @@ public class SettingsParsingTests
     {
         ParserHarness.Result result = Run("", "[Validator(" + arguments + ")]");
 
-        Assert.Equal([first, email, postalCode], result.Nodes.Select(n => n.Chain!.Path));
-        Assert.Equal(["FirstName", "EmailAddress", "HomeAddress.PostalCode"], result.Nodes.Select(n => n.Chain!.Rules.AsImmutableArray()[0].Descriptor!.PropertyName));
+        result.Nodes.Select(n => n.Chain!.Path).Should().Equal(first, email, postalCode);
+        result.Nodes.Select(n => n.Chain!.Rules.AsImmutableArray()[0].Descriptor!.PropertyName).Should().Equal("FirstName", "EmailAddress", "HomeAddress.PostalCode");
     }
 
     [Fact]
@@ -48,9 +48,9 @@ public class SettingsParsingTests
     {
         const string Defaults = "[assembly: ValidatorDefaults(PathNaming = PathNaming.Json, JsonNamingPolicy = JsonKnownNamingPolicy.SnakeCaseLower)]";
 
-        Assert.Equal("first_name", Run(Defaults, "[Validator]").Chain().Path);
-        Assert.Equal("firstName", Run(Defaults, "[Validator(PathNaming = PathNaming.CamelCase)]").Chain().Path);
-        Assert.Equal("FIRST-NAME", Run(Defaults, "[Validator(JsonNamingPolicy = JsonKnownNamingPolicy.KebabCaseUpper)]").Chain().Path);
+        Run(Defaults, "[Validator]").Chain().Path.Should().Be("first_name");
+        Run(Defaults, "[Validator(PathNaming = PathNaming.CamelCase)]").Chain().Path.Should().Be("firstName");
+        Run(Defaults, "[Validator(JsonNamingPolicy = JsonKnownNamingPolicy.KebabCaseUpper)]").Chain().Path.Should().Be("FIRST-NAME");
     }
 
     [Fact]
@@ -59,13 +59,13 @@ public class SettingsParsingTests
         ParserHarness.Result result = Run("", "[Validator(StopOnFirstFailure = true, Lifetime = ValidatorLifetime.Scoped)]");
 
         ValidatorModel model = result.Model;
-        Assert.True(model.StopOnFirstFailure);
-        Assert.Equal(LifetimeKind.Scoped, model.Lifetime);
-        Assert.True(model.HasInstance);
-        Assert.False(model.IsGeneric);
-        Assert.True(model.ModelIsReferenceType);
-        Assert.Equal("global::Sample.Customer", model.ModelType);
-        Assert.Equal("global::Sample.CustomerValidator", model.FullyQualifiedName);
+        model.StopOnFirstFailure.Should().BeTrue();
+        model.Lifetime.Should().Be(LifetimeKind.Scoped);
+        model.HasInstance.Should().BeTrue();
+        model.IsGeneric.Should().BeFalse();
+        model.ModelIsReferenceType.Should().BeTrue();
+        model.ModelType.Should().Be("global::Sample.Customer");
+        model.FullyQualifiedName.Should().Be("global::Sample.CustomerValidator");
     }
 
     [Fact]
@@ -91,10 +91,10 @@ public class SettingsParsingTests
             """);
 
         ValidatorModel model = result.Model;
-        Assert.True(model.IsGeneric);
-        Assert.False(model.HasInstance);
-        Assert.False(model.ModelIsReferenceType);
-        Assert.Equal("global::Sample.Outer<TOuter>.PointValidator", model.FullyQualifiedName);
+        model.IsGeneric.Should().BeTrue();
+        model.HasInstance.Should().BeFalse();
+        model.ModelIsReferenceType.Should().BeFalse();
+        model.FullyQualifiedName.Should().Be("global::Sample.Outer<TOuter>.PointValidator");
     }
 
     [Fact]
@@ -122,15 +122,12 @@ public class SettingsParsingTests
             """);
 
         result.AssertNoDiagnostics();
-        Assert.Equal(
-            [
-                "using global::System.Text;",
-                "using static global::System.Math;",
-                "using Builder = global::System.Text.StringBuilder;",
-                "using global::Iodine.Validation;",
-                "using global::System.Linq;",
-            ],
-            result.Model.Usings.AsImmutableArray());
+        result.Model.Usings.AsImmutableArray().Should().Equal(
+            "using global::System.Text;",
+            "using static global::System.Math;",
+            "using Builder = global::System.Text.StringBuilder;",
+            "using global::Iodine.Validation;",
+            "using global::System.Linq;");
     }
 
     [Theory]
@@ -155,12 +152,12 @@ public class SettingsParsingTests
 
     private static void AssertMatchesSystemTextJson(string name)
     {
-        Assert.Equal(JsonNamingPolicy.CamelCase.ConvertName(name), NamingPolicy.Apply(NamingPolicyKind.CamelCase, name));
-        Assert.Equal(JsonNamingPolicy.SnakeCaseLower.ConvertName(name), NamingPolicy.Apply(NamingPolicyKind.SnakeCaseLower, name));
-        Assert.Equal(JsonNamingPolicy.SnakeCaseUpper.ConvertName(name), NamingPolicy.Apply(NamingPolicyKind.SnakeCaseUpper, name));
-        Assert.Equal(JsonNamingPolicy.KebabCaseLower.ConvertName(name), NamingPolicy.Apply(NamingPolicyKind.KebabCaseLower, name));
-        Assert.Equal(JsonNamingPolicy.KebabCaseUpper.ConvertName(name), NamingPolicy.Apply(NamingPolicyKind.KebabCaseUpper, name));
-        Assert.Equal(name, NamingPolicy.Apply(NamingPolicyKind.None, name));
+        NamingPolicy.Apply(NamingPolicyKind.CamelCase, name).Should().Be(JsonNamingPolicy.CamelCase.ConvertName(name));
+        NamingPolicy.Apply(NamingPolicyKind.SnakeCaseLower, name).Should().Be(JsonNamingPolicy.SnakeCaseLower.ConvertName(name));
+        NamingPolicy.Apply(NamingPolicyKind.SnakeCaseUpper, name).Should().Be(JsonNamingPolicy.SnakeCaseUpper.ConvertName(name));
+        NamingPolicy.Apply(NamingPolicyKind.KebabCaseLower, name).Should().Be(JsonNamingPolicy.KebabCaseLower.ConvertName(name));
+        NamingPolicy.Apply(NamingPolicyKind.KebabCaseUpper, name).Should().Be(JsonNamingPolicy.KebabCaseUpper.ConvertName(name));
+        NamingPolicy.Apply(NamingPolicyKind.None, name).Should().Be(name);
     }
 
     private static ParserHarness.Result Run(string assemblyAttributes, string validatorAttribute) =>

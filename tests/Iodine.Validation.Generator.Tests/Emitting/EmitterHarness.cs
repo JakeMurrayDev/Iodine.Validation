@@ -61,7 +61,7 @@ internal static class EmitterHarness
             .Where(d => !(d.Id == "CS1591" && d.Location.SourceTree?.FilePath.EndsWith(".g.cs", StringComparison.Ordinal) == false))
             .Select(d => d.ToString())
             .ToArray();
-        Assert.True(problems.Length == 0, string.Join("\n", problems) + "\n\n" + string.Join("\n\n", compilation.SyntaxTrees.Skip(1).Select(t => t.ToString())));
+        (problems.Length == 0).Should().BeTrue(string.Join("\n", problems) + "\n\n" + string.Join("\n\n", compilation.SyntaxTrees.Skip(1).Select(t => t.ToString())));
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -69,7 +69,7 @@ internal static class EmitterHarness
     {
         using var stream = new MemoryStream();
         var result = compilation.Emit(stream);
-        Assert.True(result.Success, string.Join("\n", result.Diagnostics));
+        result.Success.Should().BeTrue(string.Join("\n", result.Diagnostics));
         stream.Position = 0;
 
         var context = new AssemblyLoadContext("Emitted", isCollectible: true);

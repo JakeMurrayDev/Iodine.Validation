@@ -13,7 +13,7 @@ public class ValidationPathTests
     [InlineData("Order.Lines[1]", "Sku", "Order.Lines[1].Sku")]
     public void Combine_joins_with_a_dot_except_before_an_indexer(string parent, string child, string expected)
     {
-        Assert.Equal(expected, ValidationPath.Combine(parent, child));
+        ValidationPath.Combine(parent, child).Should().Be(expected);
     }
 
     [Theory]
@@ -26,12 +26,12 @@ public class ValidationPathTests
     [InlineData("Order.Lines", 1, "Order.Lines[1]")]
     public void Index_builds_an_element_path(string collection, int index, string expected)
     {
-        Assert.Equal(expected, ValidationPath.Index(collection, index));
+        ValidationPath.Index(collection, index).Should().Be(expected);
     }
 
     [Fact]
     public void Index_rejects_a_negative_index()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => ValidationPath.Index("Lines", -1));
+        FluentActions.Invoking(() => ValidationPath.Index("Lines", -1)).Should().ThrowExactly<ArgumentOutOfRangeException>();
     }
 }

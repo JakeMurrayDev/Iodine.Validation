@@ -39,9 +39,9 @@ public class ResultAllocationTests
             valid &= result is Valid;
         });
 
-        Assert.True(valid);
-        Assert.Equal(0, count);
-        Assert.NotNull(value);
+        valid.Should().BeTrue();
+        count.Should().Be(0);
+        value.Should().NotBeNull();
     }
 
     [Fact]
@@ -54,8 +54,8 @@ public class ResultAllocationTests
             s_result = collector.ToResult();
         });
 
-        Assert.Equal(FirstErrorSize, allocated);
-        Assert.False(s_result.IsValid);
+        allocated.Should().Be(FirstErrorSize);
+        s_result.IsValid.Should().BeFalse();
     }
 
     [Fact]
@@ -70,8 +70,8 @@ public class ResultAllocationTests
             s_result = collector.ToResult();
         });
 
-        Assert.Equal(FirstErrorSize + StringSize("Address.City".Length), allocated);
-        Assert.Equal("Address.City", s_result.Errors[0].Path);
+        allocated.Should().Be(FirstErrorSize + StringSize("Address.City".Length));
+        s_result.Errors[0].Path.Should().Be("Address.City");
     }
 
     [Fact]
@@ -86,8 +86,8 @@ public class ResultAllocationTests
             s_result = collector.ToResult();
         });
 
-        Assert.Equal(FirstErrorSize + StringSize("Lines[12].Sku".Length), allocated);
-        Assert.Equal("Lines[12].Sku", s_result.Errors[0].Path);
+        allocated.Should().Be(FirstErrorSize + StringSize("Lines[12].Sku".Length));
+        s_result.Errors[0].Path.Should().Be("Lines[12].Sku");
     }
 
     [Fact]
@@ -106,6 +106,6 @@ public class ResultAllocationTests
             total += result.TryGetValue(out Invalid invalid) ? invalid.Errors.Length : 0;
         });
 
-        Assert.True(total > 0);
+        (total > 0).Should().BeTrue();
     }
 }

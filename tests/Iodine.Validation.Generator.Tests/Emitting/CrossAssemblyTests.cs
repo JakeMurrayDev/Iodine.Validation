@@ -114,14 +114,11 @@ public class CrossAssemblyTests
         Compilation app = Generate("App", AppSource, [reference]);
         string[] output = Run(libraryImage, EmitImage(app));
 
-        Assert.Equal(
-            [
-                "valid[]",
-                "invalid[Author:NotEmpty, Shipping.City:NotEmpty]",
-                "invalid[Author:NotEmpty, Shipping.City:NotEmpty, Shipping.PostCode:NotNull, Stops[0].PostCode:NotNull]",
-                "0",
-            ],
-            output);
+        output.Should().Equal(
+            "valid[]",
+            "invalid[Author:NotEmpty, Shipping.City:NotEmpty]",
+            "invalid[Author:NotEmpty, Shipping.City:NotEmpty, Shipping.PostCode:NotNull, Stops[0].PostCode:NotNull]",
+            "0");
     }
 
     [Fact]
@@ -152,7 +149,7 @@ public class CrossAssemblyTests
             out ImmutableArray<Diagnostic> diagnostics,
             TestContext.Current.CancellationToken);
 
-        Assert.Equal(["IODINE0060"], diagnostics.Select(d => d.Id));
+        diagnostics.Select(d => d.Id).Should().Equal("IODINE0060");
     }
 
     private static Compilation Generate(string name, string source, IEnumerable<MetadataReference> references)
@@ -162,7 +159,7 @@ public class CrossAssemblyTests
             out Compilation output,
             out ImmutableArray<Diagnostic> diagnostics,
             TestContext.Current.CancellationToken);
-        Assert.Empty(diagnostics);
+        diagnostics.Should().BeEmpty();
         EmitterHarness.AssertClean(output);
         return output;
     }
@@ -182,7 +179,7 @@ public class CrossAssemblyTests
     {
         using var stream = new MemoryStream();
         var result = compilation.Emit(stream, cancellationToken: TestContext.Current.CancellationToken);
-        Assert.True(result.Success, string.Join("\n", result.Diagnostics));
+        result.Success.Should().BeTrue(string.Join("\n", result.Diagnostics));
         return stream.ToArray();
     }
 
