@@ -1,1 +1,17 @@
 #nullable enable
+Iodine.Validation.AspNetCore.IodineValidationOptions
+Iodine.Validation.AspNetCore.IodineValidationOptions.Culture.get -> System.Globalization.CultureInfo?
+Iodine.Validation.AspNetCore.IodineValidationOptions.Culture.set -> void
+Iodine.Validation.AspNetCore.IodineValidationOptions.IncludeWarnings.get -> bool
+Iodine.Validation.AspNetCore.IodineValidationOptions.IncludeWarnings.set -> void
+Iodine.Validation.AspNetCore.IodineValidationOptions.IodineValidationOptions() -> void
+Iodine.Validation.AspNetCore.IodineValidationOptions.StatusCode.get -> int
+Iodine.Validation.AspNetCore.IodineValidationOptions.StatusCode.set -> void
+Iodine.Validation.ValidationResultProblemExtensions
+Microsoft.AspNetCore.Builder.IodineEndpointConventionBuilderExtensions
+Microsoft.Extensions.DependencyInjection.IodineAspNetCoreServiceCollectionExtensions
+static Iodine.Validation.ValidationResultProblemExtensions.ToProblem(this Iodine.Validation.ValidationResult result, Iodine.Validation.IValidationMessageFormatter? formatter = null, System.Globalization.CultureInfo? culture = null, bool includeWarnings = false) -> Microsoft.AspNetCore.Http.HttpResults.ValidationProblem!
+static Iodine.Validation.ValidationResultProblemExtensions.ToProblemDetails(this Iodine.Validation.ValidationResult result, int statusCode = 400, Iodine.Validation.IValidationMessageFormatter? formatter = null, System.Globalization.CultureInfo? culture = null, bool includeWarnings = false) -> Microsoft.AspNetCore.Http.HttpValidationProblemDetails!
+static Microsoft.AspNetCore.Builder.IodineEndpointConventionBuilderExtensions.Validate<T>(this Microsoft.AspNetCore.Builder.RouteHandlerBuilder! builder) -> Microsoft.AspNetCore.Builder.RouteHandlerBuilder!
+static Microsoft.Extensions.DependencyInjection.IodineAspNetCoreServiceCollectionExtensions.AddIodineValidatable<T>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Microsoft.Extensions.DependencyInjection.IodineAspNetCoreServiceCollectionExtensions.AddIodineValidation(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Iodine.Validation.AspNetCore.IodineValidationOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

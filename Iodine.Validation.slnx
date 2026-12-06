@@ -10,6 +10,8 @@
     <Project Path="tests/Iodine.Validation.Generator.Tests/Iodine.Validation.Generator.Tests.csproj" />
     <Project Path="tests/Iodine.Validation.Policy.Tests/Iodine.Validation.Policy.Tests.csproj" />
     <Project Path="tests/Iodine.Validation.AotSample/Iodine.Validation.AotSample.csproj" />
+    <Project Path="tests/Iodine.Validation.AspNetCore.Tests/Iodine.Validation.AspNetCore.Tests.csproj" />
+    <Project Path="tests/Iodine.Validation.AspNetCore.AotSample/Iodine.Validation.AspNetCore.AotSample.csproj" />
   </Folder>
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/Iodine.Validation.Benchmarks/Iodine.Validation.Benchmarks.csproj" />

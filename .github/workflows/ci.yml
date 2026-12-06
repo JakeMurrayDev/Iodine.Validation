@@ -62,6 +62,13 @@ jobs:
           size=$(stat -c %s out/aot/Iodine.Validation.AotSample)
           echo "### NativeAOT sample" >> "$GITHUB_STEP_SUMMARY"
           echo "Binary size: $((size / 1024)) KiB ($size bytes)" >> "$GITHUB_STEP_SUMMARY"
+      - run: dotnet publish tests/Iodine.Validation.AspNetCore.AotSample -c Release -o out/aot-aspnetcore
+      - run: ./out/aot-aspnetcore/Iodine.Validation.AspNetCore.AotSample
+      - name: Report ASP.NET Core binary size
+        run: |
+          size=$(stat -c %s out/aot-aspnetcore/Iodine.Validation.AspNetCore.AotSample)
+          echo "### NativeAOT ASP.NET Core sample" >> "$GITHUB_STEP_SUMMARY"
+          echo "Binary size: $((size / 1024)) KiB ($size bytes)" >> "$GITHUB_STEP_SUMMARY"
 
   pack:
     name: Pack

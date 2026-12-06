@@ -19,6 +19,9 @@
     <PackageVersion Include="NSubstitute.Analyzers.CSharp" Version="1.0.17" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
   </ItemGroup>
+  <ItemGroup Label="ASP.NET Core tests">
+    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.0" />
+  </ItemGroup>
   <ItemGroup Label="Benchmarks">
     <PackageVersion Include="BenchmarkDotNet" Version="0.16.0-preview.2" />
     <PackageVersion Include="FluentValidation" Version="12.1.0" />
