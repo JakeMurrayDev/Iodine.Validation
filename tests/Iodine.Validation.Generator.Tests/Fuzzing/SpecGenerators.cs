@@ -2,7 +2,7 @@ using CsCheck;
 
 namespace Iodine.Validation.Generator.Tests.Fuzzing;
 
-internal static class SpecGenerators
+internal static partial class SpecGenerators
 {
     private const int MaxDepth = 2;
 
@@ -61,6 +61,13 @@ internal static class SpecGenerators
         null, "", " ", "a", "ab", "abc", "abcdef", "m", "Zed", "zed", "x@y", "@y", "x@", "a@b@c", "http://a.b", "https://ex.com/p", "ftp://x", "12345", "httpZ");
 
     public static readonly Gen<FuzzModel> Model = Gen.Select(
+        BaseModel(),
+        PetGen,
+        ChoiceGen,
+        SlotGen,
+        static (model, pet, choice, slot) => model with { Pet = pet, Choice = choice, Slot = slot });
+
+    private static Gen<FuzzModel> BaseModel() => Gen.Select(
         Gen.Select(ItemsGen().Select(static items => items is null ? null! : PartsShape(items)), LabelsGen(), DateGen().Nullable(0.3), Gen.Int[0, 5].Select(static i => (FuzzAccess)i)),
         StringValue,
         StringValue,
@@ -106,7 +113,7 @@ internal static class SpecGenerators
 
     private static Gen<Node> NodeGen(int depth, bool inSet)
     {
-        var options = new List<(int, IGen<Node>)> { (8, ChainGen), (2, ObjectGen), (1, Gen.Const<Node>(new IncludeNode(ChildValidators.Base))) };
+        var options = new List<(int, IGen<Node>)> { (8, ChainGen), (2, ObjectGen), (1, Gen.Const<Node>(new IncludeNode(ChildValidators.Base))), (2, CaseChainGen) };
         if (depth < MaxDepth)
         {
             options.Add((2, Gen.Select(ConditionGen, NodeGen(depth + 1, inSet).Array[1, 3], static (c, children) => (Node)new BlockNode(c, children))));

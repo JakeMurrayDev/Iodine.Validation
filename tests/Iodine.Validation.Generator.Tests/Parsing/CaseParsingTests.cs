@@ -151,6 +151,15 @@ public class CaseParsingTests
     }
 
     [Fact]
+    public void Unknown_case_types_are_left_to_the_compiler()
+    {
+        ParserHarness.Result result = RunRules("r.RuleFor(x => x.Pet).Case<NoSuchType>(_ => { }).Case<Dog>(_ => { });");
+
+        result.AssertNoDiagnostics();
+        result.Rule().Cases!.Cases.AsImmutableArray().Select(c => c.CaseType).Should().Equal(["global::Sample.Dog"]);
+    }
+
+    [Fact]
     public void Case_blocks_cannot_capture_outer_parameters()
     {
         ParserHarness.Result result = RunRules("r.RuleFor(x => x.Pet).Case<Dog>(d => d.Must(y => y.Name == r.ToString()));");

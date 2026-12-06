@@ -60,10 +60,14 @@ internal sealed class CaseSwitchParser
     public void Add(FluentCall call, Scope scope)
     {
         _first ??= call;
-        ITypeSymbol? caseType = CaseType(call);
+        ITypeSymbol? caseType = CaseType(call, out bool reportedByCompiler);
         if (caseType is null)
         {
-            _context.Report(DiagnosticDescriptors.NotARuleSetCall, call.Invocation, DiagnosticFactory.Shorten(call.Invocation), scope.ParameterName);
+            if (!reportedByCompiler)
+            {
+                _context.Report(DiagnosticDescriptors.NotARuleSetCall, call.Invocation, DiagnosticFactory.Shorten(call.Invocation), scope.ParameterName);
+            }
+
             return;
         }
 
@@ -108,17 +112,28 @@ internal sealed class CaseSwitchParser
         return _cases.Count == 0 ? null : new CaseSwitchModel(_unwrapNull, new EquatableArray<CaseModel>(_cases.ToImmutable()));
     }
 
-    private ITypeSymbol? CaseType(FluentCall call)
+    private ITypeSymbol? CaseType(FluentCall call, out bool reportedByCompiler)
     {
-        if (Symbols.Only(call.TypeArguments) is { } typeArgument)
+        reportedByCompiler = false;
+        TypeSyntax? syntax = Symbols.Only(call.TypeArguments) ?? LambdaCaseType(call);
+        if (syntax is not null)
         {
-            return _context.SemanticModel.GetTypeInfo(typeArgument, _context.CancellationToken).Type is { TypeKind: not TypeKind.Error } type ? type : null;
+            ITypeSymbol? type = _context.SemanticModel.GetTypeInfo(syntax, _context.CancellationToken).Type;
+            reportedByCompiler = type is null or { TypeKind: TypeKind.Error };
+            return reportedByCompiler ? null : type;
         }
 
         return _context.SemanticModel.GetSymbolInfo(call.Invocation, _context.CancellationToken).Symbol is IMethodSymbol { TypeArguments.Length: 1 } method
             ? method.TypeArguments[0]
             : null;
     }
+
+    private static TypeSyntax? LambdaCaseType(FluentCall call) =>
+        Symbols.Only(call.Arguments) is { Expression: ParenthesizedLambdaExpressionSyntax lambda }
+        && Symbols.Only(lambda.ParameterList.Parameters) is { Type: GenericNameSyntax { Identifier.ValueText: "RuleSet" } ruleSet }
+        && Symbols.Only(ruleSet.TypeArgumentList.Arguments) is { } caseType
+            ? caseType
+            : null;
 
     private bool CheckCaseType(ITypeSymbol caseType, SyntaxNode location)
     {
