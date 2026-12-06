@@ -10,9 +10,11 @@
     <Project Path="tests/Iodine.Validation.Generator.Tests/Iodine.Validation.Generator.Tests.csproj" />
     <Project Path="tests/Iodine.Validation.Policy.Tests/Iodine.Validation.Policy.Tests.csproj" />
     <Project Path="tests/Iodine.Validation.AotSample/Iodine.Validation.AotSample.csproj" />
+    <Project Path="tests/Iodine.Validation.Benchmarks.Gate.Tests/Iodine.Validation.Benchmarks.Gate.Tests.csproj" />
   </Folder>
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/Iodine.Validation.Benchmarks/Iodine.Validation.Benchmarks.csproj" />
+    <Project Path="benchmarks/Iodine.Validation.Benchmarks.Gate/Iodine.Validation.Benchmarks.Gate.csproj" />
   </Folder>
   <Folder Name="/docs/">
     <File Path="docs/CONTEXT.md" />

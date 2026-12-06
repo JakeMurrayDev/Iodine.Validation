@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Benchmark regression gate: compares BenchmarkDotNet JSON results with benchmarks/baseline (ADR 0019, 0033). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+</Project>
