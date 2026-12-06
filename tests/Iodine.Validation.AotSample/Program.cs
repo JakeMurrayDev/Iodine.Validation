@@ -33,6 +33,12 @@ if (!expected.AsSpan().SequenceEqual(actual))
     return 1;
 }
 
+if (ProtoSample.Run() is { } protoFailure)
+{
+    Console.WriteLine("AOT FAILED: " + protoFailure);
+    return 1;
+}
+
 Console.WriteLine("AOT OK");
 return 0;
 

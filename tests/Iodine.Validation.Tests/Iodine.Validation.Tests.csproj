@@ -6,9 +6,14 @@
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Grpc.Tools" PrivateAssets="all" />
     <Using Include="Xunit" />
     <PackageReference Include="AwesomeAssertions" />
     <Using Include="AwesomeAssertions" />
+  </ItemGroup>
+  <ItemGroup>
+    <Protobuf Include="..\Protos\*.proto" ProtoRoot="..\Protos" GrpcServices="None" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Iodine.Validation\Iodine.Validation.csproj" />
