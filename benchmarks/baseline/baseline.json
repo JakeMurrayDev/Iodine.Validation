@@ -1,0 +1,54 @@
+{
+  "environment": "Apple M5 Pro, macOS 27.2.1 (26B131) [Darwin 27.2.0], .NET 11.0.0 (11.0.0, 11.0.26.53018) Arm64, BenchmarkDotNet 0.16.0-preview.2",
+  "benchmarks": [
+    {
+      "key": "FlatInvalidBenchmarks.Iodine",
+      "medianNs": 19.654,
+      "referenceMedianNs": 23.459,
+      "ratio": 0.838,
+      "allocatedBytes": 152
+    },
+    {
+      "key": "FlatValidBenchmarks.Iodine",
+      "medianNs": 3.875,
+      "referenceMedianNs": 3.917,
+      "ratio": 0.989,
+      "allocatedBytes": 0
+    },
+    {
+      "key": "IsValidBenchmarks.Iodine_IsValid_Flat",
+      "medianNs": 3.737,
+      "referenceMedianNs": 3.553,
+      "ratio": 1.052,
+      "allocatedBytes": 0
+    },
+    {
+      "key": "IsValidBenchmarks.Iodine_IsValid_Nested",
+      "medianNs": 14.791,
+      "referenceMedianNs": 14.37,
+      "ratio": 1.029,
+      "allocatedBytes": 0
+    },
+    {
+      "key": "IsValidBenchmarks.Iodine_Validate_Flat",
+      "medianNs": 3.921,
+      "referenceMedianNs": 3.553,
+      "ratio": 1.103,
+      "allocatedBytes": 0
+    },
+    {
+      "key": "IsValidBenchmarks.Iodine_Validate_Nested",
+      "medianNs": 15.657,
+      "referenceMedianNs": 14.37,
+      "ratio": 1.09,
+      "allocatedBytes": 0
+    },
+    {
+      "key": "NestedValidBenchmarks.Iodine",
+      "medianNs": 15.926,
+      "referenceMedianNs": 14.905,
+      "ratio": 1.069,
+      "allocatedBytes": 0
+    }
+  ]
+}

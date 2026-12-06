@@ -62,7 +62,7 @@ public class ProjectPolicyTests
             foreach (XElement reference in ProjectReferences(project))
             {
                 string target = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(project)!, Include(reference)));
-                if (!Repository.Relative(target).StartsWith("src/", StringComparison.Ordinal))
+                if (!Repository.Relative(target).StartsWith("src/", StringComparison.Ordinal) && !IsGateTestReference(project, target))
                 {
                     violations.Add(Repository.Relative(project), "references " + Repository.Relative(target) + "; tests and benchmarks may reference only src projects (ADR 0023).");
                 }
@@ -127,6 +127,10 @@ public class ProjectPolicyTests
 
         violations.AssertNone("Test libraries");
     }
+
+    private static bool IsGateTestReference(string project, string target) =>
+        Repository.Relative(project) == "tests/Iodine.Validation.Benchmarks.Gate.Tests/Iodine.Validation.Benchmarks.Gate.Tests.csproj"
+        && Repository.Relative(target) == "benchmarks/Iodine.Validation.Benchmarks.Gate/Iodine.Validation.Benchmarks.Gate.csproj";
 
     private static string Include(XElement reference) => reference.Attribute("Include")!.Value.Replace('\\', '/');
 

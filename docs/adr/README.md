@@ -28,10 +28,11 @@
 | [0024](0024-public-validate-into-and-cross-assembly-composition.md) | Public `ValidateInto`; composition across assemblies |
 | [0025](0025-core-validator-lifetime.md) | A core `ValidatorLifetime` enumeration for DI registration |
 | [0026](0026-awesomeassertions-and-nsubstitute.md) | AwesomeAssertions for assertions, NSubstitute for mocking |
-| [0029](0029-dataannotations-lowering-details-and-key-selectors.md) | DataAnnotations lowering in detail; key-selector rule arguments |
+| [0027](0027-async-execution-model.md) | The async execution model: passes, gate, parallel scopes |
 | [0028](0028-case-blocks-are-rule-sets.md) | Case blocks are rule sets of the case type |
+| [0029](0029-dataannotations-lowering-details-and-key-selectors.md) | DataAnnotations lowering in detail; key-selector rule arguments |
 | [0030](0030-protobuf-lowering-details.md) | Protobuf lowering: maps, presence, oneof and proto names |
 | [0031](0031-aspnetcore-integration.md) | ASP.NET Core integration: M.E.V adapter, endpoint filter, problem shapes |
-| [0027](0027-async-execution-model.md) | The async execution model: passes, gate, parallel scopes |
+| [0033](0033-benchmark-comparisons-and-regression-gate.md) | Benchmark comparisons and the regression gate |
 
 Format: Status, Date, Context (when needed), Decision, Alternatives considered, Consequences. Supersede rather than edit accepted ADRs once implementation begins.

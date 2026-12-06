@@ -2,29 +2,42 @@ using BenchmarkDotNet.Attributes;
 
 using Iodine.Validation.Benchmarks.Scenarios;
 
+using Microsoft.Extensions.Validation;
+
 using FluentResult = FluentValidation.Results.ValidationResult;
+using ZeroAllocResult = ZeroAlloc.Validation.ValidationResult;
 
 namespace Iodine.Validation.Benchmarks;
 
 [MemoryDiagnoser]
 public class FlatInvalidBenchmarks
 {
-    private readonly CreateUser _user = Inputs.InvalidUser();
+    private readonly CreateUser _value = Inputs.InvalidUser();
+    private readonly ZaCreateUser _zeroAllocValue = ZaCreateUser.From(Inputs.InvalidUser());
+    private readonly DaCreateUser _dataAnnotationsValue = DaCreateUser.From(Inputs.InvalidUser());
 
     [GlobalSetup]
     public void Setup() => Agreement.RequireErrorCounts(
         nameof(FlatInvalidBenchmarks),
         Inputs.InvalidUserErrorCount,
-        Scenarios.HandWritten.Validate(_user).ErrorCount,
-        CreateUserValidator.Instance.Validate(_user).Errors.Length,
-        FluentCreateUserValidator.Instance.Validate(_user).Errors.Count);
+        ("hand-written", Scenarios.HandWritten.Validate(_value).ErrorCount),
+        ("Iodine", CreateUserValidator.Instance.Validate(_value).Errors.Length),
+        ("FluentValidation", FluentCreateUserValidator.Instance.Validate(_value).Errors.Count),
+        ("ZeroAlloc.Validation", Competitors.ZeroAllocCreateUser.Validate(_zeroAllocValue).Failures.Length),
+        ("DataAnnotations", DataAnnotationsValidation.ErrorCount(DataAnnotationsValidation.Validate(DataAnnotationsValidation.CreateUser, _dataAnnotationsValue))));
 
     [Benchmark(Baseline = true)]
-    public HandWrittenResult HandWritten() => Scenarios.HandWritten.Validate(_user);
+    public HandWrittenResult HandWritten() => Scenarios.HandWritten.Validate(_value);
 
     [Benchmark]
-    public ValidationResult Iodine() => CreateUserValidator.Instance.Validate(_user);
+    public ValidationResult Iodine() => CreateUserValidator.Instance.Validate(_value);
 
     [Benchmark]
-    public FluentResult FluentValidation() => FluentCreateUserValidator.Instance.Validate(_user);
+    public FluentResult FluentValidation() => FluentCreateUserValidator.Instance.Validate(_value);
+
+    [Benchmark]
+    public ZeroAllocResult ZeroAllocValidation() => Competitors.ZeroAllocCreateUser.Validate(_zeroAllocValue);
+
+    [Benchmark]
+    public ValidateContext DataAnnotations() => DataAnnotationsValidation.Validate(DataAnnotationsValidation.CreateUser, _dataAnnotationsValue);
 }

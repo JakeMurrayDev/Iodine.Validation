@@ -129,12 +129,43 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      - run: dotnet run -c Release --project benchmarks/Iodine.Validation.Benchmarks -- --filter '*' --exporters github
+      - name: Run benchmarks
+        run: >-
+          dotnet run -c Release --project benchmarks/Iodine.Validation.Benchmarks --
+          --filter '*' --exporters json github --artifacts bench/run1
       - name: Publish results
         run: |
           echo "### Benchmarks" >> "$GITHUB_STEP_SUMMARY"
-          cat BenchmarkDotNet.Artifacts/results/*-report-github.md >> "$GITHUB_STEP_SUMMARY"
+          cat bench/run1/results/*-report-github.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Build the regression gate
+        run: dotnet build -c Release benchmarks/Iodine.Validation.Benchmarks.Gate
+      - name: Record a candidate baseline from this run
+        run: >-
+          dotnet run -c Release --no-build --project benchmarks/Iodine.Validation.Benchmarks.Gate --
+          update --results bench/run1/results --baseline bench/baseline-candidate.json
+      - name: Regression gate (ADR 0033)
+        run: |
+          gate() {
+            dotnet run -c Release --no-build --project benchmarks/Iodine.Validation.Benchmarks.Gate -- \
+              compare --baseline benchmarks/baseline/baseline.json --summary "$GITHUB_STEP_SUMMARY" "$@"
+          }
+          set +e
+          gate --results bench/run1/results --suspects bench/suspects.txt
+          code=$?
+          if [ "$code" -eq 3 ]; then
+            echo "Suspected regressions; rerunning them to confirm."
+            mapfile -t filters < bench/suspects.txt
+            dotnet run -c Release --project benchmarks/Iodine.Validation.Benchmarks -- \
+              --filter "${filters[@]}" --exporters json --artifacts bench/run2 || exit 1
+            gate --results bench/run1/results --results bench/run2/results
+            code=$?
+          fi
+          exit "$code"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: benchmark-results
-          path: BenchmarkDotNet.Artifacts/results
+          path: |
+            bench/run1/results
+            bench/run2/results
+            bench/baseline-candidate.json

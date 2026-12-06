@@ -27,5 +27,7 @@
   <ItemGroup Label="Benchmarks">
     <PackageVersion Include="BenchmarkDotNet" Version="0.16.0-preview.2" />
     <PackageVersion Include="FluentValidation" Version="12.1.0" />
+    <PackageVersion Include="ZeroAlloc.Validation" Version="3.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Validation" Version="11.0.0" />
   </ItemGroup>
 </Project>
