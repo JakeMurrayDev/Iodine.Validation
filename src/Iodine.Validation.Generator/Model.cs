@@ -19,6 +19,9 @@ internal enum CollectionKind
     List,
     IndexedInterface,
     Enumerable,
+    Repeated,
+    MapEntries,
+    MapValues,
 }
 
 internal enum RuleCallKind

@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Linq;
+using System.Threading;
 using Microsoft.CodeAnalysis;
 
 namespace Iodine.Validation.Generator;
@@ -9,14 +10,17 @@ internal enum PathNamingKind
     Member = 0,
     CamelCase = 1,
     Json = 2,
+    Proto = 3,
+    ProtoJson = 4,
 }
 
 internal sealed class ValidatorSettings
 {
     private const int WebDefaults = 1;
 
-    private ValidatorSettings(bool stopOnFirstFailure, bool includeValues, LifetimeKind lifetime, PathNamingKind pathNaming, NamingPolicyKind jsonPolicy)
+    private ValidatorSettings(bool stopOnFirstFailure, bool includeValues, LifetimeKind lifetime, PathNamingKind pathNaming, NamingPolicyKind jsonPolicy, ProtoNames protoNames)
     {
+        ProtoNames = protoNames;
         StopOnFirstFailure = stopOnFirstFailure;
         IncludeValues = includeValues;
         Lifetime = lifetime;
@@ -34,7 +38,9 @@ internal sealed class ValidatorSettings
 
     public NamingPolicyKind JsonPolicy { get; }
 
-    public static ValidatorSettings Read(ImmutableArray<AttributeData> validatorAttributes, Compilation compilation)
+    public ProtoNames ProtoNames { get; }
+
+    public static ValidatorSettings Read(ImmutableArray<AttributeData> validatorAttributes, Compilation compilation, CancellationToken cancellationToken)
     {
         AttributeData? validator = validatorAttributes.FirstOrDefault();
         AttributeData? defaults = compilation.Assembly.GetAttributes().FirstOrDefault(a => Symbols.Is(a.AttributeClass, Symbols.ValidatorDefaultsAttribute));
@@ -45,7 +51,7 @@ internal sealed class ValidatorSettings
         var pathNaming = (PathNamingKind)(Int(validator, "PathNaming") ?? Int(defaults, "PathNaming") ?? 0);
         NamingPolicyKind policy = ReadJsonPolicy(validator) ?? ReadJsonPolicy(defaults) ?? NamingPolicyKind.CamelCase;
 
-        return new ValidatorSettings(stop, includeValues, lifetime, pathNaming, policy);
+        return new ValidatorSettings(stop, includeValues, lifetime, pathNaming, policy, new ProtoNames(compilation, cancellationToken));
     }
 
     public string SegmentName(ISymbol member)
@@ -62,6 +68,10 @@ internal sealed class ValidatorSettings
                 }
 
                 return NamingPolicy.Apply(JsonPolicy, member.Name);
+            case PathNamingKind.Proto:
+                return ProtoNames.FieldName(member) ?? member.Name;
+            case PathNamingKind.ProtoJson:
+                return ProtoNames.JsonName(member) ?? NamingPolicy.CamelCase(member.Name);
             default:
                 return member.Name;
         }

@@ -35,6 +35,31 @@ public sealed class RuleSet<T>
     public IRuleBuilder<T, TElement> RuleForEach<TElement>(Func<T, IEnumerable<TElement>> selector) => throw RuleSpecification.NotRunnable();
 
     /// <summary>
+    /// Starts a rule chain that applies to the value of every entry of the dictionary that <paramref name="selector"/> selects.
+    /// </summary>
+    /// <typeparam name="TKey">The type of the keys.</typeparam>
+    /// <typeparam name="TValue">The type of the values.</typeparam>
+    /// <param name="selector">A member-access chain that selects a dictionary, such as a protobuf <c>map</c> field.</param>
+    /// <returns>A builder for the rules that each value must satisfy.</returns>
+    /// <remarks>
+    /// Error paths name the entry by its key, such as <c>Settings["key"]</c>.
+    /// </remarks>
+    public IRuleBuilder<T, TValue> RuleForEachValue<TKey, TValue>(Func<T, IReadOnlyDictionary<TKey, TValue>?> selector) => throw RuleSpecification.NotRunnable();
+
+    /// <summary>
+    /// Starts rules that depend on which case of an enumeration, such as a protobuf <c>oneof</c> case, the instance holds.
+    /// </summary>
+    /// <typeparam name="TCase">The enumeration of the cases.</typeparam>
+    /// <param name="selector">A member-access chain that selects the case, such as <c>x =&gt; x.PaymentCase</c>.</param>
+    /// <returns>A builder for the rules of each case.</returns>
+    /// <remarks>
+    /// The generator reports cases that are neither handled by <see cref="IOneOfBuilder{T, TCase}.When"/> nor covered by
+    /// <see cref="IOneOfBuilder{T, TCase}.Otherwise"/>. The <c>None</c> case of a protobuf <c>oneof</c> needs no handling.
+    /// </remarks>
+    public IOneOfBuilder<T, TCase> OneOf<TCase>(Func<T, TCase> selector)
+        where TCase : struct, Enum => throw RuleSpecification.NotRunnable();
+
+    /// <summary>
     /// Declares an object-level rule that the whole instance must satisfy.
     /// </summary>
     /// <param name="predicate">A method group or a capture-free lambda that returns <see langword="true"/> when the instance is valid.</param>

@@ -183,6 +183,25 @@ internal static class Symbols
         return null;
     }
 
+    public static ITypeSymbol? DictionaryValueType(ITypeSymbol type)
+    {
+        const string ReadOnlyDictionary = "System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>";
+        if (Is(type, ReadOnlyDictionary))
+        {
+            return ((INamedTypeSymbol)type).TypeArguments[1];
+        }
+
+        foreach (INamedTypeSymbol i in type.AllInterfaces)
+        {
+            if (Is(i, ReadOnlyDictionary))
+            {
+                return i.TypeArguments[1];
+            }
+        }
+
+        return null;
+    }
+
     public static T? Only<T>(IReadOnlyList<T> items)
         where T : class => items.Count == 1 ? items[0] : null;
 

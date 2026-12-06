@@ -59,6 +59,13 @@ internal static class ValidatorEmitter
         IsValid,
     }
 
+    private enum PathKind
+    {
+        Plain,
+        Indexed,
+        Keyed,
+    }
+
     private sealed class Members
     {
         private readonly ValidatorModel _model;
@@ -556,9 +563,14 @@ internal static class ValidatorEmitter
             }
 
             string items = chain.IsForEach ? "__items" + _counter++ : "";
+            bool map = chain.CollectionKind is CollectionKind.MapEntries or CollectionKind.MapValues;
             if (chain.IsForEach)
             {
                 conditions.Add(chain.ValueExpression + " is { } " + items);
+                if (map)
+                {
+                    conditions.Add(items + ".Count != 0");
+                }
             }
 
             if (conditions.Count == 0)
@@ -574,26 +586,33 @@ internal static class ValidatorEmitter
             if (!chain.IsForEach)
             {
                 w.Line("var __value = " + chain.ValueExpression + ";");
-                WriteRules(w, chain, rules, 0, path, indexed: false);
+                WriteRules(w, chain, rules, 0, path, PathKind.Plain);
             }
-            else if (chain.CollectionKind == CollectionKind.IndexedInterface)
+            else if (chain.CollectionKind is CollectionKind.IndexedInterface or CollectionKind.Repeated)
             {
                 w.Open("for (int __i = 0; __i < " + items + ".Count; __i++)");
                 w.Line("var __value = " + items + "[__i];");
-                WriteRules(w, chain, rules, 0, path, indexed: true);
+                WriteRules(w, chain, rules, 0, path, PathKind.Indexed);
+                w.Close();
+            }
+            else if (map)
+            {
+                w.Open("foreach (var __pair in " + items + ")");
+                w.Line("var __value = __pair" + (chain.CollectionKind == CollectionKind.MapValues ? ".Value" : "") + ";");
+                WriteRules(w, chain, rules, 0, path, PathKind.Keyed);
                 w.Close();
             }
             else if (_mode == Mode.IsValid)
             {
                 w.Open("foreach (var __value in " + items + ")");
-                WriteRules(w, chain, rules, 0, path, indexed: true);
+                WriteRules(w, chain, rules, 0, path, PathKind.Indexed);
                 w.Close();
             }
             else
             {
                 w.Line("int __i = 0;");
                 w.Open("foreach (var __value in " + items + ")");
-                WriteRules(w, chain, rules, 0, path, indexed: true);
+                WriteRules(w, chain, rules, 0, path, PathKind.Indexed);
                 w.Line("__i++;");
                 w.Close();
             }
@@ -611,7 +630,7 @@ internal static class ValidatorEmitter
                 && (_mode == Mode.Validate || rule.Descriptor.Severity == SeverityKind.Error),
         };
 
-        private void WriteRules(CodeWriter w, ChainModel chain, List<RuleCallModel> rules, int start, string path, bool indexed, bool asElse = false)
+        private void WriteRules(CodeWriter w, ChainModel chain, List<RuleCallModel> rules, int start, string path, PathKind kind, bool asElse = false)
         {
             for (int i = start; i < rules.Count; i++)
             {
@@ -619,7 +638,7 @@ internal static class ValidatorEmitter
                 bool hasRest = i < rules.Count - 1;
                 if (rule.Kind == RuleCallKind.Child)
                 {
-                    WriteChild(w, chain, rules, i, path, indexed);
+                    WriteChild(w, chain, rules, i, path, kind);
                     if (_mode == Mode.Validate && hasRest && StopsChain(chain, rule))
                     {
                         return;
@@ -630,7 +649,7 @@ internal static class ValidatorEmitter
 
                 if (rule.Kind == RuleCallKind.Cases)
                 {
-                    if (WriteChainCases(w, chain, rules, i, path, indexed))
+                    if (WriteChainCases(w, chain, rules, i, path, kind))
                     {
                         return;
                     }
@@ -648,7 +667,12 @@ internal static class ValidatorEmitter
                 }
 
                 w.Open(condition);
-                string pathExpression = indexed ? Runtime + "ValidationPath.Index(" + path + ", __i)" : path;
+                string pathExpression = kind switch
+                {
+                    PathKind.Indexed => Runtime + "ValidationPath.Index(" + path + ", __i)",
+                    PathKind.Keyed => KeyPath(path),
+                    _ => path,
+                };
                 w.Line("__collector.Add(" + pathExpression + ", " + _descriptors[rule] + (chain.IncludeValue ? ", (object?)__value" : "") + ");");
                 w.Close();
 
@@ -658,12 +682,12 @@ internal static class ValidatorEmitter
                     bool nextIsSingleIf = next.Kind == RuleCallKind.Check && (i + 1 == rules.Count - 1 || StopsChain(chain, next));
                     if (nextIsSingleIf)
                     {
-                        WriteRules(w, chain, rules, i + 1, path, indexed, asElse: true);
+                        WriteRules(w, chain, rules, i + 1, path, kind, asElse: true);
                     }
                     else
                     {
                         w.Open("else");
-                        WriteRules(w, chain, rules, i + 1, path, indexed);
+                        WriteRules(w, chain, rules, i + 1, path, kind);
                         w.Close();
                     }
 
@@ -672,7 +696,9 @@ internal static class ValidatorEmitter
             }
         }
 
-        private void WriteChild(CodeWriter w, ChainModel chain, List<RuleCallModel> rules, int index, string path, bool indexed)
+        private static string KeyPath(string path) => Runtime + "ValidationPath.Key(" + path + ", __pair.Key)";
+
+        private void WriteChild(CodeWriter w, ChainModel chain, List<RuleCallModel> rules, int index, string path, PathKind kind)
         {
             ChildModel child = rules[index].Child!;
             int id = _counter++;
@@ -704,7 +730,16 @@ internal static class ValidatorEmitter
             }
 
             w.Line(child.Accessor + ".ValidateInto(" + argument + ", ref __collector, null, " + MapSets(child) + ");");
-            w.Line("__collector.PrefixPaths(" + start + ", " + path + (indexed ? ", __i" : "") + ");");
+            if (kind == PathKind.Keyed)
+            {
+                w.Open("if (__collector.Count != " + start + ")");
+                w.Line("__collector.PrefixPaths(" + start + ", " + KeyPath(path) + ");");
+                w.Close();
+            }
+            else
+            {
+                w.Line("__collector.PrefixPaths(" + start + ", " + path + (kind == PathKind.Indexed ? ", __i" : "") + ");");
+            }
             if (child.ValueCanBeNull)
             {
                 w.Close();
@@ -713,12 +748,12 @@ internal static class ValidatorEmitter
             if (stops)
             {
                 w.Open("if (__collector.ErrorCount == " + errors + ")");
-                WriteRules(w, chain, rules, index + 1, path, indexed);
+                WriteRules(w, chain, rules, index + 1, path, kind);
                 w.Close();
             }
         }
 
-        private bool WriteChainCases(CodeWriter w, ChainModel chain, List<RuleCallModel> rules, int index, string path, bool indexed)
+        private bool WriteChainCases(CodeWriter w, ChainModel chain, List<RuleCallModel> rules, int index, string path, PathKind kind)
         {
             var cases = new CodeWriter(w.Indent);
             int id = _counter++;
@@ -743,11 +778,21 @@ internal static class ValidatorEmitter
             }
 
             w.Append(cases);
-            w.Line("__collector.PrefixPaths(" + start + ", " + path + (indexed ? ", __i" : "") + ");");
+            if (kind == PathKind.Keyed)
+            {
+                w.Open("if (__collector.Count != " + start + ")");
+                w.Line("__collector.PrefixPaths(" + start + ", " + KeyPath(path) + ");");
+                w.Close();
+            }
+            else
+            {
+                w.Line("__collector.PrefixPaths(" + start + ", " + path + (kind == PathKind.Indexed ? ", __i" : "") + ");");
+            }
+
             if (stops)
             {
                 w.Open("if (__collector.ErrorCount == " + errors + ")");
-                WriteRules(w, chain, rules, index + 1, path, indexed);
+                WriteRules(w, chain, rules, index + 1, path, kind);
                 w.Close();
             }
 

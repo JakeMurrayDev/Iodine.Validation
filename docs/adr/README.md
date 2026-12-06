@@ -30,5 +30,6 @@
 | [0026](0026-awesomeassertions-and-nsubstitute.md) | AwesomeAssertions for assertions, NSubstitute for mocking |
 | [0029](0029-dataannotations-lowering-details-and-key-selectors.md) | DataAnnotations lowering in detail; key-selector rule arguments |
 | [0028](0028-case-blocks-are-rule-sets.md) | Case blocks are rule sets of the case type |
+| [0030](0030-protobuf-lowering-details.md) | Protobuf lowering: maps, presence, oneof and proto names |
 
 Format: Status, Date, Context (when needed), Decision, Alternatives considered, Consequences. Supersede rather than edit accepted ADRs once implementation begins.

@@ -282,3 +282,11 @@ static Iodine.Validation.StringRuleBuilderExtensions.Base64String<T>(this Iodine
 static Iodine.Validation.StringRuleBuilderExtensions.Phone<T>(this Iodine.Validation.IRuleBuilder<T, string?>! builder) -> Iodine.Validation.IRuleBuilder<T, string?>!
 static Iodine.Validation.StringRules.Base64String(string? value) -> bool
 static Iodine.Validation.StringRules.Phone(string? value) -> bool
+Iodine.Validation.IOneOfBuilder<T, TCase>
+Iodine.Validation.IOneOfBuilder<T, TCase>.Otherwise(System.Action<Iodine.Validation.RuleSet<T>!>! rules) -> void
+Iodine.Validation.IOneOfBuilder<T, TCase>.When(TCase case, System.Action<Iodine.Validation.RuleSet<T>!>! rules) -> Iodine.Validation.IOneOfBuilder<T, TCase>!
+Iodine.Validation.PathNaming.Proto = 3 -> Iodine.Validation.PathNaming
+Iodine.Validation.PathNaming.ProtoJson = 4 -> Iodine.Validation.PathNaming
+Iodine.Validation.RuleSet<T>.OneOf<TCase>(System.Func<T, TCase>! selector) -> Iodine.Validation.IOneOfBuilder<T, TCase>!
+Iodine.Validation.RuleSet<T>.RuleForEachValue<TKey, TValue>(System.Func<T, System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>?>! selector) -> Iodine.Validation.IRuleBuilder<T, TValue>!
+static Iodine.Validation.ValidationPath.Key<TKey>(string! dictionary, TKey key) -> string!

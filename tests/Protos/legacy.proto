@@ -1,0 +1,11 @@
+syntax = "proto2";
+
+package iodine.tests.legacy;
+
+option csharp_namespace = "Iodine.Validation.Tests.Protos.Legacy";
+
+message LegacyCustomer {
+  required int32 customer_id = 1;
+  optional string full_name = 2;
+  optional int32 loyalty_points = 3 [default = 10];
+}

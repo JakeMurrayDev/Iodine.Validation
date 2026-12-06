@@ -50,3 +50,8 @@ IODINE0123 | Iodine.Validation | Error | Unreachable case
 IODINE0124 | Iodine.Validation | Warning | Union cases without a Case block
 IODINE0125 | Iodine.Validation | Error | Case blocks are not consecutive
 IODINE0126 | Iodine.Validation | Error | RuleSet inside a Case block of a rule chain
+IODINE0160 | Iodine.Validation | Warning | OneOf doesn't handle every case
+IODINE0161 | Iodine.Validation | Error | OneOf handles a case twice
+IODINE0162 | Iodine.Validation | Warning | NotNull on a protobuf field without presence
+IODINE0163 | Iodine.Validation | Error | OneOf case must be a constant
+IODINE0164 | Iodine.Validation | Error | Otherwise must be the last call of OneOf

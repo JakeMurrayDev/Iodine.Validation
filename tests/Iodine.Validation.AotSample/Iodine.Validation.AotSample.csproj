@@ -7,6 +7,12 @@
     <IlcTreatWarningsAsErrors>true</IlcTreatWarningsAsErrors>
     <TrimmerTreatWarningsAsErrors>true</TrimmerTreatWarningsAsErrors>
   </PropertyGroup>
+  <!-- Protobuf messages validated under NativeAOT; Google.Protobuf is a dependency of this sample only, never of a shipped package (ADR 0012, 0021). -->
+  <ItemGroup>
+    <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Grpc.Tools" PrivateAssets="all" />
+    <Protobuf Include="..\Protos\orders.proto" ProtoRoot="..\Protos" GrpcServices="None" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Iodine.Validation\Iodine.Validation.csproj" />
     <ProjectReference Include="..\..\src\Iodine.Validation.Generator\Iodine.Validation.Generator.csproj"

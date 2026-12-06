@@ -13,7 +13,9 @@ internal sealed record Selector(
     string MemberPath,
     string KeyPath,
     string Path,
-    string DisplayName);
+    string DisplayName,
+    ISymbol Member,
+    string? PresenceExpression);
 
 internal static class Selectors
 {
@@ -47,6 +49,7 @@ internal static class Selectors
         var memberPath = new List<string>();
         var path = new List<string>();
         ISymbol? last = null;
+        string? presence = null;
 
         for (int i = 0; i < names.Count; i++)
         {
@@ -62,6 +65,7 @@ internal static class Selectors
                 return null;
             }
 
+            presence = nullableValue ? presence : ProtoSymbols.PresenceProperty(member) is { } has ? expressionText + "." + has : null;
             expressionText += "." + names[i];
             type = Symbols.MemberType(member);
             if (!nullableValue)
@@ -86,7 +90,9 @@ internal static class Selectors
             string.Join(".", memberPath),
             string.Join("_", memberPath),
             string.Join(".", path),
-            displayName);
+            displayName,
+            last,
+            presence);
     }
 
     private static ExpressionSyntax Unwrap(ExpressionSyntax expression)

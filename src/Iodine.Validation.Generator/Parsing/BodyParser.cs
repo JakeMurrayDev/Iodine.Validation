@@ -65,9 +65,15 @@ internal static class BodyParser
             return;
         }
 
+        if (root.Name == "OneOf")
+        {
+            nodes.AddRange(OneOfParser.Parse(context, calls, scope));
+            return;
+        }
+
         RuleNodeModel? node = root.Name switch
         {
-            "RuleFor" or "RuleForEach" => ChainParser.ParseProperty(context, calls, scope),
+            "RuleFor" or "RuleForEach" or "RuleForEachValue" => ChainParser.ParseProperty(context, calls, scope),
             "Must" => ChainParser.ParseObject(context, calls, scope),
             "When" or "Unless" when calls.Count == 1 => Condition(context, root, scope),
             "RuleSet" when calls.Count == 1 => RuleSet(context, root, scope),
@@ -179,7 +185,7 @@ internal static class BodyParser
         return include is null ? null : new RuleNodeModel(RuleNodeKind.Include, null, null, null, null, include, default);
     }
 
-    public static ImmutableArray<RuleNodeModel>? Block(ParserContext context, FluentCall call, ExpressionSyntax argument, Scope scope)
+    internal static ImmutableArray<RuleNodeModel>? Block(ParserContext context, FluentCall call, ExpressionSyntax argument, Scope scope)
     {
         if (argument is not LambdaExpressionSyntax lambda || Symbols.Only(Lambdas.Parameters(lambda)) is not { } parameter)
         {

@@ -237,6 +237,41 @@ internal static class DiagnosticDescriptors
         "RuleSet inside a Case block of a rule chain",
         "A RuleSet block can't appear inside a Case block of a rule chain; put the whole rule chain inside the RuleSet block",
         "A rule chain belongs to a single rule set, so the Case blocks of a chain can't declare rule sets of their own.");
+    public static readonly DiagnosticDescriptor OneOfCasesNotHandled = new(
+        "IODINE0160",
+        "OneOf doesn't handle every case",
+        "OneOf doesn't handle the cases {0} of '{1}'; add When for them or Otherwise",
+        Category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "A OneOf declares rules per case. Every case except the None case of a protobuf oneof is handled by When, or the rest are covered by Otherwise, so a new case can't be skipped silently.");
+
+    public static readonly DiagnosticDescriptor DuplicateOneOfCase = Error(
+        "IODINE0161",
+        "OneOf handles a case twice",
+        "OneOf handles the case '{0}' more than once",
+        "Each case of a OneOf has one When. Put all of a case's rules in that block.");
+
+    public static readonly DiagnosticDescriptor ProtoFieldWithoutPresence = new(
+        "IODINE0162",
+        "NotNull on a protobuf field without presence",
+        "'{0}' is a protobuf field without presence, so NotNull() always passes; use NotEmpty(), or declare the field optional",
+        Category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "Protobuf scalar, string, bytes, repeated and map fields without presence are never null: an unset field reads as its default value.");
+
+    public static readonly DiagnosticDescriptor OneOfCaseMustBeConstant = Error(
+        "IODINE0163",
+        "OneOf case must be a constant",
+        "The case of When must be a member of '{0}', such as 'Order.PaymentOneofCase.Card'",
+        "OneOf cases are lowered to comparisons at compile time, so each case is a named member of the case enumeration.");
+
+    public static readonly DiagnosticDescriptor OneOfOtherwiseNotLast = Error(
+        "IODINE0164",
+        "Otherwise must be the last call of OneOf",
+        "Otherwise must be the last call of OneOf and appear once",
+        "Otherwise covers the cases that no When handles, so it follows every When.");
 
     private static readonly ImmutableArray<DiagnosticDescriptor> Own =
     [
@@ -277,6 +312,11 @@ internal static class DiagnosticDescriptors
         MissingUnionCases,
         CasesNotContiguous,
         RuleSetInChainCase,
+        OneOfCasesNotHandled,
+        DuplicateOneOfCase,
+        ProtoFieldWithoutPresence,
+        OneOfCaseMustBeConstant,
+        OneOfOtherwiseNotLast,
     ];
 
     public static ImmutableArray<DiagnosticDescriptor> All => Own;

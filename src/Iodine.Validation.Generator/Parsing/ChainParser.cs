@@ -10,13 +10,18 @@ internal static class ChainParser
 {
     public const string DefaultTemplate = "{DisplayName} is invalid.";
 
+    private const string PresenceRules = "Iodine.Validation.PresenceRules";
+    private const string PresenceNotNull = "NotNull";
+    private const string PresenceNull = "Null";
+
     private static readonly string[] SeverityNames = ["Error", "Warning", "Info"];
     private static readonly string[] CascadeNames = ["Stop", "Continue"];
 
     public static RuleNodeModel? ParseProperty(ParserContext context, List<FluentCall> calls, Scope scope)
     {
         FluentCall root = calls[0];
-        bool forEach = root.Name == "RuleForEach";
+        bool values = root.Name == "RuleForEachValue";
+        bool forEach = values || root.Name == "RuleForEach";
         if (Symbols.Only(root.Arguments) is not { NameColon: null } argument)
         {
             context.Report(DiagnosticDescriptors.InvalidSelector, root.Invocation.ArgumentList, DiagnosticFactory.Shorten(root.Invocation.ArgumentList));
@@ -24,7 +29,9 @@ internal static class ChainParser
         }
 
         Selector? selector = Selectors.Parse(context, argument.Expression);
-        ITypeSymbol? element = selector is not null && forEach ? Symbols.EnumerableElementType(selector.Type) : null;
+        ITypeSymbol? element = selector is null || !forEach
+            ? null
+            : values ? Symbols.DictionaryValueType(selector.Type) : Symbols.EnumerableElementType(selector.Type);
         if (selector is null || (forEach && element is null))
         {
             context.Report(DiagnosticDescriptors.InvalidSelector, argument, DiagnosticFactory.Shorten(argument));
@@ -112,7 +119,7 @@ internal static class ChainParser
 
                 default:
                     sawRule = true;
-                    drafts.Add(Rule(context, call, valueType));
+                    drafts.Add(Rule(context, call, valueType, forEach ? null : selector));
                     break;
             }
         }
@@ -165,7 +172,7 @@ internal static class ChainParser
             new EquatableArray<string>(selector.NullGuards),
             selector.Type.ToDisplayString(Symbols.FullyQualifiedNullable),
             forEach,
-            forEach ? Classify(selector.Type) : CollectionKind.None,
+            forEach ? Classify(selector.Type, values) : CollectionKind.None,
             element?.ToDisplayString(Symbols.FullyQualifiedNullable),
             selector.Path,
             conditions.Count == 0 ? null : string.Join(" && ", conditions),
@@ -222,7 +229,7 @@ internal static class ChainParser
         return new RuleNodeModel(RuleNodeKind.ObjectRule, null, rule, null, null, null, default);
     }
 
-    private static Draft Rule(ParserContext context, FluentCall call, ITypeSymbol valueType)
+    private static Draft Rule(ParserContext context, FluentCall call, ITypeSymbol valueType, Selector? member)
     {
         ResolvedRule? rule = RuleResolver.Resolve(context, call, valueType);
         if (rule is null)
@@ -234,6 +241,11 @@ internal static class ChainParser
                 valueType.ToDisplayString(),
                 call.Arguments.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
             return Draft.Dropped;
+        }
+
+        if (member is not null && PresenceCheck(context, call, rule, member) is { } presence)
+        {
+            return presence;
         }
 
         if (EnumCheck.IsBuiltIn(rule.Method) && EnumCheck.FailureCondition(valueType) is { } enumCondition)
@@ -257,6 +269,28 @@ internal static class ChainParser
         Draft draft = Draft.Check(failure, rule.Method.Name, rule.Code, rule.Message, parts.Args);
         draft.ComparisonName = parts.ComparisonName;
         return draft;
+    }
+
+    private static Draft? PresenceCheck(ParserContext context, FluentCall call, ResolvedRule rule, Selector member)
+    {
+        string name = rule.Method.Name;
+        if (name is not (PresenceNotNull or PresenceNull)
+            || rule.Method.ContainingType.ToDisplayString() != PresenceRules)
+        {
+            return null;
+        }
+
+        if (member.PresenceExpression is { } has)
+        {
+            return Draft.Check(name == PresenceNotNull ? "!" + has : has, name, rule.Code, rule.Message, []);
+        }
+
+        if (name == PresenceNotNull && ProtoSymbols.IsAlwaysPresent(member.Member, context.Settings.ProtoNames))
+        {
+            context.Report(DiagnosticDescriptors.ProtoFieldWithoutPresence, call.NameSyntax, member.MemberPath);
+        }
+
+        return null;
     }
 
     private static void ApplyRuleModifier(ParserContext context, FluentCall call, Draft? target)
@@ -320,9 +354,24 @@ internal static class ChainParser
     private static EquatableArray<string> Keys(string member, string type, string code) =>
         new([member + "_" + code + "_Error", type + "_" + code + "_Error", code + "_Error"]);
 
-    private static CollectionKind Classify(ITypeSymbol type)
+    private static CollectionKind Classify(ITypeSymbol type, bool values)
     {
         ITypeSymbol collection = Symbols.IsNullableValueType(type) ? ((INamedTypeSymbol)type).TypeArguments[0] : type;
+        if (values)
+        {
+            return CollectionKind.MapValues;
+        }
+
+        if (Symbols.Is(collection, ProtoSymbols.RepeatedField))
+        {
+            return CollectionKind.Repeated;
+        }
+
+        if (Symbols.Is(collection, ProtoSymbols.MapField))
+        {
+            return CollectionKind.MapEntries;
+        }
+
         if (collection is IArrayTypeSymbol { IsSZArray: true })
         {
             return CollectionKind.Array;
