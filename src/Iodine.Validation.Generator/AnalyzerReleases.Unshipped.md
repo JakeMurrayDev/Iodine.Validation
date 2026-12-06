@@ -38,3 +38,4 @@ IODINE0104 | Iodine.Validation | Error | RuleStubDiagnostics
 IODINE0105 | Iodine.Validation | Error | RuleStubDiagnostics
 IODINE0106 | Iodine.Validation | Error | RuleStubDiagnostics
 IODINE0107 | Iodine.Validation | Error | RuleStubDiagnostics
+IODINE0180 | Iodine.Validation | Warning | Validated endpoint type has no validator
