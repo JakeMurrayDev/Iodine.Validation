@@ -60,6 +60,16 @@ public sealed class RuleSet<T>
     public void Unless(Func<T, bool> condition, Action<RuleSet<T>> rules) => throw RuleSpecification.NotRunnable();
 
     /// <summary>
+    /// Declares rule chains whose async rules start together and are awaited in declaration order.
+    /// </summary>
+    /// <param name="rules">The rule chains; only <c>RuleFor</c> and <c>RuleForEach</c> are allowed.</param>
+    /// <remarks>
+    /// Use it only when the async rules don't share a service that isn't thread-safe, such as a database context.
+    /// Errors are reported in declaration order, whatever order the rules complete in.
+    /// </remarks>
+    public void Parallel(Action<RuleSet<T>> rules) => throw RuleSpecification.NotRunnable();
+
+    /// <summary>
     /// Composes the rules of another validator of <typeparamref name="T"/> or of a base type or interface of <typeparamref name="T"/>.
     /// </summary>
     /// <typeparam name="TValidator">The validator whose rules to include.</typeparam>

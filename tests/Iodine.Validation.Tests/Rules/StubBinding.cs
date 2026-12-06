@@ -36,5 +36,13 @@ internal static class StubBinding
         public IRuleBuilder<Order, TProperty> Cascade(Cascade mode) => this;
 
         public IRuleBuilder<Order, TProperty> IncludeValue() => this;
+
+        public IRuleBuilder<Order, TProperty> MustAsync(Func<TProperty, CancellationToken, ValueTask<bool>> predicate) => this;
+
+        public IRuleBuilder<Order, TProperty> MustAsync(Func<Order, TProperty, CancellationToken, ValueTask<bool>> predicate) => this;
+
+        public IRuleBuilder<Order, TProperty> EvenIfInvalid() => this;
+
+        public IRuleBuilder<Order, TProperty> InParallel(int maxDegree) => this;
     }
 }

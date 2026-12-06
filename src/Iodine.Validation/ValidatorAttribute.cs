@@ -44,4 +44,9 @@ public sealed class ValidatorAttribute : Attribute
     /// Gets or sets the lifetime that <c>AddIodineValidators()</c> registers the validator with.
     /// </summary>
     public ValidatorLifetime Lifetime { get; set; }
+
+    /// <summary>
+    /// Gets or sets how the validator runs its async rules. The default is <see cref="Validation.AsyncExecution.Sequential"/>.
+    /// </summary>
+    public AsyncExecution AsyncExecution { get; set; }
 }
