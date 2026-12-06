@@ -10,6 +10,7 @@ public class CollectionAndSetRuleBenchmarks
 
     private readonly List<string> _tags = ["new", "sale", "featured", "summer"];
     private readonly int[] _ids = [3, 1, 4, 5, 9, 2, 6, 8, 7, 10, 11, 12, 13, 14, 15, 16];
+    private readonly Line[] _lines = [new("A-1", 1), new("B-2", 3), new("C-3", 2), new("D-4", 5)];
     private readonly string _currency = "GBP";
     private readonly string _userName = "someone";
 
@@ -29,8 +30,13 @@ public class CollectionAndSetRuleBenchmarks
     public bool UniqueList() => CollectionRules.Unique(_tags);
 
     [Benchmark]
+    public bool UniqueByKey() => CollectionRules.Unique(_lines, static line => line.Sku);
+
+    [Benchmark]
     public bool In() => SetRules.In(_currency, AllowedCurrencies);
 
     [Benchmark]
     public bool NotIn() => SetRules.NotIn(_userName, ReservedNames);
+
+    private sealed record Line(string Sku, int Quantity);
 }

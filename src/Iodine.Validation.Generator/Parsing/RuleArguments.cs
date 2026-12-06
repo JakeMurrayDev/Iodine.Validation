@@ -29,6 +29,8 @@ internal sealed class RuleCallParts
 
 internal static class RuleArguments
 {
+    private const string KeyParameter = "__key";
+
     public static RuleCallParts? Parse(ParserContext context, FluentCall call, ResolvedRule rule)
     {
         var parts = new RuleCallParts();
@@ -58,8 +60,11 @@ internal static class RuleArguments
 
         for (int i = 0; i < fixedCount; i++)
         {
-            string name = Symbols.PascalCase(method.Parameters[i + 1].Name);
-            string? value = Single(context, arguments[i].Expression, name, parts);
+            IParameterSymbol parameter = method.Parameters[i + 1];
+            string name = Symbols.PascalCase(parameter.Name);
+            string? value = parameter.Type.TypeKind == TypeKind.Delegate
+                ? Delegate(context, arguments[i].Expression, name, parts)
+                : Single(context, arguments[i].Expression, name, parts);
             valid &= value is not null;
         }
 
@@ -69,6 +74,27 @@ internal static class RuleArguments
         }
 
         return valid ? parts : null;
+    }
+
+    private static string? Delegate(ParserContext context, ExpressionSyntax expression, string name, RuleCallParts parts)
+    {
+        if (expression is not LambdaExpressionSyntax { ExpressionBody: { } body } lambda
+            || Symbols.Only(Lambdas.Parameters(lambda)) is not { } parameter)
+        {
+            context.Report(DiagnosticDescriptors.UnsupportedRuleArgument, expression, DiagnosticFactory.Shorten(expression));
+            return null;
+        }
+
+        string? inlined = Lambdas.Inline(context, lambda, body, [KeyParameter], new Scope(parameter.Identifier.ValueText, []));
+        if (inlined is null)
+        {
+            return null;
+        }
+
+        string value = "static " + KeyParameter + " => " + inlined;
+        parts.CallArguments.Add(value);
+        parts.Args.Add(new RuleArgModel(name, Literals.String(DiagnosticFactory.Shorten(lambda))));
+        return value;
     }
 
     private static string? Single(ParserContext context, ExpressionSyntax expression, string name, RuleCallParts parts)

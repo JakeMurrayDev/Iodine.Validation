@@ -141,4 +141,83 @@ public static class StringRules
         ArgumentNullException.ThrowIfNull(substring);
         return value is null || value.Contains(substring, StringComparison.Ordinal);
     }
+
+    /// <summary>
+    /// Checks that a string looks like a phone number: it contains a digit, and otherwise only digits, white space,
+    /// <c>+</c>, <c>-</c>, <c>.</c>, <c>(</c> and <c>)</c>, optionally followed by an extension such as <c>x123</c> or <c>ext. 123</c>.
+    /// </summary>
+    /// <param name="value">The value to validate.</param>
+    /// <returns><see langword="true"/> if <paramref name="value"/> is <see langword="null"/> or looks like a phone number; otherwise, <see langword="false"/>.</returns>
+    /// <remarks>
+    /// This is the same check as the DataAnnotations <c>PhoneAttribute</c>. It doesn't prove that the number exists.
+    /// </remarks>
+    [Rule(Message = "{DisplayName} is not a valid phone number.")]
+    public static bool Phone(string? value)
+    {
+        if (value is null)
+        {
+            return true;
+        }
+
+        ReadOnlySpan<char> number = WithoutExtension(value.AsSpan().TrimEnd());
+        bool digit = false;
+        foreach (char c in number)
+        {
+            if (char.IsDigit(c))
+            {
+                digit = true;
+            }
+            else if (!char.IsWhiteSpace(c) && c is not ('+' or '-' or '.' or '(' or ')'))
+            {
+                return false;
+            }
+        }
+
+        return digit;
+    }
+
+    /// <summary>
+    /// Checks that a string is valid Base64 text.
+    /// </summary>
+    /// <param name="value">The value to validate.</param>
+    /// <returns><see langword="true"/> if <paramref name="value"/> is <see langword="null"/> or valid Base64 text; otherwise, <see langword="false"/>.</returns>
+    /// <remarks>
+    /// White space is ignored, as by <see cref="Convert.FromBase64String(string)"/>. This is the same check as the
+    /// DataAnnotations <c>Base64StringAttribute</c>.
+    /// </remarks>
+    [Rule(Message = "{DisplayName} is not valid Base64 text.")]
+    public static bool Base64String(string? value) => value is null || System.Buffers.Text.Base64.IsValid(value.AsSpan());
+
+    private static ReadOnlySpan<char> WithoutExtension(ReadOnlySpan<char> number)
+    {
+        foreach (string marker in (ReadOnlySpan<string>)["ext.", "ext", "x"])
+        {
+            int index = number.LastIndexOf(marker.AsSpan(), StringComparison.OrdinalIgnoreCase);
+            if (index >= 0 && IsExtension(number.Slice(index + marker.Length)))
+            {
+                return number.Slice(0, index);
+            }
+        }
+
+        return number;
+    }
+
+    private static bool IsExtension(ReadOnlySpan<char> extension)
+    {
+        extension = extension.TrimStart();
+        if (extension.IsEmpty)
+        {
+            return false;
+        }
+
+        foreach (char c in extension)
+        {
+            if (!char.IsDigit(c))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 }

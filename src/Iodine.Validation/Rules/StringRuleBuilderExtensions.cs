@@ -104,4 +104,24 @@ public static class StringRuleBuilderExtensions
     [RuleStub(typeof(StringRules), nameof(StringRules.Contains))]
     public static IRuleBuilder<T, string?> Contains<T>(this IRuleBuilder<T, string?> builder, string substring) =>
         throw RuleSpecification.NotRunnable();
+
+    /// <summary>
+    /// Adds a rule that the string must look like a phone number. A <see langword="null"/> string passes.
+    /// </summary>
+    /// <typeparam name="T">The type of the value being validated.</typeparam>
+    /// <param name="builder">The rule chain.</param>
+    /// <returns>The same builder.</returns>
+    [RuleStub(typeof(StringRules), nameof(StringRules.Phone))]
+    public static IRuleBuilder<T, string?> Phone<T>(this IRuleBuilder<T, string?> builder) =>
+        throw RuleSpecification.NotRunnable();
+
+    /// <summary>
+    /// Adds a rule that the string must be valid Base64 text. A <see langword="null"/> string passes.
+    /// </summary>
+    /// <typeparam name="T">The type of the value being validated.</typeparam>
+    /// <param name="builder">The rule chain.</param>
+    /// <returns>The same builder.</returns>
+    [RuleStub(typeof(StringRules), nameof(StringRules.Base64String))]
+    public static IRuleBuilder<T, string?> Base64String<T>(this IRuleBuilder<T, string?> builder) =>
+        throw RuleSpecification.NotRunnable();
 }
