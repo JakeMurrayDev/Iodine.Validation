@@ -93,6 +93,10 @@ sealed partial class XValidator(deps)       bool IsValid(in T)
 
 **DataAnnotations lowering** — `r.IncludeDataAnnotations()`: known `System.ComponentModel.DataAnnotations` attributes on `T` compiled to inline rules. (ADR 0013)
 
+**OneOf** — `r.OneOf(x => x.PaymentCase).When(Case, ...).Otherwise(...)`: per-case rules keyed on an enumeration such as a protobuf `oneof` case, with exhaustiveness checking. (ADR 0021, 0030)
+
+**Protobuf lowering** — Generated messages detected by shape: `RepeatedField` iterated by index, `Has*` presence for `NotNull()`, maps validated by key (`labels["gift"]`), proto field names in paths. (ADR 0021, 0030)
+
 **Integration lighting** — The generator emits DI, Options, and protobuf-aware code only when the corresponding assemblies are referenced. (ADR 0012, 0021)
 
 ## Decision index

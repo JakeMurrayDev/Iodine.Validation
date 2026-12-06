@@ -28,5 +28,6 @@
 | [0024](0024-public-validate-into-and-cross-assembly-composition.md) | Public `ValidateInto`; composition across assemblies |
 | [0025](0025-core-validator-lifetime.md) | A core `ValidatorLifetime` enumeration for DI registration |
 | [0026](0026-awesomeassertions-and-nsubstitute.md) | AwesomeAssertions for assertions, NSubstitute for mocking |
+| [0030](0030-protobuf-lowering-details.md) | Protobuf lowering: maps, presence, oneof and proto names |
 
 Format: Status, Date, Context (when needed), Decision, Alternatives considered, Consequences. Supersede rather than edit accepted ADRs once implementation begins.
