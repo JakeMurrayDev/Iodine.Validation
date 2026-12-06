@@ -15,6 +15,7 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
     private const string ValidatorAttributeName = "Iodine.Validation.ValidatorAttribute";
     private const string RuleAttributeName = "Iodine.Validation.RuleAttribute";
     private const string ServiceCollectionName = "Microsoft.Extensions.DependencyInjection.IServiceCollection";
+    private const string AspNetCoreExtensionsName = "Microsoft.Extensions.DependencyInjection.IodineAspNetCoreServiceCollectionExtensions";
 
     /// <inheritdoc/>
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -65,11 +66,17 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
             .Select(static (v, _) => new RegistrationModel(v.FullyQualifiedName, v.ModelType!, v.Lifetime))
             .Collect();
 
-        context.RegisterSourceOutput(registrations.Combine(hasDependencyInjection), static (spc, input) =>
+        IncrementalValueProvider<bool> hasAspNetCore = context.CompilationProvider
+            .Select(static (compilation, _) => compilation.GetTypeByMetadataName(AspNetCoreExtensionsName) is not null)
+            .WithTrackingName(TrackingNames.AspNetCore);
+
+        context.RegisterSourceOutput(registrations.Combine(hasDependencyInjection).Combine(hasAspNetCore), static (spc, input) =>
         {
-            if (input.Right && !input.Left.IsEmpty)
+            if (input.Left.Right && !input.Left.Left.IsEmpty)
             {
-                spc.AddSource("IodineValidators.DependencyInjection.g.cs", SourceText.From(DependencyInjectionEmitter.Emit(input.Left), Encoding.UTF8));
+                spc.AddSource(
+                    "IodineValidators.DependencyInjection.g.cs",
+                    SourceText.From(DependencyInjectionEmitter.Emit(input.Left.Left, input.Right), Encoding.UTF8));
             }
         });
     }
@@ -94,4 +101,9 @@ public static class TrackingNames
     /// The step that detects Microsoft.Extensions.DependencyInjection.
     /// </summary>
     public const string DependencyInjection = nameof(DependencyInjection);
+
+    /// <summary>
+    /// The step that detects Iodine.Validation.AspNetCore.
+    /// </summary>
+    public const string AspNetCore = nameof(AspNetCore);
 }
