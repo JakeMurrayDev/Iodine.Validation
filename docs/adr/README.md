@@ -28,5 +28,6 @@
 | [0024](0024-public-validate-into-and-cross-assembly-composition.md) | Public `ValidateInto`; composition across assemblies |
 | [0025](0025-core-validator-lifetime.md) | A core `ValidatorLifetime` enumeration for DI registration |
 | [0026](0026-awesomeassertions-and-nsubstitute.md) | AwesomeAssertions for assertions, NSubstitute for mocking |
+| [0028](0028-case-blocks-are-rule-sets.md) | Case blocks are rule sets of the case type |
 
 Format: Status, Date, Context (when needed), Decision, Alternatives considered, Consequences. Supersede rather than edit accepted ADRs once implementation begins.
