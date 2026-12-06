@@ -11,8 +11,14 @@ internal static class ValidatorEmitter
     private const string Result = Runtime + "ValidationResult";
     private const string Descriptor = Runtime + "RuleDescriptor";
     private const string Arg = Runtime + "RuleArg";
+    private const string ValueTask = "global::System.Threading.Tasks.ValueTask";
+    private const string Token = "global::System.Threading.CancellationToken";
+    private const string PendingCollector = ValueTask + "<" + Collector + ">";
+    private const string Await = ".ConfigureAwait(false)";
 
-    public static string? Emit(ValidatorModel model)
+    public static string? Emit(ValidatorModel model) => Emit(model, AsyncShape.Solve([AsyncShape.Node(model)]));
+
+    public static string? Emit(ValidatorModel model, EquatableArray<string> asyncValidators)
     {
         if (model.ModelType is null)
         {
@@ -41,8 +47,13 @@ internal static class ValidatorEmitter
         }
 
         TypeDeclarationModel validator = types[types.Length - 1];
-        w.Open("partial " + validator.Keyword + " " + validator.Name + " : " + Runtime + "IValidator<" + model.ModelType + ">");
-        new Members(model, validator.Name, model.ModelType).Write(w);
+        var asyncSet = new HashSet<string>(asyncValidators.AsImmutableArray(), System.StringComparer.Ordinal);
+        bool isAsync = asyncSet.Contains(model.FullyQualifiedName);
+        string interfaces = isAsync
+            ? Runtime + "IAsyncValidator<" + model.ModelType + ">"
+            : Runtime + "IValidator<" + model.ModelType + ">, " + Runtime + "IAsyncValidator<" + model.ModelType + ">";
+        w.Open("partial " + validator.Keyword + " " + validator.Name + " : " + interfaces);
+        new Members(model, validator.Name, model.ModelType, isAsync, asyncSet).Write(w);
         w.Close();
 
         for (int i = types.Length - 2; i >= 0; i--)
@@ -57,6 +68,14 @@ internal static class ValidatorEmitter
     {
         Validate,
         IsValid,
+        ValidateAsync,
+    }
+
+    private enum Pass
+    {
+        All,
+        Sync,
+        Async,
     }
 
     private enum PathKind
@@ -73,40 +92,201 @@ internal static class ValidatorEmitter
         private readonly string _modelType;
         private readonly Dictionary<object, string> _descriptors = new(ReferenceComparer.Instance);
         private readonly List<(string Name, DescriptorModel Descriptor)> _descriptorFields = [];
+        private readonly bool _isAsync;
+        private readonly HashSet<string> _asyncValidators;
+        private readonly List<AsyncMethod> _asyncMethods = [];
+        private readonly HashSet<object> _assignedConditions = new(ReferenceComparer.Instance);
         private Dictionary<object, string> _conditionLocals = new(ReferenceComparer.Instance);
         private List<(ObjectRuleModel Rule, List<string> Guards)> _objectRules = [];
         private readonly List<CodeWriter> _caseMethods = [];
         private List<string> _setPath = [];
         private Mode _mode;
+        private Pass _pass;
+        private ParallelScope? _scope;
         private int _counter;
         private int _memberIndent;
         private int _validateCases;
         private int _isValidCases;
 
-        public Members(ValidatorModel model, string validatorName, string modelType)
+        public Members(ValidatorModel model, string validatorName, string modelType, bool isAsync, HashSet<string> asyncValidators)
         {
             _model = model;
             _validatorName = validatorName;
             _modelType = modelType;
+            _isAsync = isAsync;
+            _asyncValidators = asyncValidators;
             AssignDescriptors(model.Nodes.AsImmutableArray());
         }
+
+        private string Return => _mode == Mode.ValidateAsync ? "return __collector;" : "return;";
 
         public void Write(CodeWriter w)
         {
             _memberIndent = w.Indent;
             WriteSets(w);
             WriteFields(w);
+            if (_isAsync)
+            {
+                WriteValidateAsync(w);
+                WriteValidateIntoAsync(w);
+                WriteValidateCoreAsync(w);
+                WriteAsyncMethods(w);
+                WriteCaseMethods(w);
+                return;
+            }
+
             WriteValidate(w);
             WriteIsValid(w);
             WriteTryValidate(w);
             w.Line();
             w.Line(Result + " " + Runtime + "IValidator<" + _modelType + ">.Validate(in " + _modelType + " value) => Validate(in value);");
+            WriteAsyncInterface(w);
             WriteValidateInto(w);
             WriteValidateCore(w);
+            WriteCaseMethods(w);
+        }
+
+        private void WriteCaseMethods(CodeWriter w)
+        {
             foreach (CodeWriter method in _caseMethods)
             {
                 w.Line();
                 w.Append(method);
+            }
+        }
+
+        private bool IsAsync(ChildModel child) => child.IsAsync || _asyncValidators.Contains(child.Key);
+
+        private bool IsAsync(RuleCallModel rule) => rule.Kind switch
+        {
+            RuleCallKind.Check => rule.IsAsync,
+            RuleCallKind.Cases => rule.Cases is not null && IsAsync(rule.Cases),
+            _ => rule.Child is not null && IsAsync(rule.Child),
+        };
+
+        private bool IsAsync(CaseSwitchModel cases) => IsAsync(AsyncShape.CaseNodes(cases));
+
+        private bool IsAsync(ImmutableArray<RuleNodeModel> nodes) => nodes.Any(IsAsync);
+
+        private bool IsAsync(RuleNodeModel node) =>
+            (node.Chain is not null && IsAsync(node.Chain))
+            || (node.Include is not null && IsAsync(node.Include))
+            || IsAsync(node.Children.AsImmutableArray())
+            || (node.Cases is not null && IsAsync(node.Cases));
+
+        private bool IsAsync(ChainModel chain) => chain.Rules.AsImmutableArray().Any(IsAsync);
+
+        private bool InPass(bool isAsync) => _pass == Pass.All || (_pass == Pass.Async) == isAsync;
+
+        private void WriteAsyncInterface(CodeWriter w)
+        {
+            string asyncValidator = Runtime + "IAsyncValidator<" + _modelType + ">.";
+            string parameters = "(" + _modelType + " value, " + Token + " cancellationToken)";
+            w.Line(ValueTask + "<" + Result + "> " + asyncValidator + "ValidateAsync" + parameters + " => new(Validate(in value));");
+            w.Line(ValueTask + "<bool> " + asyncValidator + "IsValidAsync" + parameters + " => new(IsValid(in value));");
+            w.Line(ValueTask + "<" + Result + "<" + _modelType + ">> " + asyncValidator + "TryValidateAsync" + parameters + " => new(SealIfValid(in value, Validate(in value)));");
+        }
+
+        private void WriteValidateAsync(CodeWriter w)
+        {
+            string start = "ValidateIntoAsync(value, new " + Collector + "(), null, ";
+            w.Line();
+            w.Line("/// <summary>");
+            w.Line("/// Validates <paramref name=\"value\"/> and collects every issue.");
+            w.Line("/// </summary>");
+            w.Line("/// <param name=\"value\">The value to validate.</param>");
+            w.Line("/// <param name=\"sets\">The rule sets to apply. The default is <see cref=\"Sets.Default\"/>.</param>");
+            w.Line("/// <param name=\"cancellationToken\">The token that cancels the async rules.</param>");
+            w.Line("/// <returns>The result of the validation.</returns>");
+            w.Open("public " + ValueTask + "<" + Result + "> ValidateAsync(" + _modelType + " value, Sets sets = Sets.Default, " + Token + " cancellationToken = default)");
+            WriteThrowIfNull(w);
+            w.Line("return " + Runtime + "AsyncValidation.ToResultAsync(" + start + "sets, cancellationToken));");
+            w.Close();
+
+            w.Line();
+            w.Line("/// <inheritdoc/>");
+            w.Line("/// <remarks>");
+            w.Line("/// Runs the same rules as <see cref=\"ValidateAsync(" + Cref(_modelType) + ", Sets, " + Token + ")\"/> with the default rule set.");
+            w.Line("/// </remarks>");
+            w.Open("public " + ValueTask + "<bool> IsValidAsync(" + _modelType + " value, " + Token + " cancellationToken = default)");
+            WriteThrowIfNull(w);
+            w.Line("return " + Runtime + "AsyncValidation.IsValidAsync(" + start + "Sets.Default, cancellationToken));");
+            w.Close();
+
+            w.Line();
+            w.Line("/// <inheritdoc/>");
+            w.Open("public " + ValueTask + "<" + Result + "<" + _modelType + ">> TryValidateAsync(" + _modelType + " value, " + Token + " cancellationToken = default)");
+            WriteThrowIfNull(w);
+            w.Line("return SealIfValidAsync(value, " + start + "Sets.Default, cancellationToken));");
+            w.Close();
+
+            w.Line();
+            w.Line(
+                ValueTask + "<" + Result + "> " + Runtime + "IAsyncValidator<" + _modelType + ">.ValidateAsync(" + _modelType + " value, " + Token
+                + " cancellationToken) => ValidateAsync(value, Sets.Default, cancellationToken);");
+        }
+
+        private static string Cref(string type) => type.Replace('<', '{').Replace('>', '}');
+
+        private void WriteValidateIntoAsync(CodeWriter w)
+        {
+            w.Line();
+            w.Line("/// <summary>");
+            w.Line("/// This API supports the Iodine.Validation infrastructure and is not intended to be used directly from your code.");
+            w.Line("/// </summary>");
+            w.Line("/// <param name=\"__instance\">The value to validate.</param>");
+            w.Line("/// <param name=\"__collector\">The issues collected so far.</param>");
+            w.Line("/// <param name=\"__pathPrefix\">The path to prefix to the paths of the issues, or <see langword=\"null\"/> to leave them unchanged.</param>");
+            w.Line("/// <param name=\"__sets\">The rule sets to apply.</param>");
+            w.Line("/// <param name=\"__cancellationToken\">The token that cancels the async rules.</param>");
+            w.Line("/// <returns>The collector with the issues of this validation added.</returns>");
+            w.Line("/// <remarks>");
+            w.Line("/// Code that the Iodine.Validation generator emits calls this method to compose validators, including validators in other assemblies.");
+            w.Line("/// </remarks>");
+            w.Line("[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]");
+            w.Open(
+                "public async " + PendingCollector + " ValidateIntoAsync(" + _modelType + " __instance, " + Collector + " __collector, string? __pathPrefix, Sets __sets = Sets.Default, "
+                + Token + " __cancellationToken = default)");
+            w.Line("int __start = __collector.Count;");
+            w.Line("__collector = await ValidateCoreAsync(__instance, __collector, __sets, __cancellationToken)" + Await + ";");
+            w.Open("if (__pathPrefix is not null && __collector.Count != __start)");
+            w.Line("__collector.PrefixPaths(__start, __pathPrefix);");
+            w.Close();
+            w.Line();
+            w.Line("return __collector;");
+            w.Close();
+        }
+
+        private void WriteValidateCoreAsync(CodeWriter w)
+        {
+            w.Line();
+            w.Open("private async " + PendingCollector + " ValidateCoreAsync(" + _modelType + " __instance, " + Collector + " __collector, Sets __sets, " + Token + " __cancellationToken)");
+            WriteBody(w, Mode.ValidateAsync);
+            w.Line("return __collector;");
+            w.Close();
+        }
+
+        private void WriteAsyncMethods(CodeWriter w)
+        {
+            for (int i = 0; i < _asyncMethods.Count; i++)
+            {
+                AsyncMethod method = _asyncMethods[i];
+                ChainModel chain = method.Chain;
+                _setPath = [.. method.SetPath];
+                w.Line();
+                string element = method.IsElement ? chain.ElementType + " __value, int __i, " : "";
+                w.Open("private async " + PendingCollector + " " + method.Name + "(" + _modelType + " __instance, " + element + Collector + " __collector, Sets __sets, " + Token + " __cancellationToken)");
+                if (method.IsElement)
+                {
+                    WriteRules(w, chain, [.. chain.Rules.AsImmutableArray().Where(IsEmitted)], 0, CodeWriter.Literal(chain.Path), PathKind.Indexed);
+                }
+                else
+                {
+                    WriteChain(w, chain);
+                }
+
+                w.Line("return __collector;");
+                w.Close();
             }
         }
 
@@ -330,37 +510,59 @@ internal static class ValidatorEmitter
 
         private void WriteBody(CodeWriter w, Mode mode)
         {
-            if (RenderBody(_model.Nodes.AsImmutableArray(), mode, guarded: mode == Mode.IsValid, [], w.Indent) is { } body)
+            if (RenderBody(_model.Nodes.AsImmutableArray(), mode, guarded: mode == Mode.IsValid, [], w.Indent, nested: false) is { } body)
             {
                 w.Append(body);
             }
         }
 
-        private CodeWriter? RenderBody(ImmutableArray<RuleNodeModel> nodes, Mode mode, bool guarded, List<string> sets, int indent)
+        private CodeWriter? RenderBody(ImmutableArray<RuleNodeModel> nodes, Mode mode, bool guarded, List<string> sets, int indent, bool nested = true)
         {
             (Mode, int, Dictionary<object, string>, List<(ObjectRuleModel, List<string>)>, List<string>) saved =
                 (_mode, _counter, _conditionLocals, _objectRules, _setPath);
+            Pass savedPass = _pass;
+            object[] savedAssigned = [.. _assignedConditions];
             _mode = mode;
+            _pass = mode == Mode.ValidateAsync ? Pass.Sync : Pass.All;
             _counter = 0;
             _conditionLocals = new Dictionary<object, string>(ReferenceComparer.Instance);
+            _assignedConditions.Clear();
             _objectRules = [];
             _setPath = [.. sets];
+            if (mode == Mode.ValidateAsync)
+            {
+                AssignConditionLocals(nodes);
+            }
+
             PlanObjectRules(nodes, null, sets);
 
             var body = new CodeWriter(indent);
             WriteNodes(body, nodes, guarded);
+            if (mode == Mode.ValidateAsync)
+            {
+                _pass = Pass.Async;
+                if (_model.ParallelExecution)
+                {
+                    WriteParallelScope(body, nodes, guarded: false);
+                }
+                else
+                {
+                    WriteNodes(body, nodes, guarded: false);
+                }
+            }
+
             WriteObjectRules(body);
 
             CodeWriter? result = null;
             if (!body.IsEmpty)
             {
                 result = new CodeWriter(indent);
-                foreach (string local in _conditionLocals.Values.OrderBy(static l => l, System.StringComparer.Ordinal))
+                foreach (string local in _conditionLocals.Values.OrderBy(static l => l.Length).ThenBy(static l => l, System.StringComparer.Ordinal))
                 {
                     result.Line("bool " + local + " = false;");
                 }
 
-                if (mode == Mode.Validate && (_objectRules.Count != 0 || _model.StopOnFirstFailure))
+                if (mode != Mode.IsValid && (_objectRules.Count != 0 || _model.StopOnFirstFailure))
                 {
                     result.Line("int __errorStart = __collector.ErrorCount;");
                 }
@@ -368,14 +570,35 @@ internal static class ValidatorEmitter
                 result.Append(body);
             }
 
-            (_mode, _counter, _conditionLocals, _objectRules, _setPath) = saved;
+            if (nested)
+            {
+                (_mode, _counter, _conditionLocals, _objectRules, _setPath) = saved;
+                _pass = savedPass;
+                _assignedConditions.Clear();
+                _assignedConditions.UnionWith(savedAssigned);
+            }
+
             return result;
+        }
+
+        private void AssignConditionLocals(ImmutableArray<RuleNodeModel> nodes)
+        {
+            foreach (RuleNodeModel node in nodes)
+            {
+                if (node.Kind == RuleNodeKind.Condition)
+                {
+                    _conditionLocals[node] = "__condition" + _conditionLocals.Count;
+                }
+
+                AssignConditionLocals(node.Children.AsImmutableArray());
+            }
         }
 
         private bool HasObjectRules(RuleNodeModel node) => node.Kind switch
         {
-            RuleNodeKind.ObjectRule => node.ObjectRule is not null && (_mode == Mode.Validate || node.ObjectRule.Descriptor.Severity == SeverityKind.Error),
+            RuleNodeKind.ObjectRule => node.ObjectRule is not null && (_mode != Mode.IsValid || node.ObjectRule.Descriptor.Severity == SeverityKind.Error),
             RuleNodeKind.RuleSet when _mode == Mode.IsValid => false,
+            RuleNodeKind.Parallel => false,
             _ => Children(node).Any(HasObjectRules),
         };
 
@@ -392,7 +615,7 @@ internal static class ValidatorEmitter
                             guards.Add(conditionLocal);
                         }
 
-                        if (_mode == Mode.Validate)
+                        if (_mode != Mode.IsValid)
                         {
                             guards.AddRange(sets.Count == 0 ? [SetGuard("Default")] : sets.Select(SetGuard));
                         }
@@ -400,8 +623,12 @@ internal static class ValidatorEmitter
                         _objectRules.Add((node.ObjectRule!, guards));
                         break;
                     case RuleNodeKind.Condition when HasObjectRules(node):
-                        string local = "__condition" + _conditionLocals.Count;
-                        _conditionLocals[node] = local;
+                        if (!_conditionLocals.TryGetValue(node, out string? local))
+                        {
+                            local = "__condition" + _conditionLocals.Count;
+                            _conditionLocals[node] = local;
+                        }
+
                         PlanObjectRules(node.Children.AsImmutableArray(), local, sets);
                         break;
                     case RuleNodeKind.RuleSet when HasObjectRules(node):
@@ -461,7 +688,17 @@ internal static class ValidatorEmitter
             switch (node.Kind)
             {
                 case RuleNodeKind.Chain when node.Chain is not null:
-                    if (WriteChain(w, node.Chain))
+                    if (!InPass(IsAsync(node.Chain)))
+                    {
+                        break;
+                    }
+
+                    if (_scope is not null)
+                    {
+                        string method = AddAsyncMethod(node.Chain, isElement: false);
+                        _scope.Start(w, method + "(__instance, __collector.Fork(), __sets, " + _scope.Token + ")");
+                    }
+                    else if (WriteChain(w, node.Chain))
                     {
                         WriteStopOnFirstFailure(w);
                     }
@@ -470,7 +707,7 @@ internal static class ValidatorEmitter
                 case RuleNodeKind.Condition when node.Condition is not null:
                     WriteCondition(w, node, guarded);
                     break;
-                case RuleNodeKind.RuleSet when node.SetName is not null && _mode == Mode.Validate:
+                case RuleNodeKind.RuleSet when node.SetName is not null && _mode != Mode.IsValid:
                     CodeWriter inner = w.Nested();
                     _setPath.Add(node.SetName);
                     WriteNodes(inner, node.Children.AsImmutableArray(), guarded: true);
@@ -478,9 +715,29 @@ internal static class ValidatorEmitter
                     WriteBlock(w, "if ((__sets & Sets." + node.SetName + ") != 0)", inner);
                     break;
                 case RuleNodeKind.Include when node.Include is not null:
-                    WriteInclude(w, node.Include);
+                    if (InPass(IsAsync(node.Include)))
+                    {
+                        WriteInclude(w, node.Include);
+                    }
+
+                    break;
+                case RuleNodeKind.Parallel:
+                    if (_pass == Pass.Async && _scope is null)
+                    {
+                        WriteParallelScope(w, node.Children.AsImmutableArray(), guarded: true);
+                    }
+                    else
+                    {
+                        WriteNodes(w, node.Children.AsImmutableArray(), guarded: true);
+                    }
+
                     break;
                 case RuleNodeKind.Cases when node.Cases is not null:
+                    if (!InPass(IsAsync(node.Cases)))
+                    {
+                        break;
+                    }
+
                     if (WriteCaseSwitch(w, node.Cases, Selectors.Instance, guarded))
                     {
                         WriteStopOnFirstFailure(w);
@@ -496,7 +753,11 @@ internal static class ValidatorEmitter
             WriteNodes(inner, node.Children.AsImmutableArray(), guarded);
             if (_conditionLocals.TryGetValue(node, out string? local))
             {
-                w.Line(local + " = " + node.Condition + ";");
+                if (_assignedConditions.Add(node))
+                {
+                    w.Line(local + " = " + node.Condition + ";");
+                }
+
                 WriteBlock(w, "if (" + local + ")", inner);
             }
             else
@@ -515,16 +776,29 @@ internal static class ValidatorEmitter
                 return;
             }
 
-            w.Line(include.Accessor + ".ValidateInto(__instance, ref __collector, null, " + MapSets(include) + ");");
+            if (!IsAsync(include))
+            {
+                w.Line(include.Accessor + ".ValidateInto(__instance, ref __collector, null, " + MapSets(include) + ");");
+            }
+            else if (_scope is not null)
+            {
+                _scope.Start(w, include.Accessor + ".ValidateIntoAsync(__instance, __collector.Fork(), null, " + MapSets(include) + ", " + _scope.Token + ")");
+                return;
+            }
+            else
+            {
+                w.Line("__collector = await " + include.Accessor + ".ValidateIntoAsync(__instance, __collector, null, " + MapSets(include) + ", __cancellationToken)" + Await + ";");
+            }
+
             WriteStopOnFirstFailure(w);
         }
 
         private void WriteStopOnFirstFailure(CodeWriter w)
         {
-            if (_mode == Mode.Validate && _model.StopOnFirstFailure)
+            if (_mode != Mode.IsValid && _model.StopOnFirstFailure)
             {
                 w.Open("if (__collector.ErrorCount != __errorStart)");
-                w.Line("return;");
+                w.Line(Return);
                 w.Close();
             }
         }
@@ -583,7 +857,11 @@ internal static class ValidatorEmitter
             }
 
             string path = CodeWriter.Literal(chain.Path);
-            if (!chain.IsForEach)
+            if (chain.IsForEach && chain.MaxDegree > 0 && _mode == Mode.ValidateAsync && IsAsync(chain))
+            {
+                WriteWindow(w, chain, items);
+            }
+            else if (!chain.IsForEach)
             {
                 w.Line("var __value = " + chain.ValueExpression + ";");
                 WriteRules(w, chain, rules, 0, path, PathKind.Plain);
@@ -621,13 +899,92 @@ internal static class ValidatorEmitter
             return true;
         }
 
+        private void WriteWindow(CodeWriter w, ChainModel chain, string items)
+        {
+            string method = AddAsyncMethod(chain, isElement: true);
+            string window = "__window" + _counter++;
+            string degree = chain.MaxDegree.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            w.Line("var " + window + " = new " + Runtime + "ParallelWindow(__collector, " + degree + ");");
+            w.Open("try");
+            if (chain.CollectionKind == CollectionKind.IndexedInterface)
+            {
+                w.Open("for (int __i = 0; __i < " + items + ".Count; __i++)");
+                w.Line("var __value = " + items + "[__i];");
+            }
+            else
+            {
+                w.Open("foreach (var __value in " + items + ")");
+            }
+
+            w.Open("if (" + window + ".IsFull)");
+            w.Line(window + " = await " + Runtime + "ParallelWindow.AwaitOldestAsync(" + window + ")" + Await + ";");
+            w.Close();
+            w.Line();
+            w.Line(window + ".Add(" + method + "(__instance, __value, " + window + ".Started, __collector.Fork(), __sets, __cancellationToken));");
+            w.Close();
+            w.Line();
+            w.Line("__collector = await " + Runtime + "ParallelWindow.CompleteAsync(" + window + ")" + Await + ";");
+            w.Close();
+            w.Open("finally");
+            w.Line(window + ".Release();");
+            w.Close();
+        }
+
+        private string AddAsyncMethod(ChainModel chain, bool isElement)
+        {
+            string name = (isElement ? "__ElementAsync" : "__ChainAsync") + _asyncMethods.Count;
+            _asyncMethods.Add(new AsyncMethod(name, chain, isElement, [.. _setPath]));
+            return name;
+        }
+
+        private void WriteParallelScope(CodeWriter w, ImmutableArray<RuleNodeModel> nodes, bool guarded)
+        {
+            int id = _counter++;
+            bool stop = _model.StopOnFirstFailure;
+            var scope = new ParallelScope(id, stop ? "__cancellation" + id + ".Token" : "__cancellationToken");
+            ParallelScope? outer = _scope;
+            _scope = scope;
+            CodeWriter inner = w.Nested();
+            WriteNodes(inner, nodes, guarded);
+            _scope = outer;
+            if (scope.Pending.Count == 0)
+            {
+                return;
+            }
+
+            string join = "__join" + id;
+            w.Open();
+            if (stop)
+            {
+                w.Line("using var __cancellation" + id + " = global::System.Threading.CancellationTokenSource.CreateLinkedTokenSource(__cancellationToken);");
+            }
+
+            foreach (string pending in scope.Pending)
+            {
+                w.Line(PendingCollector + " " + pending + " = default;");
+            }
+
+            w.Append(inner);
+            w.Line("var " + join + " = " + (stop
+                ? "new " + Runtime + "ParallelJoin(__collector, __errorStart, __cancellation" + id + ");"
+                : "new " + Runtime + "ParallelJoin(__collector);"));
+            foreach (string pending in scope.Pending)
+            {
+                w.Line(join + " = await " + Runtime + "ParallelJoin.NextAsync(" + join + ", " + pending + ")" + Await + ";");
+            }
+
+            w.Line("__collector = " + join + ".Complete();");
+            w.Close();
+            WriteStopOnFirstFailure(w);
+        }
+
         private bool IsEmitted(RuleCallModel rule) => rule.Kind switch
         {
             RuleCallKind.Child => rule.Child is not null,
             RuleCallKind.Cases => rule.Cases is not null,
             _ => rule.FailureCondition is not null
                 && rule.Descriptor is not null
-                && (_mode == Mode.Validate || rule.Descriptor.Severity == SeverityKind.Error),
+                && (_mode != Mode.IsValid || rule.Descriptor.Severity == SeverityKind.Error),
         };
 
         private void WriteRules(CodeWriter w, ChainModel chain, List<RuleCallModel> rules, int start, string path, PathKind kind, bool asElse = false)
@@ -639,7 +996,7 @@ internal static class ValidatorEmitter
                 if (rule.Kind == RuleCallKind.Child)
                 {
                     WriteChild(w, chain, rules, i, path, kind);
-                    if (_mode == Mode.Validate && hasRest && StopsChain(chain, rule))
+                    if (_mode != Mode.IsValid && hasRest && StopsChain(chain, rule))
                     {
                         return;
                     }
@@ -657,7 +1014,8 @@ internal static class ValidatorEmitter
                     continue;
                 }
 
-                string condition = (asElse && i == start ? "else if (" : "if (") + rule.FailureCondition + ")";
+                string failure = rule.IsAsync && !chain.EvenIfInvalid ? "__collector.AsyncRulesAllowed && " + rule.FailureCondition : rule.FailureCondition!;
+                string condition = (asElse && i == start ? "else if (" : "if (") + failure + ")";
                 if (_mode == Mode.IsValid)
                 {
                     w.Open(condition);
@@ -673,7 +1031,7 @@ internal static class ValidatorEmitter
                     PathKind.Keyed => KeyPath(path),
                     _ => path,
                 };
-                w.Line("__collector.Add(" + pathExpression + ", " + _descriptors[rule] + (chain.IncludeValue ? ", (object?)__value" : "") + ");");
+                w.Line("__collector." + (rule.IsAsync ? "AddAsyncFailure(" : "Add(") + pathExpression + ", " + _descriptors[rule] + (chain.IncludeValue ? ", (object?)__value" : "") + ");");
                 w.Close();
 
                 if (hasRest && StopsChain(chain, rule))
@@ -729,7 +1087,15 @@ internal static class ValidatorEmitter
                 w.Open("if (__value is { } " + argument + ")");
             }
 
-            w.Line(child.Accessor + ".ValidateInto(" + argument + ", ref __collector, null, " + MapSets(child) + ");");
+            if (IsAsync(child))
+            {
+                w.Line("__collector = await " + child.Accessor + ".ValidateIntoAsync(" + argument + ", __collector, null, " + MapSets(child) + ", __cancellationToken)" + Await + ";");
+            }
+            else
+            {
+                w.Line(child.Accessor + ".ValidateInto(" + argument + ", ref __collector, null, " + MapSets(child) + ");");
+            }
+
             if (kind == PathKind.Keyed)
             {
                 w.Open("if (__collector.Count != " + start + ")");
@@ -845,6 +1211,10 @@ internal static class ValidatorEmitter
                     w.Line("return false;");
                     w.Close();
                 }
+                else if (method is not null && _mode == Mode.ValidateAsync && IsAsync(@case.Nodes.AsImmutableArray()))
+                {
+                    w.Line("__collector = await " + method + "(" + variable + ", __collector, __sets, __cancellationToken)" + Await + ";");
+                }
                 else if (method is not null)
                 {
                     w.Line(method + "(in " + variable + ", ref __collector, __sets);");
@@ -863,7 +1233,9 @@ internal static class ValidatorEmitter
 
         private string? CaseMethod(CaseModel @case, bool guarded)
         {
-            CodeWriter? body = RenderBody(@case.Nodes.AsImmutableArray(), _mode, guarded || _mode == Mode.IsValid, _setPath, _memberIndent + 1);
+            bool isAsync = _mode == Mode.ValidateAsync && IsAsync(@case.Nodes.AsImmutableArray());
+            Mode mode = _mode == Mode.ValidateAsync && !isAsync ? Mode.Validate : _mode;
+            CodeWriter? body = RenderBody(@case.Nodes.AsImmutableArray(), mode, guarded || mode == Mode.IsValid, _setPath, _memberIndent + 1);
             if (body is null)
             {
                 return null;
@@ -871,7 +1243,14 @@ internal static class ValidatorEmitter
 
             var method = new CodeWriter(_memberIndent);
             string name;
-            if (_mode == Mode.IsValid)
+            if (isAsync)
+            {
+                name = "__ValidateCaseAsync" + _validateCases++;
+                method.Open("private async " + PendingCollector + " " + name + "(" + @case.CaseType + " __instance, " + Collector + " __collector, Sets __sets, " + Token + " __cancellationToken)");
+                method.Append(body);
+                method.Line("return __collector;");
+            }
+            else if (mode == Mode.IsValid)
             {
                 name = "__IsValidCase" + _isValidCases++;
                 method.Open("private bool " + name + "(in " + @case.CaseType + " __instance)");
@@ -897,7 +1276,7 @@ internal static class ValidatorEmitter
                 return;
             }
 
-            if (_mode == Mode.Validate && _objectRules.Any(static r => !r.Rule.EvenIfPropertiesInvalid))
+            if (_mode != Mode.IsValid && _objectRules.Any(static r => !r.Rule.EvenIfPropertiesInvalid))
             {
                 w.Line("bool __propertiesValid = __collector.ErrorCount == __errorStart;");
             }
@@ -905,7 +1284,7 @@ internal static class ValidatorEmitter
             foreach ((ObjectRuleModel rule, List<string> guards) in _objectRules)
             {
                 var conditions = new List<string>();
-                if (_mode == Mode.Validate && !rule.EvenIfPropertiesInvalid)
+                if (_mode != Mode.IsValid && !rule.EvenIfPropertiesInvalid)
                 {
                     conditions.Add("__propertiesValid");
                 }
@@ -922,12 +1301,53 @@ internal static class ValidatorEmitter
                     w.Line("__collector.Add(\"\", " + _descriptors[rule] + (rule.IncludeValue ? ", (object?)__instance" : "") + ");");
                     if (_model.StopOnFirstFailure && rule.Descriptor.Severity == SeverityKind.Error)
                     {
-                        w.Line("return;");
+                        w.Line(Return);
                     }
                 }
 
                 w.Close();
             }
+        }
+    }
+
+    private sealed class AsyncMethod
+    {
+        public AsyncMethod(string name, ChainModel chain, bool isElement, List<string> setPath)
+        {
+            Name = name;
+            Chain = chain;
+            IsElement = isElement;
+            SetPath = setPath;
+        }
+
+        public string Name { get; }
+
+        public List<string> SetPath { get; }
+
+        public ChainModel Chain { get; }
+
+        public bool IsElement { get; }
+    }
+
+    private sealed class ParallelScope
+    {
+        private readonly int _id;
+
+        public ParallelScope(int id, string token)
+        {
+            _id = id;
+            Token = token;
+        }
+
+        public string Token { get; }
+
+        public List<string> Pending { get; } = [];
+
+        public void Start(CodeWriter w, string call)
+        {
+            string pending = "__pending" + _id + "_" + Pending.Count;
+            Pending.Add(pending);
+            w.Line(pending + " = " + call + ";");
         }
     }
 }

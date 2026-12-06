@@ -11,7 +11,8 @@ namespace Microsoft.Extensions.DependencyInjection;
 internal static class IodineValidatorsServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers every validator generated in this assembly, and each as its <see cref="global::Iodine.Validation.IValidator{T}"/>, unless already registered.
+    /// Registers every validator generated in this assembly that isn't already registered, as itself and as its <see cref="global::Iodine.Validation.IAsyncValidator{T}"/>.
+    /// A validator without async rules is also registered as its <see cref="global::Iodine.Validation.IValidator{T}"/>.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The same service collection.</returns>
@@ -19,10 +20,13 @@ internal static class IodineValidatorsServiceCollectionExtensions
     {
         services.TryAddSingleton<global::Sample.CardValidator>();
         services.TryAddSingleton<global::Iodine.Validation.IValidator<global::Sample.Card>>(static sp => sp.GetRequiredService<global::Sample.CardValidator>());
+        services.TryAddSingleton<global::Iodine.Validation.IAsyncValidator<global::Sample.Card>>(static sp => sp.GetRequiredService<global::Sample.CardValidator>());
         services.TryAddSingleton<global::Sample.AnimalValidator>();
         services.TryAddSingleton<global::Iodine.Validation.IValidator<global::Sample.Animal>>(static sp => sp.GetRequiredService<global::Sample.AnimalValidator>());
+        services.TryAddSingleton<global::Iodine.Validation.IAsyncValidator<global::Sample.Animal>>(static sp => sp.GetRequiredService<global::Sample.AnimalValidator>());
         services.TryAddSingleton<global::Sample.OwnerValidator>();
         services.TryAddSingleton<global::Iodine.Validation.IValidator<global::Sample.Owner>>(static sp => sp.GetRequiredService<global::Sample.OwnerValidator>());
+        services.TryAddSingleton<global::Iodine.Validation.IAsyncValidator<global::Sample.Owner>>(static sp => sp.GetRequiredService<global::Sample.OwnerValidator>());
         return services;
     }
 }
@@ -36,7 +40,7 @@ using global::Iodine.Validation;
 
 namespace Sample;
 
-partial class AnimalValidator : global::Iodine.Validation.IValidator<global::Sample.Animal>
+partial class AnimalValidator : global::Iodine.Validation.IValidator<global::Sample.Animal>, global::Iodine.Validation.IAsyncValidator<global::Sample.Animal>
 {
     /// <summary>
     /// Specifies the rule sets of the validator. Combine them to apply several at once.
@@ -124,6 +128,9 @@ partial class AnimalValidator : global::Iodine.Validation.IValidator<global::Sam
     }
 
     global::Iodine.Validation.ValidationResult global::Iodine.Validation.IValidator<global::Sample.Animal>.Validate(in global::Sample.Animal value) => Validate(in value);
+    global::System.Threading.Tasks.ValueTask<global::Iodine.Validation.ValidationResult> global::Iodine.Validation.IAsyncValidator<global::Sample.Animal>.ValidateAsync(global::Sample.Animal value, global::System.Threading.CancellationToken cancellationToken) => new(Validate(in value));
+    global::System.Threading.Tasks.ValueTask<bool> global::Iodine.Validation.IAsyncValidator<global::Sample.Animal>.IsValidAsync(global::Sample.Animal value, global::System.Threading.CancellationToken cancellationToken) => new(IsValid(in value));
+    global::System.Threading.Tasks.ValueTask<global::Iodine.Validation.ValidationResult<global::Sample.Animal>> global::Iodine.Validation.IAsyncValidator<global::Sample.Animal>.TryValidateAsync(global::Sample.Animal value, global::System.Threading.CancellationToken cancellationToken) => new(SealIfValid(in value, Validate(in value)));
 
     /// <summary>
     /// This API supports the Iodine.Validation infrastructure and is not intended to be used directly from your code.
@@ -258,7 +265,7 @@ using global::Iodine.Validation;
 
 namespace Sample;
 
-partial class CardValidator : global::Iodine.Validation.IValidator<global::Sample.Card>
+partial class CardValidator : global::Iodine.Validation.IValidator<global::Sample.Card>, global::Iodine.Validation.IAsyncValidator<global::Sample.Card>
 {
     /// <summary>
     /// Specifies the rule sets of the validator. Combine them to apply several at once.
@@ -323,6 +330,9 @@ partial class CardValidator : global::Iodine.Validation.IValidator<global::Sampl
     }
 
     global::Iodine.Validation.ValidationResult global::Iodine.Validation.IValidator<global::Sample.Card>.Validate(in global::Sample.Card value) => Validate(in value);
+    global::System.Threading.Tasks.ValueTask<global::Iodine.Validation.ValidationResult> global::Iodine.Validation.IAsyncValidator<global::Sample.Card>.ValidateAsync(global::Sample.Card value, global::System.Threading.CancellationToken cancellationToken) => new(Validate(in value));
+    global::System.Threading.Tasks.ValueTask<bool> global::Iodine.Validation.IAsyncValidator<global::Sample.Card>.IsValidAsync(global::Sample.Card value, global::System.Threading.CancellationToken cancellationToken) => new(IsValid(in value));
+    global::System.Threading.Tasks.ValueTask<global::Iodine.Validation.ValidationResult<global::Sample.Card>> global::Iodine.Validation.IAsyncValidator<global::Sample.Card>.TryValidateAsync(global::Sample.Card value, global::System.Threading.CancellationToken cancellationToken) => new(SealIfValid(in value, Validate(in value)));
 
     /// <summary>
     /// This API supports the Iodine.Validation infrastructure and is not intended to be used directly from your code.
@@ -369,7 +379,7 @@ using global::Iodine.Validation;
 
 namespace Sample;
 
-partial class OwnerValidator : global::Iodine.Validation.IValidator<global::Sample.Owner>
+partial class OwnerValidator : global::Iodine.Validation.IValidator<global::Sample.Owner>, global::Iodine.Validation.IAsyncValidator<global::Sample.Owner>
 {
     /// <summary>
     /// Specifies the rule sets of the validator. Combine them to apply several at once.
@@ -494,6 +504,9 @@ partial class OwnerValidator : global::Iodine.Validation.IValidator<global::Samp
     }
 
     global::Iodine.Validation.ValidationResult global::Iodine.Validation.IValidator<global::Sample.Owner>.Validate(in global::Sample.Owner value) => Validate(in value);
+    global::System.Threading.Tasks.ValueTask<global::Iodine.Validation.ValidationResult> global::Iodine.Validation.IAsyncValidator<global::Sample.Owner>.ValidateAsync(global::Sample.Owner value, global::System.Threading.CancellationToken cancellationToken) => new(Validate(in value));
+    global::System.Threading.Tasks.ValueTask<bool> global::Iodine.Validation.IAsyncValidator<global::Sample.Owner>.IsValidAsync(global::Sample.Owner value, global::System.Threading.CancellationToken cancellationToken) => new(IsValid(in value));
+    global::System.Threading.Tasks.ValueTask<global::Iodine.Validation.ValidationResult<global::Sample.Owner>> global::Iodine.Validation.IAsyncValidator<global::Sample.Owner>.TryValidateAsync(global::Sample.Owner value, global::System.Threading.CancellationToken cancellationToken) => new(SealIfValid(in value, Validate(in value)));
 
     /// <summary>
     /// This API supports the Iodine.Validation infrastructure and is not intended to be used directly from your code.

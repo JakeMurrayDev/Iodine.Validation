@@ -71,6 +71,22 @@ public class GeneratorFuzzTests
             print: sample => GeneratedValidator.Source(sample.Item1));
     }
 
+    [Fact]
+    public void Generated_async_validators_agree_with_the_reference_interpreter()
+    {
+        Gen.Select(SpecGenerators.AsyncValidator, SpecGenerators.Model.Array[InstancesPerValidator]).Sample(
+            (spec, models) =>
+            {
+                using GeneratedValidator validator = GeneratedValidator.Load(GeneratedValidator.Source(spec));
+                foreach (FuzzModel model in models)
+                {
+                    Differential.AssertAgrees(spec, validator, model);
+                }
+            },
+            iter: Environment.GetEnvironmentVariable("CsCheck_Iter") is null ? DefaultValidatorIterations : Check.Iter,
+            print: sample => GeneratedValidator.Source(sample.Item1));
+    }
+
     private static IEnumerable<string> Errors(IEnumerable<Diagnostic> diagnostics) =>
         diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.ToString());
 

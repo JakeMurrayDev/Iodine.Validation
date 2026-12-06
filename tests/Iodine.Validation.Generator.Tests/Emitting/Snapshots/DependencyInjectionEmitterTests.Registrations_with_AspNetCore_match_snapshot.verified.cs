@@ -10,7 +10,8 @@ namespace Microsoft.Extensions.DependencyInjection;
 internal static class IodineValidatorsServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers every validator generated in this assembly, and each as its <see cref="global::Iodine.Validation.IValidator{T}"/>, unless already registered.
+    /// Registers every validator generated in this assembly that isn't already registered, as itself and as its <see cref="global::Iodine.Validation.IAsyncValidator{T}"/>.
+    /// A validator without async rules is also registered as its <see cref="global::Iodine.Validation.IValidator{T}"/>.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The same service collection.</returns>
@@ -18,13 +19,19 @@ internal static class IodineValidatorsServiceCollectionExtensions
     {
         services.TryAddSingleton<global::Sample.AddressValidator>();
         services.TryAddSingleton<global::Iodine.Validation.IValidator<global::Sample.Address>>(static sp => sp.GetRequiredService<global::Sample.AddressValidator>());
+        services.TryAddSingleton<global::Iodine.Validation.IAsyncValidator<global::Sample.Address>>(static sp => sp.GetRequiredService<global::Sample.AddressValidator>());
         global::Microsoft.Extensions.DependencyInjection.IodineAspNetCoreServiceCollectionExtensions.AddIodineValidatable<global::Sample.Address>(services);
         services.TryAddScoped<global::Sample.LineValidator>();
         services.TryAddScoped<global::Iodine.Validation.IValidator<global::Sample.Line>>(static sp => sp.GetRequiredService<global::Sample.LineValidator>());
+        services.TryAddScoped<global::Iodine.Validation.IAsyncValidator<global::Sample.Line>>(static sp => sp.GetRequiredService<global::Sample.LineValidator>());
         global::Microsoft.Extensions.DependencyInjection.IodineAspNetCoreServiceCollectionExtensions.AddIodineValidatable<global::Sample.Line>(services);
         services.TryAddTransient<global::Sample.CustomerValidator>();
         services.TryAddTransient<global::Iodine.Validation.IValidator<global::Sample.Customer>>(static sp => sp.GetRequiredService<global::Sample.CustomerValidator>());
+        services.TryAddTransient<global::Iodine.Validation.IAsyncValidator<global::Sample.Customer>>(static sp => sp.GetRequiredService<global::Sample.CustomerValidator>());
         global::Microsoft.Extensions.DependencyInjection.IodineAspNetCoreServiceCollectionExtensions.AddIodineValidatable<global::Sample.Customer>(services);
+        services.TryAddScoped<global::Sample.AccountValidator>();
+        services.TryAddScoped<global::Iodine.Validation.IAsyncValidator<global::Sample.Account>>(static sp => sp.GetRequiredService<global::Sample.AccountValidator>());
+        global::Microsoft.Extensions.DependencyInjection.IodineAspNetCoreServiceCollectionExtensions.AddIodineValidatable<global::Sample.Account>(services);
         return services;
     }
 }

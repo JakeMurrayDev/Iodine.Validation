@@ -4,7 +4,7 @@ using Iodine.Validation;
 
 namespace Other;
 
-partial class PointValidator : global::Iodine.Validation.IValidator<global::Other.Point>
+partial class PointValidator : global::Iodine.Validation.IValidator<global::Other.Point>, global::Iodine.Validation.IAsyncValidator<global::Other.Point>
 {
     /// <summary>
     /// Specifies the rule sets of the validator. Combine them to apply several at once.
@@ -80,6 +80,9 @@ partial class PointValidator : global::Iodine.Validation.IValidator<global::Othe
     }
 
     global::Iodine.Validation.ValidationResult global::Iodine.Validation.IValidator<global::Other.Point>.Validate(in global::Other.Point value) => Validate(in value);
+    global::System.Threading.Tasks.ValueTask<global::Iodine.Validation.ValidationResult> global::Iodine.Validation.IAsyncValidator<global::Other.Point>.ValidateAsync(global::Other.Point value, global::System.Threading.CancellationToken cancellationToken) => new(Validate(in value));
+    global::System.Threading.Tasks.ValueTask<bool> global::Iodine.Validation.IAsyncValidator<global::Other.Point>.IsValidAsync(global::Other.Point value, global::System.Threading.CancellationToken cancellationToken) => new(IsValid(in value));
+    global::System.Threading.Tasks.ValueTask<global::Iodine.Validation.ValidationResult<global::Other.Point>> global::Iodine.Validation.IAsyncValidator<global::Other.Point>.TryValidateAsync(global::Other.Point value, global::System.Threading.CancellationToken cancellationToken) => new(SealIfValid(in value, Validate(in value)));
 
     /// <summary>
     /// This API supports the Iodine.Validation infrastructure and is not intended to be used directly from your code.

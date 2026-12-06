@@ -376,8 +376,8 @@ public class StructureParsingTests
         result.Validator("FieldParentValidator").HasInstance.Should().BeFalse();
 
         ImmutableArray<RuleNodeModel> fieldParent = result.Validator("FieldParentValidator").Nodes.AsImmutableArray();
-        fieldParent[0].Chain!.Rules.AsImmutableArray()[0].Child.Should().Be(new ChildModel("global::Sample.PeriodValidator", "this._period", "global::Sample.PeriodValidator.Sets", default, true));
-        fieldParent[1].Chain!.Rules.AsImmutableArray()[0].Child.Should().Be(new ChildModel("global::Sample.AddressValidator", "global::Sample.AddressValidator.Instance", "global::Sample.AddressValidator.Sets", new(["Create", "Strict"]), true));
+        fieldParent[0].Chain!.Rules.AsImmutableArray()[0].Child.Should().Be(new ChildModel("global::Sample.PeriodValidator", "this._period", "global::Sample.PeriodValidator.Sets", default, true, "global::Sample.PeriodValidator"));
+        fieldParent[1].Chain!.Rules.AsImmutableArray()[0].Child.Should().Be(new ChildModel("global::Sample.AddressValidator", "global::Sample.AddressValidator.Instance", "global::Sample.AddressValidator.Sets", new(["Create", "Strict"]), true, "global::Sample.AddressValidator"));
         fieldParent[1].Chain!.Rules.AsImmutableArray()[0].Kind.Should().Be(RuleCallKind.Child);
 
         ChildModel? parameter = result.Validator("ParameterParentValidator").Nodes.AsImmutableArray()[0].Chain!.Rules.AsImmutableArray()[0].Child;
@@ -412,7 +412,7 @@ public class StructureParsingTests
         result.AssertNoDiagnostics();
         RuleNodeModel include = result.Validator("ArticleValidator").Nodes.AsImmutableArray()[0];
         include.Kind.Should().Be(RuleNodeKind.Include);
-        include.Include.Should().Be(new ChildModel("global::Sample.AuditableValidator", "global::Sample.AuditableValidator.Instance", "global::Sample.AuditableValidator.Sets", new(["Audit"]), false));
+        include.Include.Should().Be(new ChildModel("global::Sample.AuditableValidator", "global::Sample.AuditableValidator.Instance", "global::Sample.AuditableValidator.Sets", new(["Audit"]), false, "global::Sample.AuditableValidator"));
     }
 
     [Fact]

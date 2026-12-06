@@ -18,9 +18,10 @@ internal sealed class ValidatorSettings
 {
     private const int WebDefaults = 1;
 
-    private ValidatorSettings(bool stopOnFirstFailure, bool includeValues, LifetimeKind lifetime, PathNamingKind pathNaming, NamingPolicyKind jsonPolicy, ProtoNames protoNames)
+    private ValidatorSettings(bool stopOnFirstFailure, bool includeValues, LifetimeKind lifetime, PathNamingKind pathNaming, NamingPolicyKind jsonPolicy, ProtoNames protoNames, bool parallel)
     {
         ProtoNames = protoNames;
+        ParallelExecution = parallel;
         StopOnFirstFailure = stopOnFirstFailure;
         IncludeValues = includeValues;
         Lifetime = lifetime;
@@ -31,6 +32,8 @@ internal sealed class ValidatorSettings
     public bool StopOnFirstFailure { get; }
 
     public bool IncludeValues { get; }
+
+    public bool ParallelExecution { get; }
 
     public LifetimeKind Lifetime { get; }
 
@@ -51,7 +54,9 @@ internal sealed class ValidatorSettings
         var pathNaming = (PathNamingKind)(Int(validator, "PathNaming") ?? Int(defaults, "PathNaming") ?? 0);
         NamingPolicyKind policy = ReadJsonPolicy(validator) ?? ReadJsonPolicy(defaults) ?? NamingPolicyKind.CamelCase;
 
-        return new ValidatorSettings(stop, includeValues, lifetime, pathNaming, policy, new ProtoNames(compilation, cancellationToken));
+        bool parallel = Int(validator, "AsyncExecution") == 1;
+
+        return new ValidatorSettings(stop, includeValues, lifetime, pathNaming, policy, new ProtoNames(compilation, cancellationToken), parallel);
     }
 
     public string SegmentName(ISymbol member)

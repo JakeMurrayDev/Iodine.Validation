@@ -62,7 +62,61 @@ internal sealed class ParserContext
 
     public CancellationToken CancellationToken { get; }
 
+    public bool InParallel { get; set; }
+
     public ImmutableArray<StaticArgModel> StaticArgs => _staticArgs.ToImmutable();
+
+    public string? DatabaseDependency()
+    {
+        foreach (ISymbol member in Validator.GetMembers())
+        {
+            ITypeSymbol? type = member switch
+            {
+                IFieldSymbol field => field.Type,
+                IPropertySymbol { IsIndexer: false } property => property.Type,
+                _ => null,
+            };
+
+            if (type is not null && IsDatabase(type))
+            {
+                return member.IsImplicitlyDeclared && member is IFieldSymbol { AssociatedSymbol: { } associated } ? associated.Name : member.Name;
+            }
+        }
+
+        foreach (IMethodSymbol constructor in Validator.InstanceConstructors)
+        {
+            foreach (IParameterSymbol parameter in constructor.Parameters)
+            {
+                if (IsDatabase(parameter.Type))
+                {
+                    return parameter.Name;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static bool IsDatabase(ITypeSymbol type)
+    {
+        foreach (ITypeSymbol candidate in Symbols.SelfAndBases(type))
+        {
+            if (candidate.Name == "DbContext")
+            {
+                return true;
+            }
+        }
+
+        foreach (INamedTypeSymbol contract in type.AllInterfaces)
+        {
+            if (Symbols.Name(contract) == "System.Data.IDbConnection")
+            {
+                return true;
+            }
+        }
+
+        return Symbols.Name(type) == "System.Data.IDbConnection";
+    }
 
     public ImmutableArray<string> SetNames => [.. _setNames];
 

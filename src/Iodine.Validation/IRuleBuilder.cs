@@ -1,5 +1,7 @@
 using System;
 using System.ComponentModel;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Iodine.Validation;
 
@@ -42,6 +44,43 @@ public interface IRuleBuilder<T, out TProperty>
     /// <param name="predicate">A method group or a capture-free lambda that returns <see langword="true"/> when the value is valid.</param>
     /// <returns>The same builder.</returns>
     IRuleBuilder<T, TProperty> Must(Func<T, TProperty, bool> predicate);
+
+    /// <summary>
+    /// Adds a custom async check of the value. The validator becomes async.
+    /// </summary>
+    /// <param name="predicate">
+    /// A method group or a capture-free lambda that takes the value and a <see cref="CancellationToken"/> and returns
+    /// <see langword="true"/> when the value is valid.
+    /// </param>
+    /// <returns>The same builder.</returns>
+    /// <remarks>
+    /// The check is skipped when a rule that isn't async has already produced an error, unless the chain calls <see cref="EvenIfInvalid"/>.
+    /// </remarks>
+    IRuleBuilder<T, TProperty> MustAsync(Func<TProperty, CancellationToken, ValueTask<bool>> predicate);
+
+    /// <summary>
+    /// Adds a custom async check of the value that can also read the instance being validated. The validator becomes async.
+    /// </summary>
+    /// <param name="predicate">
+    /// A method group or a capture-free lambda that takes the instance, the value and a <see cref="CancellationToken"/>
+    /// and returns <see langword="true"/> when the value is valid.
+    /// </param>
+    /// <returns>The same builder.</returns>
+    IRuleBuilder<T, TProperty> MustAsync(Func<T, TProperty, CancellationToken, ValueTask<bool>> predicate);
+
+    /// <summary>
+    /// Runs the chain's async rules even when other rules have already produced an error.
+    /// </summary>
+    /// <returns>The same builder.</returns>
+    IRuleBuilder<T, TProperty> EvenIfInvalid();
+
+    /// <summary>
+    /// Validates the elements of a <c>RuleForEach</c> chain concurrently, with at most <paramref name="maxDegree"/> pending at once.
+    /// </summary>
+    /// <param name="maxDegree">A positive constant: the most elements pending at once.</param>
+    /// <returns>The same builder.</returns>
+    /// <remarks>Errors are reported in element order, whatever order the elements complete in.</remarks>
+    IRuleBuilder<T, TProperty> InParallel(int maxDegree);
 
     /// <summary>
     /// Validates the value with another validator. A <see langword="null"/> value is skipped.

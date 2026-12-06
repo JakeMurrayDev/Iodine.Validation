@@ -10,6 +10,7 @@ internal enum RuleNodeKind
     RuleSet,
     Include,
     Cases,
+    Parallel,
 }
 
 internal enum CollectionKind
@@ -80,7 +81,9 @@ internal sealed record ChildModel(
     string Accessor,
     string SetsType,
     EquatableArray<string> SetNames,
-    bool ValueCanBeNull);
+    bool ValueCanBeNull,
+    string Key = "",
+    bool IsAsync = false);
 
 internal sealed record CaseModel(
     string CaseType,
@@ -96,7 +99,8 @@ internal sealed record RuleCallModel(
     string? FailureCondition,
     DescriptorModel? Descriptor,
     ChildModel? Child,
-    CaseSwitchModel? Cases = null);
+    CaseSwitchModel? Cases = null,
+    bool IsAsync = false);
 
 internal sealed record ChainModel(
     string ValueExpression,
@@ -109,7 +113,9 @@ internal sealed record ChainModel(
     string? Condition,
     bool StopOnFailure,
     bool IncludeValue,
-    EquatableArray<RuleCallModel> Rules);
+    EquatableArray<RuleCallModel> Rules,
+    bool EvenIfInvalid = false,
+    int MaxDegree = 0);
 
 internal sealed record ObjectRuleModel(
     string FailureCondition,
@@ -141,7 +147,8 @@ internal sealed record ValidatorModel(
     EquatableArray<string> Usings,
     EquatableArray<StaticArgModel> StaticArgs,
     EquatableArray<RuleNodeModel> Nodes,
-    EquatableArray<DiagnosticModel> Diagnostics)
+    EquatableArray<DiagnosticModel> Diagnostics,
+    bool ParallelExecution = false)
 {
     public string HintName =>
         (Namespace is null ? "" : Namespace + ".")
@@ -163,4 +170,6 @@ internal sealed record RuleStubModel(
     EquatableArray<RuleParameterModel> Parameters,
     EquatableArray<DiagnosticModel> Diagnostics);
 
-internal sealed record RegistrationModel(string ValidatorType, string ModelType, LifetimeKind Lifetime);
+internal sealed record RegistrationModel(string ValidatorType, string ModelType, LifetimeKind Lifetime, bool IsAsync = false);
+
+internal sealed record AsyncGraphNode(string Key, bool DirectlyAsync, EquatableArray<string> References);

@@ -35,7 +35,8 @@ namespace Microsoft.Extensions.DependencyInjection;
 internal static class IodineValidatorsServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers every validator generated in this assembly, and each as its <see cref="global::Iodine.Validation.IValidator{T}"/>, unless already registered.
+    /// Registers every validator generated in this assembly that isn't already registered, as itself and as its <see cref="global::Iodine.Validation.IAsyncValidator{T}"/>.
+    /// A validator without async rules is also registered as its <see cref="global::Iodine.Validation.IValidator{T}"/>.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The same service collection.</returns>
@@ -43,8 +44,10 @@ internal static class IodineValidatorsServiceCollectionExtensions
     {
         services.TryAddSingleton<global::Sample.LineValidator>();
         services.TryAddSingleton<global::Iodine.Validation.IValidator<global::Iodine.Validation.Tests.Protos.OrderLine>>(static sp => sp.GetRequiredService<global::Sample.LineValidator>());
+        services.TryAddSingleton<global::Iodine.Validation.IAsyncValidator<global::Iodine.Validation.Tests.Protos.OrderLine>>(static sp => sp.GetRequiredService<global::Sample.LineValidator>());
         services.TryAddSingleton<global::Sample.OrderValidator>();
         services.TryAddSingleton<global::Iodine.Validation.IValidator<global::Iodine.Validation.Tests.Protos.Order>>(static sp => sp.GetRequiredService<global::Sample.OrderValidator>());
+        services.TryAddSingleton<global::Iodine.Validation.IAsyncValidator<global::Iodine.Validation.Tests.Protos.Order>>(static sp => sp.GetRequiredService<global::Sample.OrderValidator>());
         return services;
     }
 }
@@ -59,7 +62,7 @@ using global::Iodine.Validation.Tests.Protos.Legacy;
 
 namespace Sample;
 
-partial class LineValidator : global::Iodine.Validation.IValidator<global::Iodine.Validation.Tests.Protos.OrderLine>
+partial class LineValidator : global::Iodine.Validation.IValidator<global::Iodine.Validation.Tests.Protos.OrderLine>, global::Iodine.Validation.IAsyncValidator<global::Iodine.Validation.Tests.Protos.OrderLine>
 {
     /// <summary>
     /// Specifies the rule sets of the validator. Combine them to apply several at once.
@@ -124,6 +127,9 @@ partial class LineValidator : global::Iodine.Validation.IValidator<global::Iodin
     }
 
     global::Iodine.Validation.ValidationResult global::Iodine.Validation.IValidator<global::Iodine.Validation.Tests.Protos.OrderLine>.Validate(in global::Iodine.Validation.Tests.Protos.OrderLine value) => Validate(in value);
+    global::System.Threading.Tasks.ValueTask<global::Iodine.Validation.ValidationResult> global::Iodine.Validation.IAsyncValidator<global::Iodine.Validation.Tests.Protos.OrderLine>.ValidateAsync(global::Iodine.Validation.Tests.Protos.OrderLine value, global::System.Threading.CancellationToken cancellationToken) => new(Validate(in value));
+    global::System.Threading.Tasks.ValueTask<bool> global::Iodine.Validation.IAsyncValidator<global::Iodine.Validation.Tests.Protos.OrderLine>.IsValidAsync(global::Iodine.Validation.Tests.Protos.OrderLine value, global::System.Threading.CancellationToken cancellationToken) => new(IsValid(in value));
+    global::System.Threading.Tasks.ValueTask<global::Iodine.Validation.ValidationResult<global::Iodine.Validation.Tests.Protos.OrderLine>> global::Iodine.Validation.IAsyncValidator<global::Iodine.Validation.Tests.Protos.OrderLine>.TryValidateAsync(global::Iodine.Validation.Tests.Protos.OrderLine value, global::System.Threading.CancellationToken cancellationToken) => new(SealIfValid(in value, Validate(in value)));
 
     /// <summary>
     /// This API supports the Iodine.Validation infrastructure and is not intended to be used directly from your code.
@@ -171,7 +177,7 @@ using global::Iodine.Validation.Tests.Protos.Legacy;
 
 namespace Sample;
 
-partial class OrderValidator : global::Iodine.Validation.IValidator<global::Iodine.Validation.Tests.Protos.Order>
+partial class OrderValidator : global::Iodine.Validation.IValidator<global::Iodine.Validation.Tests.Protos.Order>, global::Iodine.Validation.IAsyncValidator<global::Iodine.Validation.Tests.Protos.Order>
 {
     /// <summary>
     /// Specifies the rule sets of the validator. Combine them to apply several at once.
@@ -301,6 +307,9 @@ partial class OrderValidator : global::Iodine.Validation.IValidator<global::Iodi
     }
 
     global::Iodine.Validation.ValidationResult global::Iodine.Validation.IValidator<global::Iodine.Validation.Tests.Protos.Order>.Validate(in global::Iodine.Validation.Tests.Protos.Order value) => Validate(in value);
+    global::System.Threading.Tasks.ValueTask<global::Iodine.Validation.ValidationResult> global::Iodine.Validation.IAsyncValidator<global::Iodine.Validation.Tests.Protos.Order>.ValidateAsync(global::Iodine.Validation.Tests.Protos.Order value, global::System.Threading.CancellationToken cancellationToken) => new(Validate(in value));
+    global::System.Threading.Tasks.ValueTask<bool> global::Iodine.Validation.IAsyncValidator<global::Iodine.Validation.Tests.Protos.Order>.IsValidAsync(global::Iodine.Validation.Tests.Protos.Order value, global::System.Threading.CancellationToken cancellationToken) => new(IsValid(in value));
+    global::System.Threading.Tasks.ValueTask<global::Iodine.Validation.ValidationResult<global::Iodine.Validation.Tests.Protos.Order>> global::Iodine.Validation.IAsyncValidator<global::Iodine.Validation.Tests.Protos.Order>.TryValidateAsync(global::Iodine.Validation.Tests.Protos.Order value, global::System.Threading.CancellationToken cancellationToken) => new(SealIfValid(in value, Validate(in value)));
 
     /// <summary>
     /// This API supports the Iodine.Validation infrastructure and is not intended to be used directly from your code.

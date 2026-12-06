@@ -16,7 +16,7 @@ internal static class M
         Check(failure, Desc(code, property, severity));
 
     public static ChildModel Child(string validatorType, bool canBeNull = true, params string[] sets) =>
-        new(validatorType, validatorType + ".Instance", validatorType + ".Sets", Arr(sets), canBeNull);
+        new(validatorType, validatorType + ".Instance", validatorType + ".Sets", Arr(sets), canBeNull, validatorType);
 
     public static RuleCallModel ChildCall(ChildModel child) => new(RuleCallKind.Child, null, null, child);
 

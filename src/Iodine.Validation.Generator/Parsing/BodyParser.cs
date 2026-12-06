@@ -75,6 +75,8 @@ internal static class BodyParser
         {
             "RuleFor" or "RuleForEach" or "RuleForEachValue" => ChainParser.ParseProperty(context, calls, scope),
             "Must" => ChainParser.ParseObject(context, calls, scope),
+            "MustAsync" => AsyncObjectRule(context, root),
+            "Parallel" when calls.Count == 1 => Parallel(context, root, scope),
             "When" or "Unless" when calls.Count == 1 => Condition(context, root, scope),
             "RuleSet" when calls.Count == 1 => RuleSet(context, root, scope),
             "Include" when calls.Count == 1 => Include(context, root),
@@ -85,6 +87,73 @@ internal static class BodyParser
         {
             nodes.Add(node);
         }
+    }
+
+    private static RuleNodeModel? AsyncObjectRule(ParserContext context, FluentCall call)
+    {
+        context.Report(DiagnosticDescriptors.AsyncObjectRule, call.NameSyntax, DiagnosticFactory.Shorten(call.Invocation));
+        return null;
+    }
+
+    private static RuleNodeModel? Parallel(ParserContext context, FluentCall call, Scope scope)
+    {
+        ExpressionSyntax? argument = call.Arguments.Count == 1 ? call.Arguments[0].Expression : null;
+        if (argument is not LambdaExpressionSyntax lambda || Symbols.Only(Lambdas.Parameters(lambda)) is not { } parameter)
+        {
+            context.Report(DiagnosticDescriptors.RuleBlockMustBeLambda, (SyntaxNode?)argument ?? call.Invocation, call.Name);
+            return null;
+        }
+
+        Scope inner = scope.Enter(parameter.Identifier.ValueText);
+        var expressions = new List<ExpressionSyntax>();
+        if (lambda.ExpressionBody is { } body)
+        {
+            expressions.Add(body);
+        }
+
+        if (lambda.Block is { } block)
+        {
+            foreach (StatementSyntax statement in block.Statements)
+            {
+                switch (statement)
+                {
+                    case ExpressionStatementSyntax expressionStatement:
+                        expressions.Add(expressionStatement.Expression);
+                        break;
+                    case EmptyStatementSyntax:
+                        break;
+                    default:
+                        context.Report(DiagnosticDescriptors.UnsupportedStatement, statement, DiagnosticFactory.Shorten(statement));
+                        break;
+                }
+            }
+        }
+
+        bool outer = context.InParallel;
+        context.InParallel = true;
+        var chains = ImmutableArray.CreateBuilder<RuleNodeModel>();
+        foreach (ExpressionSyntax expression in expressions)
+        {
+            List<FluentCall>? calls = FluentCall.Decompose(expression, inner.ParameterName);
+            if (calls is null || calls[0].Name is not ("RuleFor" or "RuleForEach"))
+            {
+                context.Report(DiagnosticDescriptors.ParallelBlockStatement, expression, DiagnosticFactory.Shorten(expression));
+                continue;
+            }
+
+            if (ChainParser.ParseProperty(context, calls, inner) is { } chain)
+            {
+                chains.Add(chain);
+            }
+        }
+
+        context.InParallel = outer;
+        if (!AsyncShape.MayBeAsync(chains) && chains.Count > 0)
+        {
+            context.Report(DiagnosticDescriptors.ParallelWithoutAsyncRules, call.NameSyntax, "Parallel");
+        }
+
+        return new RuleNodeModel(RuleNodeKind.Parallel, null, null, null, null, null, new EquatableArray<RuleNodeModel>(chains.ToImmutable()));
     }
 
     private static RuleNodeModel? Unsupported(ParserContext context, ExpressionSyntax expression, Scope scope)

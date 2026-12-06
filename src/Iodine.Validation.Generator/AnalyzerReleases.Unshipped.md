@@ -56,3 +56,13 @@ IODINE0162 | Iodine.Validation | Warning | NotNull on a protobuf field without p
 IODINE0163 | Iodine.Validation | Error | OneOf case must be a constant
 IODINE0164 | Iodine.Validation | Error | Otherwise must be the last call of OneOf
 IODINE0180 | Iodine.Validation | Warning | Validated endpoint type has no validator
+IODINE0108 | Iodine.Validation | Error | RuleStubDiagnostics
+IODINE0109 | Iodine.Validation | Error | MustAsync check isn't async
+IODINE0110 | Iodine.Validation | Error | Must check is async
+IODINE0111 | Iodine.Validation | Error | Statement not allowed in a parallel block
+IODINE0112 | Iodine.Validation | Warning | Parallel execution has no async rules
+IODINE0113 | Iodine.Validation | Error | InParallel requires RuleForEach
+IODINE0114 | Iodine.Validation | Error | InParallel needs a positive constant
+IODINE0115 | Iodine.Validation | Warning | EvenIfInvalid on a chain without async rules
+IODINE0116 | Iodine.Validation | Info | Parallel async rules may share a database context
+IODINE0117 | Iodine.Validation | Error | Object-level rules can't be async

@@ -21,6 +21,7 @@ internal static class Selectors
 {
     public const string Instance = "__instance";
     public const string Value = "__value";
+    public const string CancellationToken = "__cancellationToken";
 
     public static Selector? Parse(ParserContext context, ExpressionSyntax expression)
     {

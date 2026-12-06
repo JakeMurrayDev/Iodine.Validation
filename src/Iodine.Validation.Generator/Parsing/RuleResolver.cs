@@ -89,7 +89,13 @@ internal static class RuleResolver
     }
 
     public static bool IsRule(IMethodSymbol method) =>
-        method.IsStatic && method.Parameters.Length >= 1 && Symbols.HasAttribute(method, Symbols.RuleAttribute);
+        method.IsStatic
+        && method.Parameters.Length >= (Symbols.IsAsyncCheck(method.ReturnType) ? 2 : 1)
+        && (method.ReturnType.SpecialType == SpecialType.System_Boolean || Symbols.IsAsyncRule(method))
+        && Symbols.HasAttribute(method, Symbols.RuleAttribute);
+
+    public static int RuleArgumentCount(IMethodSymbol method) =>
+        method.Parameters.Length - 1 - (Symbols.IsAsyncRule(method) ? 1 : 0);
 
     public static ITypeSymbol? Substitute(ITypeSymbol type, Dictionary<ITypeParameterSymbol, ITypeSymbol> map) =>
         type is ITypeParameterSymbol parameter
@@ -118,13 +124,13 @@ internal static class RuleResolver
 
     private static int ArityScore(IMethodSymbol method, int argumentCount)
     {
-        int ruleArguments = method.Parameters.Length - 1;
+        int ruleArguments = RuleArgumentCount(method);
         if (argumentCount == ruleArguments)
         {
             return 1;
         }
 
-        return ruleArguments >= 1 && method.Parameters[method.Parameters.Length - 1].IsParams && argumentCount >= ruleArguments - 1 ? 0 : -1;
+        return ruleArguments >= 1 && method.Parameters[ruleArguments].IsParams && argumentCount >= ruleArguments - 1 ? 0 : -1;
     }
 
     private static int ValueScore(Compilation compilation, ITypeSymbol parameter, ITypeSymbol value, Dictionary<ITypeParameterSymbol, ITypeSymbol> map)

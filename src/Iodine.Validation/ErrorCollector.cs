@@ -18,6 +18,8 @@ public struct ErrorCollector
     private ValidationError[]? _items;
     private int _count;
     private int _errorCount;
+    private int _asyncErrorCount;
+    private bool _asyncRulesClosed;
 
     /// <summary>
     /// Gets the number of issues collected, of every severity.
@@ -45,6 +47,52 @@ public struct ErrorCollector
     /// <param name="attemptedValue">The failing value.</param>
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void Add(string path, RuleDescriptor rule, object? attemptedValue) => Add(new ValidationError(path, rule, attemptedValue));
+
+    /// <summary>
+    /// Gets a value indicating whether async rules run: no rule other than an async rule has produced an issue of
+    /// <see cref="Severity.Error"/> so far.
+    /// </summary>
+    /// <remarks>
+    /// Async rules are skipped for input that is already invalid, so invalid input causes no I/O (ADR 0018).
+    /// </remarks>
+    public readonly bool AsyncRulesAllowed => !_asyncRulesClosed && _errorCount == _asyncErrorCount;
+
+    /// <summary>
+    /// Adds an issue produced by an async rule. Unlike <see cref="Add(string, RuleDescriptor)"/>, it doesn't stop later async rules.
+    /// </summary>
+    /// <param name="path">The location of the issue.</param>
+    /// <param name="rule">The descriptor of the rule that produced the issue.</param>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void AddAsyncFailure(string path, RuleDescriptor rule) => AddAsync(new ValidationError(path, rule));
+
+    /// <summary>
+    /// Adds an issue produced by an async rule that captures the failing value.
+    /// </summary>
+    /// <param name="path">The location of the issue.</param>
+    /// <param name="rule">The descriptor of the rule that produced the issue.</param>
+    /// <param name="attemptedValue">The failing value.</param>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void AddAsyncFailure(string path, RuleDescriptor rule, object? attemptedValue) => AddAsync(new ValidationError(path, rule, attemptedValue));
+
+    /// <summary>
+    /// Creates an empty collector for work that runs alongside this one, such as a rule chain in a parallel block.
+    /// </summary>
+    /// <returns>An empty collector whose async rules run only if they would run in this collector.</returns>
+    public readonly ErrorCollector Fork() => new() { _asyncRulesClosed = !AsyncRulesAllowed };
+
+    /// <summary>
+    /// Appends the issues of a forked collector, after the issues of this one.
+    /// </summary>
+    /// <param name="other">The collector whose issues to append.</param>
+    public void Append(in ErrorCollector other)
+    {
+        for (int i = 0; i < other._count; i++)
+        {
+            Add(in other._items![i]);
+        }
+
+        _asyncErrorCount += other._asyncErrorCount;
+    }
 
     /// <summary>
     /// Prepends <paramref name="segment"/> to the paths of the issues added since <paramref name="start"/>.
@@ -106,6 +154,15 @@ public struct ErrorCollector
         if (error.Rule.Severity == Severity.Error)
         {
             _errorCount++;
+        }
+    }
+
+    private void AddAsync(in ValidationError error)
+    {
+        Add(in error);
+        if (error.Rule.Severity == Severity.Error)
+        {
+            _asyncErrorCount++;
         }
     }
 }

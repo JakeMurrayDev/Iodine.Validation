@@ -49,6 +49,8 @@ internal static partial class SpecGenerators
         NodeGen(0, inSet: false).Array[1, 6],
         static (stop, camel, values, nodes) => new ValidatorSpec("FuzzModelValidator", "FuzzModel", stop, camel, values, nodes, Helpers));
 
+    public static readonly Gen<ValidatorSpec> AsyncValidator = Gen.Select(Validator, Gen.Int, Chance(4), static (spec, seed, parallel) => MakeAsync(spec, new Random(seed), parallel));
+
     private const string Helpers = """
             private static bool IsShort(string? value) => value == null || value.Length < 3;
 
@@ -158,4 +160,71 @@ internal static partial class SpecGenerators
     private static Gen<string[]> TagsGen() => Gen.Frequency<string[]>(
         (1, Gen.Const((string[])null!)),
         (6, Gen.OneOf<string?>(null, "", "a", "ab", "abc", "12", "x@y").Array[0, 3].Select(static tags => tags.Select(static t => t!).ToArray())));
+
+    private static ValidatorSpec MakeAsync(ValidatorSpec spec, Random random, bool parallel)
+    {
+        Node[] nodes = [.. spec.Nodes.Select(n => AddAsync(n, random))];
+        if (!ValidatorSpec.HasAsync(nodes))
+        {
+            nodes = [.. nodes, AsyncChain(Members.Name, random)];
+        }
+
+        int first = Array.FindIndex(nodes, static n => n is ChainNode);
+        int last = Array.FindLastIndex(nodes, static n => n is ChainNode);
+        if (first >= 0 && random.Next(3) == 0)
+        {
+            int end = first;
+            while (end + 1 <= last && nodes[end + 1] is ChainNode)
+            {
+                end++;
+            }
+
+            ChainNode[] grouped = [.. nodes[first..(end + 1)].Cast<ChainNode>()];
+            if (grouped.Any(static c => c.IsAsync))
+            {
+                nodes = [.. nodes[..first], new ParallelNode(grouped), .. nodes[(end + 1)..]];
+            }
+        }
+
+        return spec with { ClassName = "FuzzAsyncValidator", Nodes = nodes, ParallelExecution = parallel };
+    }
+
+    private static Node AddAsync(Node node, Random random) => node switch
+    {
+        ChainNode chain when random.Next(2) == 0 => WithAsyncRule(chain, random),
+        BlockNode block => block with { Children = [.. block.Children.Select(n => AddAsync(n, random))] },
+        SetNode set => set with { Children = [.. set.Children.Select(n => AddAsync(n, random))] },
+        _ => node,
+    };
+
+    private static ChainNode WithAsyncRule(ChainNode chain, Random random)
+    {
+        List<ChainRule> rules = [.. chain.Rules];
+        rules.Insert(random.Next(rules.Count + 1), AsyncRule(random));
+        return chain with
+        {
+            Rules = [.. rules],
+            EvenIfInvalid = random.Next(4) == 0,
+            MaxDegree = chain.ForEach && random.Next(2) == 0 ? random.Next(1, 4) : 0,
+        };
+    }
+
+    private static ChainNode AsyncChain(Member target, Random random) =>
+        new(target, false, [], [AsyncRule(random)], random.Next(3) == 0, false, null, random.Next(4) == 0);
+
+    private static ChainRule AsyncRule(Random random)
+    {
+        int salt = random.Next(6);
+        string yields = random.Next(2) == 0 ? "true" : "false";
+        Severity severity = random.Next(5) switch
+        {
+            0 => Severity.Warning,
+            _ => Severity.Error,
+        };
+
+        RuleCall call = random.Next(3) == 0
+            ? new RuleCall("MustAsync((x, v, ct) => AsyncChecks.Check(x.Count, " + salt + ", " + yields + ", ct))", "MustAsync", (m, _) => AsyncChecks.Passes(X(m).Count, salt), null, IsAsync: true)
+            : new RuleCall("MustAsync((v, ct) => AsyncChecks.Check(v, " + salt + ", " + yields + ", ct))", "MustAsync", (_, v) => AsyncChecks.Passes(v, salt), null, IsAsync: true);
+        return new ChainRule(call, severity, random.Next(4) == 0 ? "Remote" : null, null);
+    }
 }

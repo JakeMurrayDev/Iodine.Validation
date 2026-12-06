@@ -100,7 +100,7 @@ internal static partial class SpecGenerators
 
         if (depth < MaxCaseDepth)
         {
-            options.Add((1, Gen.Select(CaseCondition(type), BodyNode(type, depth + 1).Array[1, 2], static (c, children) => (Node)new BlockNode(c, children))));
+            options.Add((1, Gen.Select(CaseCondition(type), BodyNode(type, depth + 1).Array[1, 2].Select(OneSwitch), static (c, children) => (Node)new BlockNode(c, children))));
         }
 
         if (type == CaseTypes.Dog && depth < MaxCaseDepth)

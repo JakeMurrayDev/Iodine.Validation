@@ -32,5 +32,6 @@
 | [0028](0028-case-blocks-are-rule-sets.md) | Case blocks are rule sets of the case type |
 | [0030](0030-protobuf-lowering-details.md) | Protobuf lowering: maps, presence, oneof and proto names |
 | [0031](0031-aspnetcore-integration.md) | ASP.NET Core integration: M.E.V adapter, endpoint filter, problem shapes |
+| [0027](0027-async-execution-model.md) | The async execution model: passes, gate, parallel scopes |
 
 Format: Status, Date, Context (when needed), Decision, Alternatives considered, Consequences. Supersede rather than edit accepted ADRs once implementation begins.

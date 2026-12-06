@@ -19,6 +19,8 @@ internal static class Symbols
     public const string Display = "System.ComponentModel.DataAnnotations.DisplayAttribute";
     public const string JsonPropertyName = "System.Text.Json.Serialization.JsonPropertyNameAttribute";
     public const string JsonSourceGenerationOptions = "System.Text.Json.Serialization.JsonSourceGenerationOptionsAttribute";
+    public const string ValueTask = "System.Threading.Tasks.ValueTask<TResult>";
+    public const string CancellationToken = "System.Threading.CancellationToken";
 
     public static readonly SymbolDisplayFormat FullyQualified = SymbolDisplayFormat.FullyQualifiedFormat;
 
@@ -77,7 +79,22 @@ internal static class Symbols
 
     public static bool IsValidator(INamedTypeSymbol type, Compilation compilation) =>
         HasAttribute(type.OriginalDefinition, ValidatorAttribute)
-        && (IsInCompilation(type, compilation) || (GeneratedSets(type) is not null && HasValidateInto(type)));
+        && (IsInCompilation(type, compilation) || (GeneratedSets(type) is not null && (HasValidateInto(type) || HasValidateIntoAsync(type))));
+
+    public static bool IsMetadataAsyncValidator(INamedTypeSymbol type, Compilation compilation) =>
+        !IsInCompilation(type, compilation) && HasValidateIntoAsync(type) && !HasValidateInto(type);
+
+    public static bool IsAsyncCheck(ITypeSymbol? returnType) =>
+        returnType is INamedTypeSymbol { TypeArguments.Length: 1 } named
+        && Is(named, ValueTask)
+        && named.TypeArguments[0].SpecialType == SpecialType.System_Boolean;
+
+    public static bool IsCancellationToken(ITypeSymbol? type) => type is not null && Name(type) == CancellationToken;
+
+    public static bool TakesCancellationToken(IMethodSymbol method) =>
+        method.Parameters.Length > 0 && IsCancellationToken(method.Parameters[method.Parameters.Length - 1].Type);
+
+    public static bool IsAsyncRule(IMethodSymbol method) => IsAsyncCheck(method.ReturnType) && TakesCancellationToken(method);
 
     public static INamedTypeSymbol? GeneratedSets(INamedTypeSymbol validator) =>
         validator.GetTypeMembers("Sets").FirstOrDefault(static t => t.TypeKind == TypeKind.Enum);
@@ -87,6 +104,9 @@ internal static class Symbols
 
     private static bool HasValidateInto(INamedTypeSymbol validator) =>
         validator.GetMembers("ValidateInto").OfType<IMethodSymbol>().Any(static m => !m.IsStatic && m.DeclaredAccessibility == Accessibility.Public && m.Parameters.Length == 4);
+
+    private static bool HasValidateIntoAsync(INamedTypeSymbol validator) =>
+        validator.GetMembers("ValidateIntoAsync").OfType<IMethodSymbol>().Any(static m => !m.IsStatic && m.DeclaredAccessibility == Accessibility.Public && m.Parameters.Length == 5);
 
     public static bool HasInstance(INamedTypeSymbol validator)
     {

@@ -1,4 +1,8 @@
 #nullable enable
+Iodine.Validation.AsyncExecution
+Iodine.Validation.AsyncExecution.Parallel = 1 -> Iodine.Validation.AsyncExecution
+Iodine.Validation.AsyncExecution.Sequential = 0 -> Iodine.Validation.AsyncExecution
+Iodine.Validation.AsyncValidation
 Iodine.Validation.Cascade
 Iodine.Validation.Cascade.Continue = 1 -> Iodine.Validation.Cascade
 Iodine.Validation.Cascade.Stop = 0 -> Iodine.Validation.Cascade
@@ -14,9 +18,14 @@ Iodine.Validation.EnumRules
 Iodine.Validation.ErrorCollector
 Iodine.Validation.ErrorCollector.Add(string! path, Iodine.Validation.RuleDescriptor! rule) -> void
 Iodine.Validation.ErrorCollector.Add(string! path, Iodine.Validation.RuleDescriptor! rule, object? attemptedValue) -> void
+Iodine.Validation.ErrorCollector.AddAsyncFailure(string! path, Iodine.Validation.RuleDescriptor! rule) -> void
+Iodine.Validation.ErrorCollector.AddAsyncFailure(string! path, Iodine.Validation.RuleDescriptor! rule, object? attemptedValue) -> void
+Iodine.Validation.ErrorCollector.Append(in Iodine.Validation.ErrorCollector other) -> void
+Iodine.Validation.ErrorCollector.AsyncRulesAllowed.get -> bool
 Iodine.Validation.ErrorCollector.Count.get -> int
 Iodine.Validation.ErrorCollector.ErrorCollector() -> void
 Iodine.Validation.ErrorCollector.ErrorCount.get -> int
+Iodine.Validation.ErrorCollector.Fork() -> Iodine.Validation.ErrorCollector
 Iodine.Validation.ErrorCollector.PrefixPaths(int start, string! collection, int index) -> void
 Iodine.Validation.ErrorCollector.PrefixPaths(int start, string! segment) -> void
 Iodine.Validation.ErrorCollector.ToResult() -> Iodine.Validation.ValidationResult
@@ -25,6 +34,10 @@ Iodine.Validation.ErrorNode.Children.get -> System.Collections.Generic.IReadOnly
 Iodine.Validation.ErrorNode.Errors.get -> System.Collections.Generic.IReadOnlyList<Iodine.Validation.ValidationError>!
 Iodine.Validation.ErrorNode.Name.get -> string!
 Iodine.Validation.ErrorNode.Path.get -> string!
+Iodine.Validation.IAsyncValidator<T>
+Iodine.Validation.IAsyncValidator<T>.IsValidAsync(T value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+Iodine.Validation.IAsyncValidator<T>.TryValidateAsync(T value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Iodine.Validation.ValidationResult<T>>
+Iodine.Validation.IAsyncValidator<T>.ValidateAsync(T value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Iodine.Validation.ValidationResult>
 Iodine.Validation.IObjectRuleBuilder<T>
 Iodine.Validation.IObjectRuleBuilder<T>.EvenIfPropertiesInvalid() -> Iodine.Validation.IObjectRuleBuilder<T>!
 Iodine.Validation.IObjectRuleBuilder<T>.WithCode(string! code) -> Iodine.Validation.IObjectRuleBuilder<T>!
@@ -34,9 +47,13 @@ Iodine.Validation.IObjectRuleBuilder<T>.WithSeverity(Iodine.Validation.Severity 
 Iodine.Validation.IRuleBuilder<T, TProperty>
 Iodine.Validation.IRuleBuilder<T, TProperty>.Cascade(Iodine.Validation.Cascade mode) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
 Iodine.Validation.IRuleBuilder<T, TProperty>.Case<TCase>(System.Action<Iodine.Validation.RuleSet<TCase>!>! rules) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+Iodine.Validation.IRuleBuilder<T, TProperty>.EvenIfInvalid() -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+Iodine.Validation.IRuleBuilder<T, TProperty>.InParallel(int maxDegree) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
 Iodine.Validation.IRuleBuilder<T, TProperty>.IncludeValue() -> Iodine.Validation.IRuleBuilder<T, TProperty>!
 Iodine.Validation.IRuleBuilder<T, TProperty>.Must(System.Func<T, TProperty, bool>! predicate) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
 Iodine.Validation.IRuleBuilder<T, TProperty>.Must(System.Func<TProperty, bool>! predicate) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+Iodine.Validation.IRuleBuilder<T, TProperty>.MustAsync(System.Func<T, TProperty, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<bool>>! predicate) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+Iodine.Validation.IRuleBuilder<T, TProperty>.MustAsync(System.Func<TProperty, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<bool>>! predicate) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
 Iodine.Validation.IRuleBuilder<T, TProperty>.SetValidator<TValidator>() -> Iodine.Validation.IRuleBuilder<T, TProperty>!
 Iodine.Validation.IRuleBuilder<T, TProperty>.Unless(System.Func<T, bool>! condition) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
 Iodine.Validation.IRuleBuilder<T, TProperty>.When(System.Func<T, bool>! condition) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
@@ -56,6 +73,19 @@ Iodine.Validation.Issues
 Iodine.Validation.Issues.All.get -> System.ReadOnlySpan<Iodine.Validation.ValidationError>
 Iodine.Validation.NumberRuleBuilderExtensions
 Iodine.Validation.NumberRules
+Iodine.Validation.ParallelJoin
+Iodine.Validation.ParallelJoin.Complete() -> Iodine.Validation.ErrorCollector
+Iodine.Validation.ParallelJoin.ParallelJoin() -> void
+Iodine.Validation.ParallelJoin.ParallelJoin(in Iodine.Validation.ErrorCollector collector) -> void
+Iodine.Validation.ParallelJoin.ParallelJoin(in Iodine.Validation.ErrorCollector collector, int errorStart, System.Threading.CancellationTokenSource! stopping) -> void
+Iodine.Validation.ParallelJoin.Stopped.get -> bool
+Iodine.Validation.ParallelWindow
+Iodine.Validation.ParallelWindow.Add(System.Threading.Tasks.ValueTask<Iodine.Validation.ErrorCollector> pending) -> void
+Iodine.Validation.ParallelWindow.IsFull.get -> bool
+Iodine.Validation.ParallelWindow.ParallelWindow() -> void
+Iodine.Validation.ParallelWindow.ParallelWindow(in Iodine.Validation.ErrorCollector collector, int maxDegree) -> void
+Iodine.Validation.ParallelWindow.Release() -> void
+Iodine.Validation.ParallelWindow.Started.get -> int
 Iodine.Validation.PathNaming
 Iodine.Validation.PathNaming.CamelCase = 1 -> Iodine.Validation.PathNaming
 Iodine.Validation.PathNaming.Json = 2 -> Iodine.Validation.PathNaming
@@ -88,6 +118,7 @@ Iodine.Validation.RuleSet<T>
 Iodine.Validation.RuleSet<T>.Case<TCase>(System.Action<Iodine.Validation.RuleSet<TCase>!>! rules) -> void
 Iodine.Validation.RuleSet<T>.Include<TValidator>() -> void
 Iodine.Validation.RuleSet<T>.Must(System.Func<T, bool>! predicate) -> Iodine.Validation.IObjectRuleBuilder<T>!
+Iodine.Validation.RuleSet<T>.Parallel(System.Action<Iodine.Validation.RuleSet<T>!>! rules) -> void
 Iodine.Validation.RuleSet<T>.RuleFor<TProperty>(System.Func<T, TProperty>! selector) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
 Iodine.Validation.RuleSet<T>.RuleForEach<TElement>(System.Func<T, System.Collections.Generic.IEnumerable<TElement>!>! selector) -> Iodine.Validation.IRuleBuilder<T, TElement>!
 Iodine.Validation.RuleSet<T>.Unless(System.Func<T, bool>! condition, System.Action<Iodine.Validation.RuleSet<T>!>! rules) -> void
@@ -135,9 +166,17 @@ Iodine.Validation.ValidationResult.ValidationResult() -> void
 Iodine.Validation.ValidationResult.ValidationResult(Iodine.Validation.Invalid! invalid) -> void
 Iodine.Validation.ValidationResult.ValidationResult(Iodine.Validation.Valid valid) -> void
 Iodine.Validation.ValidationResult.Value.get -> object?
+Iodine.Validation.ValidationResult<T>
+Iodine.Validation.ValidationResult<T>.Errors.get -> System.ReadOnlySpan<Iodine.Validation.ValidationError>
+Iodine.Validation.ValidationResult<T>.IsValid.get -> bool
+Iodine.Validation.ValidationResult<T>.Result.get -> Iodine.Validation.ValidationResult
+Iodine.Validation.ValidationResult<T>.TryGetValidated(out Iodine.Validation.Validated<T> validated) -> bool
+Iodine.Validation.ValidationResult<T>.ValidationResult() -> void
 Iodine.Validation.Validator<T>
 Iodine.Validation.Validator<T>.Validator() -> void
 Iodine.Validation.ValidatorAttribute
+Iodine.Validation.ValidatorAttribute.AsyncExecution.get -> Iodine.Validation.AsyncExecution
+Iodine.Validation.ValidatorAttribute.AsyncExecution.set -> void
 Iodine.Validation.ValidatorAttribute.IncludeValues.get -> bool
 Iodine.Validation.ValidatorAttribute.IncludeValues.set -> void
 Iodine.Validation.ValidatorAttribute.JsonContext.get -> System.Type?
@@ -163,6 +202,8 @@ Iodine.Validation.ValidatorLifetime
 Iodine.Validation.ValidatorLifetime.Scoped = 1 -> Iodine.Validation.ValidatorLifetime
 Iodine.Validation.ValidatorLifetime.Singleton = 0 -> Iodine.Validation.ValidatorLifetime
 Iodine.Validation.ValidatorLifetime.Transient = 2 -> Iodine.Validation.ValidatorLifetime
+static Iodine.Validation.AsyncValidation.IsValidAsync(System.Threading.Tasks.ValueTask<Iodine.Validation.ErrorCollector> pending) -> System.Threading.Tasks.ValueTask<bool>
+static Iodine.Validation.AsyncValidation.ToResultAsync(System.Threading.Tasks.ValueTask<Iodine.Validation.ErrorCollector> pending) -> System.Threading.Tasks.ValueTask<Iodine.Validation.ValidationResult>
 static Iodine.Validation.CollectionRuleBuilderExtensions.Count<T, TElement>(this Iodine.Validation.IRuleBuilder<T, System.Collections.Generic.IEnumerable<TElement>?>! builder, int min, int max) -> Iodine.Validation.IRuleBuilder<T, System.Collections.Generic.IEnumerable<TElement>?>!
 static Iodine.Validation.CollectionRuleBuilderExtensions.MaxCount<T, TElement>(this Iodine.Validation.IRuleBuilder<T, System.Collections.Generic.IEnumerable<TElement>?>! builder, int max) -> Iodine.Validation.IRuleBuilder<T, System.Collections.Generic.IEnumerable<TElement>?>!
 static Iodine.Validation.CollectionRuleBuilderExtensions.MinCount<T, TElement>(this Iodine.Validation.IRuleBuilder<T, System.Collections.Generic.IEnumerable<TElement>?>! builder, int min) -> Iodine.Validation.IRuleBuilder<T, System.Collections.Generic.IEnumerable<TElement>?>!
@@ -229,6 +270,9 @@ static Iodine.Validation.NumberRuleBuilderExtensions.PrecisionScale<T>(this Iodi
 static Iodine.Validation.NumberRuleBuilderExtensions.PrecisionScale<T>(this Iodine.Validation.IRuleBuilder<T, decimal?>! builder, int precision, int scale, bool ignoreTrailingZeros) -> Iodine.Validation.IRuleBuilder<T, decimal?>!
 static Iodine.Validation.NumberRules.PrecisionScale(decimal value, int precision, int scale, bool ignoreTrailingZeros) -> bool
 static Iodine.Validation.NumberRules.PrecisionScale(decimal? value, int precision, int scale, bool ignoreTrailingZeros) -> bool
+static Iodine.Validation.ParallelJoin.NextAsync(Iodine.Validation.ParallelJoin join, System.Threading.Tasks.ValueTask<Iodine.Validation.ErrorCollector> pending) -> System.Threading.Tasks.ValueTask<Iodine.Validation.ParallelJoin>
+static Iodine.Validation.ParallelWindow.AwaitOldestAsync(Iodine.Validation.ParallelWindow window) -> System.Threading.Tasks.ValueTask<Iodine.Validation.ParallelWindow>
+static Iodine.Validation.ParallelWindow.CompleteAsync(Iodine.Validation.ParallelWindow window) -> System.Threading.Tasks.ValueTask<Iodine.Validation.ErrorCollector>
 static Iodine.Validation.PresenceRuleBuilderExtensions.Empty<T, TElement>(this Iodine.Validation.IRuleBuilder<T, System.Collections.Generic.IEnumerable<TElement>?>! builder) -> Iodine.Validation.IRuleBuilder<T, System.Collections.Generic.IEnumerable<TElement>?>!
 static Iodine.Validation.PresenceRuleBuilderExtensions.Empty<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty>! builder) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
 static Iodine.Validation.PresenceRuleBuilderExtensions.Empty<T, TProperty>(this Iodine.Validation.IRuleBuilder<T, TProperty?>! builder) -> Iodine.Validation.IRuleBuilder<T, TProperty?>!
@@ -290,3 +334,5 @@ Iodine.Validation.PathNaming.ProtoJson = 4 -> Iodine.Validation.PathNaming
 Iodine.Validation.RuleSet<T>.OneOf<TCase>(System.Func<T, TCase>! selector) -> Iodine.Validation.IOneOfBuilder<T, TCase>!
 Iodine.Validation.RuleSet<T>.RuleForEachValue<TKey, TValue>(System.Func<T, System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>?>! selector) -> Iodine.Validation.IRuleBuilder<T, TValue>!
 static Iodine.Validation.ValidationPath.Key<TKey>(string! dictionary, TKey key) -> string!
+static Iodine.Validation.Validator<T>.SealIfValid(in T value, Iodine.Validation.ValidationResult result) -> Iodine.Validation.ValidationResult<T>
+static Iodine.Validation.Validator<T>.SealIfValidAsync(T value, System.Threading.Tasks.ValueTask<Iodine.Validation.ErrorCollector> pending) -> System.Threading.Tasks.ValueTask<Iodine.Validation.ValidationResult<T>>

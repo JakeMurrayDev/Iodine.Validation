@@ -33,6 +33,7 @@ public class DependencyInjectionEmitterTests
         new("global::Sample.LineValidator", "global::Sample.Line", LifetimeKind.Scoped),
         new("global::Sample.Outer<T>.NestedValidator", "global::Sample.Line", LifetimeKind.Singleton),
         new("global::Sample.CustomerValidator", "global::Sample.Customer", LifetimeKind.Transient),
+        new("global::Sample.AccountValidator", "global::Sample.Account", LifetimeKind.Scoped, IsAsync: true),
     ];
 
     [Fact]
@@ -46,12 +47,12 @@ public class DependencyInjectionEmitterTests
     {
         string[] generated =
         [
-            .. new[] { ValidatorEmitterTests.AddressModel(), ValidatorEmitterTests.LineModel(), ValidatorEmitterTests.NamedModel(), ValidatorEmitterTests.CustomerModel() }.Select(EmitterHarness.Emit),
+            .. new[] { ValidatorEmitterTests.AddressModel(), ValidatorEmitterTests.LineModel(), ValidatorEmitterTests.NamedModel(), ValidatorEmitterTests.CustomerModel(), AsyncEmitterTests.AccountModel() }.Select(EmitterHarness.Emit),
             DependencyInjectionEmitter.Emit(Registrations),
         ];
 
         CSharpCompilation compilation = EmitterHarness.Compile(
-            ValidatorEmitterTests.Types + "\n" + Probe,
+            ValidatorEmitterTests.Types + "\n" + AsyncEmitterTests.Types + "\n" + Probe,
             generated,
             [MetadataReference.CreateFromFile(typeof(IServiceCollection).Assembly.Location)]);
         EmitterHarness.AssertClean(compilation);
@@ -59,10 +60,15 @@ public class DependencyInjectionEmitterTests
         EmitterHarness.Run(compilation).Should().Equal(
             "Sample.AddressValidator Singleton",
             "Iodine.Validation.IValidator`1[Sample.Address] Singleton factory",
+            "Iodine.Validation.IAsyncValidator`1[Sample.Address] Singleton factory",
             "Sample.LineValidator Scoped",
             "Iodine.Validation.IValidator`1[Sample.Line] Scoped factory",
+            "Iodine.Validation.IAsyncValidator`1[Sample.Line] Scoped factory",
             "Sample.CustomerValidator Transient",
-            "Iodine.Validation.IValidator`1[Sample.Customer] Transient factory");
+            "Iodine.Validation.IValidator`1[Sample.Customer] Transient factory",
+            "Iodine.Validation.IAsyncValidator`1[Sample.Customer] Transient factory",
+            "Sample.AccountValidator Scoped",
+            "Iodine.Validation.IAsyncValidator`1[Sample.Account] Scoped factory");
     }
 
     [Fact]
@@ -89,13 +95,13 @@ public class DependencyInjectionEmitterTests
             """;
         string[] generated =
         [
-            .. new[] { ValidatorEmitterTests.AddressModel(), ValidatorEmitterTests.LineModel(), ValidatorEmitterTests.NamedModel(), ValidatorEmitterTests.CustomerModel() }.Select(EmitterHarness.Emit),
+            .. new[] { ValidatorEmitterTests.AddressModel(), ValidatorEmitterTests.LineModel(), ValidatorEmitterTests.NamedModel(), ValidatorEmitterTests.CustomerModel(), AsyncEmitterTests.AccountModel() }.Select(EmitterHarness.Emit),
             DependencyInjectionEmitter.Emit(Registrations, aspNetCore: true),
             aspNetCore,
         ];
 
         CSharpCompilation compilation = EmitterHarness.Compile(
-            ValidatorEmitterTests.Types + "\n" + Probe,
+            ValidatorEmitterTests.Types + "\n" + AsyncEmitterTests.Types + "\n" + Probe,
             generated,
             [MetadataReference.CreateFromFile(typeof(IServiceCollection).Assembly.Location)]);
         EmitterHarness.AssertClean(compilation);
@@ -105,6 +111,7 @@ public class DependencyInjectionEmitterTests
                 "System.Collections.Generic.List`1[Sample.Address] Singleton",
                 "System.Collections.Generic.List`1[Sample.Line] Singleton",
                 "System.Collections.Generic.List`1[Sample.Customer] Singleton",
+                "System.Collections.Generic.List`1[Sample.Account] Singleton",
             ]);
     }
 

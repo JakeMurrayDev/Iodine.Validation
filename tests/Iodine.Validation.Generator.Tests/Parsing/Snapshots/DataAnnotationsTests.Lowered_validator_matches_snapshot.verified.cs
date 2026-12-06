@@ -11,7 +11,8 @@ namespace Microsoft.Extensions.DependencyInjection;
 internal static class IodineValidatorsServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers every validator generated in this assembly, and each as its <see cref="global::Iodine.Validation.IValidator{T}"/>, unless already registered.
+    /// Registers every validator generated in this assembly that isn't already registered, as itself and as its <see cref="global::Iodine.Validation.IAsyncValidator{T}"/>.
+    /// A validator without async rules is also registered as its <see cref="global::Iodine.Validation.IValidator{T}"/>.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The same service collection.</returns>
@@ -19,6 +20,7 @@ internal static class IodineValidatorsServiceCollectionExtensions
     {
         services.TryAddSingleton<global::Sample.SignUpValidator>();
         services.TryAddSingleton<global::Iodine.Validation.IValidator<global::Sample.SignUp>>(static sp => sp.GetRequiredService<global::Sample.SignUpValidator>());
+        services.TryAddSingleton<global::Iodine.Validation.IAsyncValidator<global::Sample.SignUp>>(static sp => sp.GetRequiredService<global::Sample.SignUpValidator>());
         return services;
     }
 }
@@ -34,7 +36,7 @@ using global::Iodine.Validation;
 
 namespace Sample;
 
-partial class SignUpValidator : global::Iodine.Validation.IValidator<global::Sample.SignUp>
+partial class SignUpValidator : global::Iodine.Validation.IValidator<global::Sample.SignUp>, global::Iodine.Validation.IAsyncValidator<global::Sample.SignUp>
 {
     /// <summary>
     /// Specifies the rule sets of the validator. Combine them to apply several at once.
@@ -260,6 +262,9 @@ partial class SignUpValidator : global::Iodine.Validation.IValidator<global::Sam
     }
 
     global::Iodine.Validation.ValidationResult global::Iodine.Validation.IValidator<global::Sample.SignUp>.Validate(in global::Sample.SignUp value) => Validate(in value);
+    global::System.Threading.Tasks.ValueTask<global::Iodine.Validation.ValidationResult> global::Iodine.Validation.IAsyncValidator<global::Sample.SignUp>.ValidateAsync(global::Sample.SignUp value, global::System.Threading.CancellationToken cancellationToken) => new(Validate(in value));
+    global::System.Threading.Tasks.ValueTask<bool> global::Iodine.Validation.IAsyncValidator<global::Sample.SignUp>.IsValidAsync(global::Sample.SignUp value, global::System.Threading.CancellationToken cancellationToken) => new(IsValid(in value));
+    global::System.Threading.Tasks.ValueTask<global::Iodine.Validation.ValidationResult<global::Sample.SignUp>> global::Iodine.Validation.IAsyncValidator<global::Sample.SignUp>.TryValidateAsync(global::Sample.SignUp value, global::System.Threading.CancellationToken cancellationToken) => new(SealIfValid(in value, Validate(in value)));
 
     /// <summary>
     /// This API supports the Iodine.Validation infrastructure and is not intended to be used directly from your code.

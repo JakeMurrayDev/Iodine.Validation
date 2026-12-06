@@ -121,6 +121,101 @@ public class CrossAssemblyTests
             "0");
     }
 
+    private const string AsyncLibrarySource = """
+        using System.Threading;
+        using System.Threading.Tasks;
+        using Iodine.Validation;
+
+        namespace Library;
+
+        public sealed record Address(string City, string? PostCode);
+
+        public static class PostCodes
+        {
+            [Rule(Message = "{DisplayName} doesn't exist.")]
+            public static async ValueTask<bool> PostCodeExists(string? postCode, CancellationToken cancellationToken)
+            {
+                await Task.Yield();
+                return postCode != "00000";
+            }
+        }
+
+        [Validator]
+        public sealed partial class AddressValidator : Validator<Address>
+        {
+            static void Rules(RuleSet<Address> r)
+            {
+                r.RuleFor(x => x.City).NotEmpty();
+                r.RuleFor(x => x.PostCode).PostCodeExists();
+            }
+        }
+        """;
+
+    private const string AsyncAppSource = """
+        using Iodine.Validation;
+        using Library;
+
+        namespace App;
+
+        public sealed record Order(string? Author, Address? Shipping, Address[] Stops);
+
+        [Validator]
+        public sealed partial class OrderValidator : Validator<Order>
+        {
+            static void Rules(RuleSet<Order> r)
+            {
+                r.RuleFor(x => x.Author).NotEmpty();
+                r.RuleFor(x => x.Shipping).SetValidator<AddressValidator>();
+                r.RuleForEach(x => x.Stops).SetValidator<AddressValidator>();
+            }
+        }
+
+        public static class Probe
+        {
+            public static string[] Run()
+            {
+                return
+                [
+                    Format(new Order("Ann", new Address("Paris", "75001"), [new Address("Lyon", "00000")])),
+                    Format(new Order("", new Address("Paris", "00000"), [])),
+                    typeof(IValidator<Order>).IsAssignableFrom(typeof(OrderValidator)) ? "sync" : "async only",
+                ];
+            }
+
+            private static string Format(Order order)
+            {
+                ValidationResult result = OrderValidator.Instance.ValidateAsync(order).AsTask().GetAwaiter().GetResult();
+                var parts = new global::System.Collections.Generic.List<string>();
+                foreach (ValidationError e in result.Errors)
+                {
+                    parts.Add(e.Path + ":" + e.Code);
+                }
+
+                return (result.IsValid ? "valid" : "invalid") + "[" + string.Join(", ", parts) + "]";
+            }
+        }
+        """;
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Async_validators_from_a_referenced_assembly_make_their_parents_async(bool compilationReference)
+    {
+        Compilation library = Generate("Library", AsyncLibrarySource, []);
+        byte[] libraryImage = EmitImage(library);
+        MetadataReference reference = compilationReference
+            ? library.ToMetadataReference()
+            : MetadataReference.CreateFromImage(libraryImage);
+
+        Compilation app = Generate("App", AsyncAppSource, [reference]);
+        string[] output = Run(libraryImage, EmitImage(app));
+
+        output.Should().Equal(
+            "invalid[Stops[0].PostCode:PostCodeExists]",
+            "invalid[Author:NotEmpty]",
+            "async only");
+    }
+
     [Fact]
     public void Reports_a_referenced_type_that_is_not_a_validator()
     {

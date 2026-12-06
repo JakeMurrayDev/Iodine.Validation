@@ -4,7 +4,7 @@ using Iodine.Validation;
 
 namespace Sample;
 
-partial class CustomerValidator : global::Iodine.Validation.IValidator<global::Sample.Customer>
+partial class CustomerValidator : global::Iodine.Validation.IValidator<global::Sample.Customer>, global::Iodine.Validation.IAsyncValidator<global::Sample.Customer>
 {
     /// <summary>
     /// Specifies the rule sets of the validator. Combine them to apply several at once.
@@ -192,6 +192,9 @@ partial class CustomerValidator : global::Iodine.Validation.IValidator<global::S
     }
 
     global::Iodine.Validation.ValidationResult global::Iodine.Validation.IValidator<global::Sample.Customer>.Validate(in global::Sample.Customer value) => Validate(in value);
+    global::System.Threading.Tasks.ValueTask<global::Iodine.Validation.ValidationResult> global::Iodine.Validation.IAsyncValidator<global::Sample.Customer>.ValidateAsync(global::Sample.Customer value, global::System.Threading.CancellationToken cancellationToken) => new(Validate(in value));
+    global::System.Threading.Tasks.ValueTask<bool> global::Iodine.Validation.IAsyncValidator<global::Sample.Customer>.IsValidAsync(global::Sample.Customer value, global::System.Threading.CancellationToken cancellationToken) => new(IsValid(in value));
+    global::System.Threading.Tasks.ValueTask<global::Iodine.Validation.ValidationResult<global::Sample.Customer>> global::Iodine.Validation.IAsyncValidator<global::Sample.Customer>.TryValidateAsync(global::Sample.Customer value, global::System.Threading.CancellationToken cancellationToken) => new(SealIfValid(in value, Validate(in value)));
 
     /// <summary>
     /// This API supports the Iodine.Validation infrastructure and is not intended to be used directly from your code.

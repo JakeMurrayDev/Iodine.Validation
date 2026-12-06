@@ -99,6 +99,8 @@ sealed partial class XValidator(deps)       bool IsValid(in T)
 
 **Integration lighting** — The generator emits DI, Options, and protobuf-aware code only when the corresponding assemblies are referenced. (ADR 0012, 0021)
 
+**Async gate** — An async rule runs only while no Error from a synchronous rule has been collected, anywhere in the shared collector; `EvenIfInvalid()` opens it for one chain. (ADR 0027)
+
 ## Decision index
 
 See [`adr/README.md`](adr/README.md). Deferred and out-of-scope items: [`DEFERRED.md`](DEFERRED.md).
