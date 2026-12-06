@@ -42,7 +42,7 @@ internal sealed record Condition(Predicate Predicate, bool Unless)
     public bool Holds(object instance) => Predicate.Eval(instance) != Unless;
 }
 
-internal sealed record RuleCall(string Call, string Code, Func<object, object?, bool>? Passes, ValidatorSpec? Child)
+internal sealed record RuleCall(string Call, string Code, Func<object, object?, bool>? Passes, ValidatorSpec? Child, bool IsAsync = false)
 {
     public override string ToString() => Call;
 }
@@ -61,7 +61,12 @@ internal sealed record ChainNode(
     ChainRule[] Rules,
     bool Continue,
     bool IncludeValue,
-    string? WithName) : Node;
+    string? WithName,
+    bool EvenIfInvalid = false,
+    int MaxDegree = 0) : Node
+{
+    public bool IsAsync => Rules.Any(static r => r.Call.IsAsync);
+}
 
 internal sealed record ObjectNode(
     Predicate Predicate,
@@ -80,6 +85,8 @@ internal sealed record SetNode(string Name, Node[] Children) : Node;
 
 internal sealed record IncludeNode(ValidatorSpec Validator) : Node;
 
+internal sealed record ParallelNode(ChainNode[] Chains) : Node;
+
 internal sealed record ValidatorSpec(
     string ClassName,
     string ModelType,
@@ -87,8 +94,20 @@ internal sealed record ValidatorSpec(
     bool CamelCase,
     bool IncludeValues,
     Node[] Nodes,
-    string? Helpers = null)
+    string? Helpers = null,
+    bool ParallelExecution = false)
 {
+    public bool IsAsync => HasAsync(Nodes);
+
+    public static bool HasAsync(IEnumerable<Node> nodes) => nodes.Any(static node => node switch
+    {
+        ChainNode chain => chain.IsAsync,
+        BlockNode block => HasAsync(block.Children),
+        SetNode set => HasAsync(set.Children),
+        ParallelNode parallel => HasAsync(parallel.Chains),
+        _ => false,
+    });
+
     public IReadOnlyList<string> SetNames()
     {
         var names = new List<string>();
@@ -113,6 +132,11 @@ internal sealed record ValidatorSpec(
         if (IncludeValues)
         {
             settings.Add("IncludeValues = true");
+        }
+
+        if (ParallelExecution)
+        {
+            settings.Add("AsyncExecution = AsyncExecution.Parallel");
         }
 
         sb.AppendLine(settings.Count == 0 ? "[Validator]" : "[Validator(" + string.Join(", ", settings) + ")]");
@@ -195,7 +219,22 @@ internal sealed record ValidatorSpec(
                     sb.Append(".WithName(").Append(Literal(chain.WithName)).Append(')');
                 }
 
+                if (chain.EvenIfInvalid)
+                {
+                    sb.Append(".EvenIfInvalid()");
+                }
+
+                if (chain.MaxDegree > 0)
+                {
+                    sb.Append(".InParallel(").Append(chain.MaxDegree).Append(')');
+                }
+
                 sb.AppendLine(";");
+                break;
+
+            case ParallelNode parallel:
+                sb.Append(indent).Append(parameter).Append(".Parallel(").Append(inner).AppendLine(" =>");
+                Block(sb, parallel.Chains, inner, depth);
                 break;
 
             case ObjectNode rule:

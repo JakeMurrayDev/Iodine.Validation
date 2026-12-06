@@ -52,9 +52,18 @@ internal sealed class GeneratedValidator : IDisposable
         sb.AppendLine(spec.Render());
         sb.Append("public static class Probe").AppendLine();
         sb.AppendLine("{");
-        sb.Append("    public static ValidationResult Validate(FuzzModel value, int sets) => ").Append(spec.ClassName).Append(".Instance.Validate(value, (").Append(spec.ClassName).AppendLine(".Sets)sets);");
-        sb.AppendLine();
-        sb.Append("    public static bool IsValid(FuzzModel value) => ").Append(spec.ClassName).AppendLine(".Instance.IsValid(value);");
+        if (spec.IsAsync)
+        {
+            sb.Append("    public static ValidationResult Validate(FuzzModel value, int sets) => ").Append(spec.ClassName).Append(".Instance.ValidateAsync(value, (").Append(spec.ClassName).AppendLine(".Sets)sets).AsTask().GetAwaiter().GetResult();");
+            sb.AppendLine();
+            sb.Append("    public static bool IsValid(FuzzModel value) => ").Append(spec.ClassName).AppendLine(".Instance.IsValidAsync(value).AsTask().GetAwaiter().GetResult();");
+        }
+        else
+        {
+            sb.Append("    public static ValidationResult Validate(FuzzModel value, int sets) => ").Append(spec.ClassName).Append(".Instance.Validate(value, (").Append(spec.ClassName).AppendLine(".Sets)sets);");
+            sb.AppendLine();
+            sb.Append("    public static bool IsValid(FuzzModel value) => ").Append(spec.ClassName).AppendLine(".Instance.IsValid(value);");
+        }
         sb.AppendLine("}");
         return sb.ToString();
     }
