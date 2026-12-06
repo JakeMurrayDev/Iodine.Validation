@@ -10,9 +10,10 @@ internal static class BodyParser
     public static ImmutableArray<RuleNodeModel> ParseBody(ParserContext context, BlockSyntax? block, ExpressionSyntax? expression, Scope scope)
     {
         var nodes = ImmutableArray.CreateBuilder<RuleNodeModel>();
+        var cases = new CaseGroup();
         if (expression is not null)
         {
-            ParseExpression(context, expression, scope, nodes);
+            ParseExpression(context, expression, scope, nodes, cases);
         }
 
         if (block is not null)
@@ -23,30 +24,40 @@ internal static class BodyParser
                 switch (statement)
                 {
                     case ExpressionStatementSyntax expressionStatement:
-                        ParseExpression(context, expressionStatement.Expression, scope, nodes);
+                        ParseExpression(context, expressionStatement.Expression, scope, nodes, cases);
                         break;
                     case EmptyStatementSyntax:
                         break;
                     default:
+                        cases.Close(nodes);
                         context.Report(DiagnosticDescriptors.UnsupportedStatement, statement, DiagnosticFactory.Shorten(statement));
                         break;
                 }
             }
         }
 
+        cases.Close(nodes);
         return nodes.ToImmutable();
     }
 
-    private static void ParseExpression(ParserContext context, ExpressionSyntax expression, Scope scope, ImmutableArray<RuleNodeModel>.Builder nodes)
+    private static void ParseExpression(ParserContext context, ExpressionSyntax expression, Scope scope, ImmutableArray<RuleNodeModel>.Builder nodes, CaseGroup cases)
     {
         List<FluentCall>? calls = FluentCall.Decompose(expression, scope.ParameterName);
         if (calls is null)
         {
+            cases.Close(nodes);
             context.Report(DiagnosticDescriptors.NotARuleSetCall, expression, DiagnosticFactory.Shorten(expression), scope.ParameterName);
             return;
         }
 
         FluentCall root = calls[0];
+        if (root.Name == "Case" && calls.Count == 1)
+        {
+            cases.Add(context, root, scope);
+            return;
+        }
+
+        cases.Close(nodes);
         RuleNodeModel? node = root.Name switch
         {
             "RuleFor" or "RuleForEach" => ChainParser.ParseProperty(context, calls, scope),
@@ -130,6 +141,11 @@ internal static class BodyParser
             return null;
         }
 
+        if (context.InChainCase)
+        {
+            context.Report(DiagnosticDescriptors.RuleSetInChainCase, call.NameSyntax);
+        }
+
         ExpressionSyntax setExpression = call.Arguments[0].Expression;
         string? name = Children.SetName(setExpression);
         if (name is null)
@@ -142,7 +158,7 @@ internal static class BodyParser
         }
 
         ImmutableArray<RuleNodeModel>? children = Block(context, call, call.Arguments[1].Expression, scope);
-        if (name is null || children is null)
+        if (name is null || children is null || context.InChainCase)
         {
             return null;
         }
@@ -156,7 +172,7 @@ internal static class BodyParser
         return include is null ? null : new RuleNodeModel(RuleNodeKind.Include, null, null, null, null, include, default);
     }
 
-    private static ImmutableArray<RuleNodeModel>? Block(ParserContext context, FluentCall call, ExpressionSyntax argument, Scope scope)
+    public static ImmutableArray<RuleNodeModel>? Block(ParserContext context, FluentCall call, ExpressionSyntax argument, Scope scope)
     {
         if (argument is not LambdaExpressionSyntax lambda || Symbols.Only(Lambdas.Parameters(lambda)) is not { } parameter)
         {
@@ -165,5 +181,42 @@ internal static class BodyParser
         }
 
         return ParseBody(context, lambda.Block, lambda.ExpressionBody, scope.Enter(parameter.Identifier.ValueText));
+    }
+
+    private sealed class CaseGroup
+    {
+        private CaseSwitchParser? _parser;
+        private bool _closed;
+
+        public void Add(ParserContext context, FluentCall call, Scope scope)
+        {
+            if (_parser is null)
+            {
+                if (_closed)
+                {
+                    context.Report(DiagnosticDescriptors.CasesNotContiguous, call.NameSyntax);
+                }
+
+                _parser = new CaseSwitchParser(context, context.ModelType, inChain: false);
+            }
+
+            _parser.Add(call, scope);
+        }
+
+        public void Close(ImmutableArray<RuleNodeModel>.Builder nodes)
+        {
+            if (_parser is null)
+            {
+                return;
+            }
+
+            if (_parser.Build() is { } cases)
+            {
+                nodes.Add(new RuleNodeModel(RuleNodeKind.Cases, null, null, null, null, null, default, cases));
+            }
+
+            _parser = null;
+            _closed = true;
+        }
     }
 }

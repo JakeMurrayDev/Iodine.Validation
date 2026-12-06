@@ -68,8 +68,13 @@ internal static class ValidatorEmitter
         private readonly List<(string Name, DescriptorModel Descriptor)> _descriptorFields = [];
         private Dictionary<object, string> _conditionLocals = new(ReferenceComparer.Instance);
         private List<(ObjectRuleModel Rule, List<string> Guards)> _objectRules = [];
+        private readonly List<CodeWriter> _caseMethods = [];
+        private List<string> _setPath = [];
         private Mode _mode;
         private int _counter;
+        private int _memberIndent;
+        private int _validateCases;
+        private int _isValidCases;
 
         public Members(ValidatorModel model, string validatorName, string modelType)
         {
@@ -81,6 +86,7 @@ internal static class ValidatorEmitter
 
         public void Write(CodeWriter w)
         {
+            _memberIndent = w.Indent;
             WriteSets(w);
             WriteFields(w);
             WriteValidate(w);
@@ -90,15 +96,22 @@ internal static class ValidatorEmitter
             w.Line(Result + " " + Runtime + "IValidator<" + _modelType + ">.Validate(in " + _modelType + " value) => Validate(in value);");
             WriteValidateInto(w);
             WriteValidateCore(w);
+            foreach (CodeWriter method in _caseMethods)
+            {
+                w.Line();
+                w.Append(method);
+            }
         }
 
         private static IEnumerable<RuleNodeModel> Children(RuleNodeModel node) => node.Children.AsImmutableArray();
 
         private static bool ContainsRuleSet(RuleNodeModel node) =>
-            node.Kind == RuleNodeKind.RuleSet || Children(node).Any(ContainsRuleSet);
+            node.Kind == RuleNodeKind.RuleSet
+            || Children(node).Any(ContainsRuleSet)
+            || (node.Cases is not null && node.Cases.Cases.AsImmutableArray().Any(static c => c.Nodes.AsImmutableArray().Any(ContainsRuleSet)));
 
         private static bool StopsChain(ChainModel chain, RuleCallModel rule) =>
-            chain.StopOnFailure && (rule.Kind == RuleCallKind.Child || rule.Descriptor!.Severity == SeverityKind.Error);
+            chain.StopOnFailure && (rule.Kind != RuleCallKind.Check || rule.Descriptor!.Severity == SeverityKind.Error);
 
         private static string SetGuard(string set) => "(__sets & Sets." + set + ") != 0";
 
@@ -129,6 +142,8 @@ internal static class ValidatorEmitter
                         {
                             AddDescriptor(rule, rule.Descriptor);
                         }
+
+                        AssignCaseDescriptors(rule.Cases);
                     }
                 }
 
@@ -138,6 +153,20 @@ internal static class ValidatorEmitter
                 }
 
                 AssignDescriptors(node.Children.AsImmutableArray());
+                AssignCaseDescriptors(node.Cases);
+            }
+        }
+
+        private void AssignCaseDescriptors(CaseSwitchModel? cases)
+        {
+            if (cases is null)
+            {
+                return;
+            }
+
+            foreach (CaseModel @case in cases.Cases.AsImmutableArray())
+            {
+                AssignDescriptors(@case.Nodes.AsImmutableArray());
             }
         }
 
@@ -294,25 +323,46 @@ internal static class ValidatorEmitter
 
         private void WriteBody(CodeWriter w, Mode mode)
         {
+            if (RenderBody(_model.Nodes.AsImmutableArray(), mode, guarded: mode == Mode.IsValid, [], w.Indent) is { } body)
+            {
+                w.Append(body);
+            }
+        }
+
+        private CodeWriter? RenderBody(ImmutableArray<RuleNodeModel> nodes, Mode mode, bool guarded, List<string> sets, int indent)
+        {
+            (Mode, int, Dictionary<object, string>, List<(ObjectRuleModel, List<string>)>, List<string>) saved =
+                (_mode, _counter, _conditionLocals, _objectRules, _setPath);
             _mode = mode;
             _counter = 0;
             _conditionLocals = new Dictionary<object, string>(ReferenceComparer.Instance);
             _objectRules = [];
-            ImmutableArray<RuleNodeModel> nodes = _model.Nodes.AsImmutableArray();
-            PlanObjectRules(nodes, null, []);
+            _setPath = [.. sets];
+            PlanObjectRules(nodes, null, sets);
 
-            foreach (string local in _conditionLocals.Values.OrderBy(static l => l, System.StringComparer.Ordinal))
+            var body = new CodeWriter(indent);
+            WriteNodes(body, nodes, guarded);
+            WriteObjectRules(body);
+
+            CodeWriter? result = null;
+            if (!body.IsEmpty)
             {
-                w.Line("bool " + local + " = false;");
+                result = new CodeWriter(indent);
+                foreach (string local in _conditionLocals.Values.OrderBy(static l => l, System.StringComparer.Ordinal))
+                {
+                    result.Line("bool " + local + " = false;");
+                }
+
+                if (mode == Mode.Validate && (_objectRules.Count != 0 || _model.StopOnFirstFailure))
+                {
+                    result.Line("int __errorStart = __collector.ErrorCount;");
+                }
+
+                result.Append(body);
             }
 
-            if (mode == Mode.Validate && (_objectRules.Count != 0 || _model.StopOnFirstFailure))
-            {
-                w.Line("int __errorStart = __collector.ErrorCount;");
-            }
-
-            WriteNodes(w, nodes, guarded: mode == Mode.IsValid);
-            WriteObjectRules(w);
+            (_mode, _counter, _conditionLocals, _objectRules, _setPath) = saved;
+            return result;
         }
 
         private bool HasObjectRules(RuleNodeModel node) => node.Kind switch
@@ -415,11 +465,20 @@ internal static class ValidatorEmitter
                     break;
                 case RuleNodeKind.RuleSet when node.SetName is not null && _mode == Mode.Validate:
                     CodeWriter inner = w.Nested();
+                    _setPath.Add(node.SetName);
                     WriteNodes(inner, node.Children.AsImmutableArray(), guarded: true);
+                    _setPath.RemoveAt(_setPath.Count - 1);
                     WriteBlock(w, "if ((__sets & Sets." + node.SetName + ") != 0)", inner);
                     break;
                 case RuleNodeKind.Include when node.Include is not null:
                     WriteInclude(w, node.Include);
+                    break;
+                case RuleNodeKind.Cases when node.Cases is not null:
+                    if (WriteCaseSwitch(w, node.Cases, Selectors.Instance, guarded))
+                    {
+                        WriteStopOnFirstFailure(w);
+                    }
+
                     break;
             }
         }
@@ -546,6 +605,7 @@ internal static class ValidatorEmitter
         private bool IsEmitted(RuleCallModel rule) => rule.Kind switch
         {
             RuleCallKind.Child => rule.Child is not null,
+            RuleCallKind.Cases => rule.Cases is not null,
             _ => rule.FailureCondition is not null
                 && rule.Descriptor is not null
                 && (_mode == Mode.Validate || rule.Descriptor.Severity == SeverityKind.Error),
@@ -561,6 +621,16 @@ internal static class ValidatorEmitter
                 {
                     WriteChild(w, chain, rules, i, path, indexed);
                     if (_mode == Mode.Validate && hasRest && StopsChain(chain, rule))
+                    {
+                        return;
+                    }
+
+                    continue;
+                }
+
+                if (rule.Kind == RuleCallKind.Cases)
+                {
+                    if (WriteChainCases(w, chain, rules, i, path, indexed))
                     {
                         return;
                     }
@@ -646,6 +716,133 @@ internal static class ValidatorEmitter
                 WriteRules(w, chain, rules, index + 1, path, indexed);
                 w.Close();
             }
+        }
+
+        private bool WriteChainCases(CodeWriter w, ChainModel chain, List<RuleCallModel> rules, int index, string path, bool indexed)
+        {
+            var cases = new CodeWriter(w.Indent);
+            int id = _counter++;
+            if (!WriteCaseSwitch(cases, rules[index].Cases!, Selectors.Value, guarded: true))
+            {
+                return false;
+            }
+
+            if (_mode == Mode.IsValid)
+            {
+                w.Append(cases);
+                return false;
+            }
+
+            bool stops = index < rules.Count - 1 && StopsChain(chain, rules[index]);
+            string start = "__start" + id;
+            string errors = "__errors" + id;
+            w.Line("int " + start + " = __collector.Count;");
+            if (stops)
+            {
+                w.Line("int " + errors + " = __collector.ErrorCount;");
+            }
+
+            w.Append(cases);
+            w.Line("__collector.PrefixPaths(" + start + ", " + path + (indexed ? ", __i" : "") + ");");
+            if (stops)
+            {
+                w.Open("if (__collector.ErrorCount == " + errors + ")");
+                WriteRules(w, chain, rules, index + 1, path, indexed);
+                w.Close();
+            }
+
+            return stops;
+        }
+
+        private bool WriteCaseSwitch(CodeWriter w, CaseSwitchModel model, string subject, bool guarded)
+        {
+            ImmutableArray<CaseModel> cases = model.Cases.AsImmutableArray();
+            var methods = new List<string?>();
+            foreach (CaseModel @case in cases)
+            {
+                methods.Add(CaseMethod(@case, guarded));
+            }
+
+            int count = methods.Count;
+            while (count > 0 && methods[count - 1] is null)
+            {
+                count--;
+            }
+
+            if (count == 0)
+            {
+                return false;
+            }
+
+            if (model.UnwrapNull)
+            {
+                string unwrapped = "__union" + _counter++;
+                w.Open("if (" + subject + " is { } " + unwrapped + ")");
+                subject = unwrapped;
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                CaseModel @case = cases[i];
+                string? method = methods[i];
+                string variable = method is null ? "" : "__case" + _counter++;
+                string test = @case.Dispatch switch
+                {
+                    CaseDispatch.UnionTryGetValue => subject + ".TryGetValue(out " + @case.CaseType + " " + (method is null ? "_" : variable) + ")",
+                    CaseDispatch.UnionValue => subject + ".Value is " + @case.CaseType + (method is null ? "" : " " + variable),
+                    _ => subject + " is " + @case.CaseType + (method is null ? "" : " " + variable),
+                };
+
+                w.Open((i == 0 ? "if (" : "else if (") + test + ")");
+                if (method is not null && _mode == Mode.IsValid)
+                {
+                    w.Open("if (!" + method + "(in " + variable + "))");
+                    w.Line("return false;");
+                    w.Close();
+                }
+                else if (method is not null)
+                {
+                    w.Line(method + "(in " + variable + ", ref __collector, __sets);");
+                }
+
+                w.Close();
+            }
+
+            if (model.UnwrapNull)
+            {
+                w.Close();
+            }
+
+            return true;
+        }
+
+        private string? CaseMethod(CaseModel @case, bool guarded)
+        {
+            CodeWriter? body = RenderBody(@case.Nodes.AsImmutableArray(), _mode, guarded || _mode == Mode.IsValid, _setPath, _memberIndent + 1);
+            if (body is null)
+            {
+                return null;
+            }
+
+            var method = new CodeWriter(_memberIndent);
+            string name;
+            if (_mode == Mode.IsValid)
+            {
+                name = "__IsValidCase" + _isValidCases++;
+                method.Open("private bool " + name + "(in " + @case.CaseType + " __instance)");
+                method.Append(body);
+                method.Line("return true;");
+            }
+            else
+            {
+                name = "__ValidateCase" + _validateCases++;
+                method.Open("private void " + name + "(in " + @case.CaseType + " __instance, ref " + Collector + " __collector, Sets __sets)");
+                method.Append(body);
+            }
+
+            method.Close();
+            _caseMethods.Add(method);
+            return name;
         }
 
         private void WriteObjectRules(CodeWriter w)

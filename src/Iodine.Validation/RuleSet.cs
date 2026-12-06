@@ -65,4 +65,15 @@ public sealed class RuleSet<T>
     /// <typeparam name="TValidator">The validator whose rules to include.</typeparam>
     public void Include<TValidator>()
         where TValidator : class => throw RuleSpecification.NotRunnable();
+
+    /// <summary>
+    /// Declares rules that apply only when the instance is a <typeparamref name="TCase"/>.
+    /// </summary>
+    /// <typeparam name="TCase">A case type of the union <typeparamref name="T"/>, or a type derived from <typeparamref name="T"/>.</typeparam>
+    /// <param name="rules">The rules for the case. Use <c>_ =&gt; { }</c> for a case that needs no rules.</param>
+    /// <remarks>
+    /// Consecutive <c>Case</c> calls form one switch: at most one case runs, the first that matches. A case adds no path segment.
+    /// On a union, every case type needs a <c>Case</c> block.
+    /// </remarks>
+    public void Case<TCase>(Action<RuleSet<TCase>> rules) => throw RuleSpecification.NotRunnable();
 }

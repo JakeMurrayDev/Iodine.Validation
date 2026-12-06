@@ -38,3 +38,10 @@ IODINE0104 | Iodine.Validation | Error | RuleStubDiagnostics
 IODINE0105 | Iodine.Validation | Error | RuleStubDiagnostics
 IODINE0106 | Iodine.Validation | Error | RuleStubDiagnostics
 IODINE0107 | Iodine.Validation | Error | RuleStubDiagnostics
+IODINE0120 | Iodine.Validation | Error | Case type is not a case of the union
+IODINE0121 | Iodine.Validation | Error | Case type doesn't derive from the value type
+IODINE0122 | Iodine.Validation | Error | Duplicate case
+IODINE0123 | Iodine.Validation | Error | Unreachable case
+IODINE0124 | Iodine.Validation | Warning | Union cases without a Case block
+IODINE0125 | Iodine.Validation | Error | Case blocks are not consecutive
+IODINE0126 | Iodine.Validation | Error | RuleSet inside a Case block of a rule chain

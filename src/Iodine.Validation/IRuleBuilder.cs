@@ -91,4 +91,16 @@ public interface IRuleBuilder<T, out TProperty>
     /// </summary>
     /// <returns>The same builder.</returns>
     IRuleBuilder<T, TProperty> IncludeValue();
+
+    /// <summary>
+    /// Applies rules to the value only when it is a <typeparamref name="TCase"/>. A <see langword="null"/> value is skipped.
+    /// </summary>
+    /// <typeparam name="TCase">A case type of the union <typeparamref name="TProperty"/>, or a type derived from <typeparamref name="TProperty"/>.</typeparam>
+    /// <param name="rules">The rules for the case. Use <c>_ =&gt; { }</c> for a case that needs no rules.</param>
+    /// <returns>The same builder.</returns>
+    /// <remarks>
+    /// Consecutive <c>Case</c> calls form one switch: at most one case runs, the first that matches. A case adds no path segment.
+    /// On a union, every case type needs a <c>Case</c> block.
+    /// </remarks>
+    IRuleBuilder<T, TProperty> Case<TCase>(Action<RuleSet<TCase>> rules);
 }

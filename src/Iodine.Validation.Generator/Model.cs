@@ -9,6 +9,7 @@ internal enum RuleNodeKind
     Condition,
     RuleSet,
     Include,
+    Cases,
 }
 
 internal enum CollectionKind
@@ -24,6 +25,14 @@ internal enum RuleCallKind
 {
     Check,
     Child,
+    Cases,
+}
+
+internal enum CaseDispatch
+{
+    TypeTest,
+    UnionValue,
+    UnionTryGetValue,
 }
 
 internal enum SeverityKind
@@ -70,11 +79,21 @@ internal sealed record ChildModel(
     EquatableArray<string> SetNames,
     bool ValueCanBeNull);
 
+internal sealed record CaseModel(
+    string CaseType,
+    CaseDispatch Dispatch,
+    EquatableArray<RuleNodeModel> Nodes);
+
+internal sealed record CaseSwitchModel(
+    bool UnwrapNull,
+    EquatableArray<CaseModel> Cases);
+
 internal sealed record RuleCallModel(
     RuleCallKind Kind,
     string? FailureCondition,
     DescriptorModel? Descriptor,
-    ChildModel? Child);
+    ChildModel? Child,
+    CaseSwitchModel? Cases = null);
 
 internal sealed record ChainModel(
     string ValueExpression,
@@ -102,7 +121,8 @@ internal sealed record RuleNodeModel(
     string? Condition,
     string? SetName,
     ChildModel? Include,
-    EquatableArray<RuleNodeModel> Children);
+    EquatableArray<RuleNodeModel> Children,
+    CaseSwitchModel? Cases = null);
 
 internal sealed record ValidatorModel(
     string? Namespace,

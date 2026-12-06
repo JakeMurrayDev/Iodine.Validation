@@ -36,5 +36,7 @@ internal static class StubBinding
         public IRuleBuilder<Order, TProperty> Cascade(Cascade mode) => this;
 
         public IRuleBuilder<Order, TProperty> IncludeValue() => this;
+
+        public IRuleBuilder<Order, TProperty> Case<TCase>(Action<RuleSet<TCase>> rules) => this;
     }
 }
