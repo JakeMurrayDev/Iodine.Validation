@@ -274,10 +274,7 @@ internal static class RuleCatalog
 
     private static IEnumerable<Gen<RuleCall>> AccessRules()
     {
-        if (!KnownIssues.FlagsIsInEnumDisagreesWithRuleMethod)
-        {
-            yield return Const("IsInEnum()", "IsInEnum", static (_, v) => EnumRules.IsInEnum((FuzzAccess)v!));
-        }
+        yield return Const("IsInEnum()", "IsInEnum", static (_, v) => FlagsReference.IsInEnum((FuzzAccess)v!));
 
         yield return Const("NotEmpty()", "NotEmpty", static (_, v) => PresenceRules.NotEmpty((FuzzAccess)v!));
         yield return Const("Empty()", "Empty", static (_, v) => PresenceRules.Empty((FuzzAccess)v!));

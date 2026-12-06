@@ -28,14 +28,8 @@ internal static class EnumCheck
 
         if (Symbols.HasAttribute(enumType, Symbols.Flags))
         {
-            ulong mask = 0;
-            foreach (IFieldSymbol member in members)
-            {
-                mask |= Literals.Bits(member.ConstantValue!);
-            }
-
-            string check = "(unchecked((ulong)" + (nullable ? value + ".Value" : value) + ") & " + (~mask).ToString(CultureInfo.InvariantCulture) + "UL) != 0UL";
-            return nullable ? value + " is not null && " + check : check;
+            string check = FlagsFailureCondition(members, "unchecked((ulong)" + (nullable ? value + ".Value" : value) + ")");
+            return nullable ? value + " is not null && (" + check + ")" : check;
         }
 
         var seen = new HashSet<ulong>();
@@ -56,5 +50,47 @@ internal static class EnumCheck
 
         string pattern = string.Join(" or ", names);
         return nullable ? "!(" + value + " is null or " + pattern + ")" : "!(" + value + " is " + pattern + ")";
+    }
+
+    private static string FlagsFailureCondition(List<IFieldSymbol> members, string bits)
+    {
+        bool hasZero = false;
+        var values = new List<ulong>();
+        foreach (IFieldSymbol member in members)
+        {
+            ulong v = Literals.Bits(member.ConstantValue!);
+            if (v == 0)
+            {
+                hasZero = true;
+            }
+            else if (!values.Contains(v))
+            {
+                values.Add(v);
+            }
+        }
+
+        ulong mask = 0;
+        ulong singleBits = 0;
+        foreach (ulong v in values)
+        {
+            mask |= v;
+            if ((v & (v - 1)) == 0)
+            {
+                singleBits |= v;
+            }
+        }
+
+        string zero = hasZero ? "" : bits + " == 0UL || ";
+        if ((mask & ~singleBits) == 0)
+        {
+            return zero + "(" + bits + " & " + (~mask).ToString(CultureInfo.InvariantCulture) + "UL) != 0UL";
+        }
+
+        IEnumerable<string> terms = values.Select(v =>
+        {
+            string m = v.ToString(CultureInfo.InvariantCulture) + "UL";
+            return "((" + m + " & ~" + bits + ") == 0UL ? " + m + " : 0UL)";
+        });
+        return zero + "(" + string.Join(" | ", terms) + ") != " + bits;
     }
 }

@@ -316,7 +316,7 @@ public class StructureParsingTests
                 "!(__value is global::Sample.Status.Draft or global::Sample.Status.Live)",
                 "!(__value is null or global::Sample.Status.Draft or global::Sample.Status.Live)",
                 "(unchecked((ulong)__value) & 18446744073709551612UL) != 0UL",
-                "__value is not null && (unchecked((ulong)__value.Value) & 18446744073709551612UL) != 0UL",
+                "__value is not null && ((unchecked((ulong)__value.Value) & 18446744073709551612UL) != 0UL)",
             ],
             result.Nodes.Select(n => n.Chain!.Rules.AsImmutableArray()[0].FailureCondition));
         Assert.Equal("IsInEnum", result.Rule().Descriptor!.Code);

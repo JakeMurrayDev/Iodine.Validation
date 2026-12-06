@@ -16,6 +16,9 @@ public static class EnumRules
     /// <remarks>
     /// A combination of flags passes only if the combination itself is a named value. The source generator replaces
     /// calls to this rule with a check against the enumeration's named values, so it doesn't run in generated validators.
+    /// For a <see cref="FlagsAttribute"/> enumeration the generated check differs: it accepts any combination of whole
+    /// named values, and zero only when zero is a named value. This method can't detect <see cref="FlagsAttribute"/>
+    /// without reflection, so called directly it accepts only the named values themselves.
     /// </remarks>
     [Rule(Message = "{DisplayName} has a value that is not in the enumeration.")]
     public static bool IsInEnum<TEnum>(TEnum value)
@@ -30,6 +33,9 @@ public static class EnumRules
     /// <remarks>
     /// A combination of flags passes only if the combination itself is a named value. The source generator replaces
     /// calls to this rule with a check against the enumeration's named values, so it doesn't run in generated validators.
+    /// For a <see cref="FlagsAttribute"/> enumeration the generated check differs: it accepts any combination of whole
+    /// named values, and zero only when zero is a named value. This method can't detect <see cref="FlagsAttribute"/>
+    /// without reflection, so called directly it accepts only the named values themselves.
     /// </remarks>
     [Rule(Message = "{DisplayName} has a value that is not in the enumeration.")]
     public static bool IsInEnum<TEnum>(TEnum? value)
