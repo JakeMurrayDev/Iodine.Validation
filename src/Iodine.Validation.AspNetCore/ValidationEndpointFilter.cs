@@ -12,10 +12,11 @@ internal sealed class ValidationEndpointFilter<T> : IEndpointFilter
 
     internal ValidationEndpointFilter(IodineValidationOptions options) => _options = options;
 
-    public ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         IList<object?> arguments = context.Arguments;
         IServiceProvider services = context.HttpContext.RequestServices;
+        IAsyncValidator<T>? asyncValidator = null;
         IValidator<T>? validator = null;
         bool matched = false;
 
@@ -34,11 +35,23 @@ internal sealed class ValidationEndpointFilter<T> : IEndpointFilter
             }
 
             matched = true;
-            validator ??= services.GetRequiredService<IValidator<T>>();
-            ValidationResult result = validator.Validate(in value);
+            if (asyncValidator is null && validator is null)
+            {
+                asyncValidator = services.GetService<IAsyncValidator<T>>();
+                validator = asyncValidator is null ? services.GetService<IValidator<T>>() : null;
+                if (asyncValidator is null && validator is null)
+                {
+                    throw new InvalidOperationException(
+                        "No IAsyncValidator<" + typeof(T).FullName + "> or IValidator<" + typeof(T).FullName + "> is registered. Call AddIodineValidators().");
+                }
+            }
+
+            ValidationResult result = asyncValidator is not null
+                ? await asyncValidator.ValidateAsync(value, context.HttpContext.RequestAborted).ConfigureAwait(false)
+                : validator!.Validate(in value);
             if (!result.IsValid)
             {
-                return new ValueTask<object?>(Problem(result, services));
+                return Problem(result, services);
             }
         }
 
@@ -48,7 +61,7 @@ internal sealed class ValidationEndpointFilter<T> : IEndpointFilter
                 "Validate<" + typeof(T).FullName + ">() was applied to an endpoint that has no parameter of type " + typeof(T).FullName + ".");
         }
 
-        return next(context);
+        return await next(context).ConfigureAwait(false);
     }
 
     private IResult Problem(ValidationResult result, IServiceProvider services)

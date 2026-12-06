@@ -16,7 +16,7 @@ public static class IodineEndpointConventionBuilderExtensions
     private const string ProblemContentType = "application/problem+json";
 
     /// <summary>
-    /// Validates every argument of type <typeparamref name="T"/> with its <see cref="IValidator{T}"/> before the handler runs.
+    /// Validates every argument of type <typeparamref name="T"/> with its <see cref="IAsyncValidator{T}"/> before the handler runs.
     /// </summary>
     /// <typeparam name="T">The type of the argument to validate.</typeparam>
     /// <param name="builder">The endpoint builder.</param>
@@ -25,7 +25,8 @@ public static class IodineEndpointConventionBuilderExtensions
     /// <para>
     /// An invalid argument short-circuits the handler with a validation problem whose status code is
     /// <see cref="IodineValidationOptions.StatusCode"/> (400 by default). Warnings and information never fail a request.
-    /// The validator is resolved from the request services, so scoped and transient validators work.
+    /// The validator is resolved from the request services, so scoped and transient validators work. Validators with async
+    /// rules are awaited, and <see cref="HttpContext.RequestAborted"/> cancels them.
     /// </para>
     /// <para>
     /// A <see langword="null"/> argument isn't validated. An endpoint without a parameter of type <typeparamref name="T"/>

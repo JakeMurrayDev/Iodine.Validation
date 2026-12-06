@@ -135,7 +135,7 @@ internal static class BodyParser
         foreach (ExpressionSyntax expression in expressions)
         {
             List<FluentCall>? calls = FluentCall.Decompose(expression, inner.ParameterName);
-            if (calls is null || calls[0].Name is not ("RuleFor" or "RuleForEach"))
+            if (calls is null || calls[0].Name is not ("RuleFor" or "RuleForEach" or "RuleForEachValue"))
             {
                 context.Report(DiagnosticDescriptors.ParallelBlockStatement, expression, DiagnosticFactory.Shorten(expression));
                 continue;

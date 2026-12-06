@@ -47,14 +47,16 @@ public static class IodineAspNetCoreServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Makes the registered <see cref="IValidator{T}"/> of <typeparamref name="T"/> available to Microsoft.Extensions.Validation.
+    /// Makes the registered validator of <typeparamref name="T"/> available to Microsoft.Extensions.Validation.
     /// </summary>
     /// <typeparam name="T">The type of the validated values.</typeparam>
     /// <param name="services">The service collection.</param>
     /// <returns>The same service collection.</returns>
     /// <remarks>
     /// The generated <c>AddIodineValidators()</c> calls this method for every generated validator. Call it yourself only
-    /// for a hand-written <see cref="IValidator{T}"/>. Calling it more than once for the same type has no further effect.
+    /// for a hand-written validator. Calling it more than once for the same type has no further effect.
+    /// Async validation resolves <see cref="IAsyncValidator{T}"/>, which every generated validator implements; synchronous
+    /// validation resolves <see cref="IValidator{T}"/>, which validators with async rules don't implement.
     /// </remarks>
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     public static IServiceCollection AddIodineValidatable<T>(this IServiceCollection services)

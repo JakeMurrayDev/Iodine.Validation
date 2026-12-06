@@ -287,7 +287,7 @@ internal static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor ParallelBlockStatement = Error(
         "IODINE0111",
         "Statement not allowed in a parallel block",
-        "A parallel block may contain only RuleFor and RuleForEach chains; '{0}' isn't allowed",
+        "A parallel block may contain only RuleFor, RuleForEach and RuleForEachValue chains; '{0}' isn't allowed",
         "The chains of a parallel block start together. Put conditions, rule sets, includes and object-level rules outside the block.");
 
     public static readonly DiagnosticDescriptor ParallelWithoutAsyncRules = new(

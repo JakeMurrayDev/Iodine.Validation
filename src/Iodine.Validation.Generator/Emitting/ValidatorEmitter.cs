@@ -103,6 +103,8 @@ internal static class ValidatorEmitter
         private Mode _mode;
         private Pass _pass;
         private ParallelScope? _scope;
+
+        private string _key = "__pair.Key";
         private int _counter;
         private int _memberIndent;
         private int _validateCases;
@@ -274,11 +276,16 @@ internal static class ValidatorEmitter
                 ChainModel chain = method.Chain;
                 _setPath = [.. method.SetPath];
                 w.Line();
-                string element = method.IsElement ? chain.ElementType + " __value, int __i, " : "";
-                w.Open("private async " + PendingCollector + " " + method.Name + "(" + _modelType + " __instance, " + element + Collector + " __collector, Sets __sets, " + Token + " __cancellationToken)");
+                bool keyed = method.IsElement && IsMap(chain);
+                string element = method.IsElement ? chain.ElementType + " __value, " + (keyed ? "TKey __key, " : "int __i, ") : "";
+                string generic = keyed ? "<TKey>" : "";
+                w.Open("private async " + PendingCollector + " " + method.Name + generic + "(" + _modelType + " __instance, " + element + Collector + " __collector, Sets __sets, " + Token + " __cancellationToken)" + (keyed ? " where TKey : notnull" : ""));
+
                 if (method.IsElement)
                 {
-                    WriteRules(w, chain, [.. chain.Rules.AsImmutableArray().Where(IsEmitted)], 0, CodeWriter.Literal(chain.Path), PathKind.Indexed);
+                    _key = keyed ? "__key" : "__pair.Key";
+                    WriteRules(w, chain, [.. chain.Rules.AsImmutableArray().Where(IsEmitted)], 0, CodeWriter.Literal(chain.Path), keyed ? PathKind.Keyed : PathKind.Indexed);
+                    _key = "__pair.Key";
                 }
                 else
                 {
@@ -837,7 +844,7 @@ internal static class ValidatorEmitter
             }
 
             string items = chain.IsForEach ? "__items" + _counter++ : "";
-            bool map = chain.CollectionKind is CollectionKind.MapEntries or CollectionKind.MapValues;
+            bool map = IsMap(chain);
             if (chain.IsForEach)
             {
                 conditions.Add(chain.ValueExpression + " is { } " + items);
@@ -906,10 +913,17 @@ internal static class ValidatorEmitter
             string degree = chain.MaxDegree.ToString(System.Globalization.CultureInfo.InvariantCulture);
             w.Line("var " + window + " = new " + Runtime + "ParallelWindow(__collector, " + degree + ");");
             w.Open("try");
+            string position = window + ".Started";
             if (chain.CollectionKind == CollectionKind.IndexedInterface)
             {
                 w.Open("for (int __i = 0; __i < " + items + ".Count; __i++)");
                 w.Line("var __value = " + items + "[__i];");
+            }
+            else if (IsMap(chain))
+            {
+                w.Open("foreach (var __pair in " + items + ")");
+                w.Line("var __value = __pair" + (chain.CollectionKind == CollectionKind.MapValues ? ".Value" : "") + ";");
+                position = "__pair.Key";
             }
             else
             {
@@ -920,7 +934,7 @@ internal static class ValidatorEmitter
             w.Line(window + " = await " + Runtime + "ParallelWindow.AwaitOldestAsync(" + window + ")" + Await + ";");
             w.Close();
             w.Line();
-            w.Line(window + ".Add(" + method + "(__instance, __value, " + window + ".Started, __collector.Fork(), __sets, __cancellationToken));");
+            w.Line(window + ".Add(" + method + "(__instance, __value, " + position + ", __collector.Fork(), __sets, __cancellationToken));");
             w.Close();
             w.Line();
             w.Line("__collector = await " + Runtime + "ParallelWindow.CompleteAsync(" + window + ")" + Await + ";");
@@ -1054,7 +1068,9 @@ internal static class ValidatorEmitter
             }
         }
 
-        private static string KeyPath(string path) => Runtime + "ValidationPath.Key(" + path + ", __pair.Key)";
+        private static bool IsMap(ChainModel chain) => chain.CollectionKind is CollectionKind.MapEntries or CollectionKind.MapValues;
+
+        private string KeyPath(string path) => Runtime + "ValidationPath.Key(" + path + ", " + _key + ")";
 
         private void WriteChild(CodeWriter w, ChainModel chain, List<RuleCallModel> rules, int index, string path, PathKind kind)
         {

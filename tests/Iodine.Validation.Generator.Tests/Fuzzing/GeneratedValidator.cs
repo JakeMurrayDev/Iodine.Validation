@@ -100,6 +100,14 @@ internal sealed class GeneratedValidator : IDisposable
         return (ValidationResult)validate.Invoke(instance, [model, sets])!;
     }
 
+    public static string[] Scenario(string source, string scenario)
+    {
+        using GeneratedValidator loaded = Load(source, probe: false);
+        Type type = loaded._assembly.GetType("FuzzOut.Scenarios", throwOnError: true)!;
+        var pending = (Task<ValidationResult>)type.GetMethod(scenario)!.Invoke(null, null)!;
+        return [.. pending.GetAwaiter().GetResult().Errors.ToArray().Select(static e => e.Path + ":" + e.Code)];
+    }
+
     public static Compilation CompileClean(string source)
     {
         CSharpCompilation input = CSharpCompilation.Create(

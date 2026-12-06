@@ -30,4 +30,15 @@ public class BlazorEditContextTests
         (await context.ValidateAsync(TestContext.Current.CancellationToken)).Should().BeTrue();
         context.GetValidationMessages().Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task Async_rules_run_through_EditContext_ValidateAsync()
+    {
+        using ServiceProvider services = new ServiceCollection().AddIodineValidators().BuildServiceProvider();
+        var context = new EditContext(new Registration("taken", "ada@example.com"));
+        using IDisposable subscription = context.EnableDataAnnotationsValidation(services);
+
+        (await context.ValidateAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
+        context.GetValidationMessages(context.Field(nameof(Registration.UserName))).Should().Equal("User name is taken.");
+    }
 }

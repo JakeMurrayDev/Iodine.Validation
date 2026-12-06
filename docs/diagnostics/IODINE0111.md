@@ -2,7 +2,7 @@
 
 ## Trigger
 
-A `Parallel` block contains something other than `RuleFor` and `RuleForEach` chains. The chains of a block start together and are joined in declaration order; conditions, rule sets, includes and object-level rules don't fit that shape (ADR 0027).
+A `Parallel` block contains something other than `RuleFor`, `RuleForEach` and `RuleForEachValue` chains. The chains of a block start together and are joined in declaration order; conditions, rule sets, includes and object-level rules don't fit that shape (ADR 0027).
 
 ## Example
 

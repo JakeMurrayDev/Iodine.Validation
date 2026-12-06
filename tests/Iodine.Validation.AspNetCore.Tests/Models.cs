@@ -87,3 +87,25 @@ public sealed partial class BasketValidator(SkuCatalog catalog) : Validator<Bask
 
     public SkuCatalog Catalog => catalog;
 }
+
+public sealed record Registration(string UserName, string Email);
+
+public static class UserDirectory
+{
+    public static async ValueTask<bool> IsFree(string? userName, CancellationToken cancellationToken)
+    {
+        await Task.Yield();
+        cancellationToken.ThrowIfCancellationRequested();
+        return userName != "taken";
+    }
+}
+
+[Validator]
+public sealed partial class RegistrationValidator : Validator<Registration>
+{
+    static void Rules(RuleSet<Registration> r)
+    {
+        r.RuleFor(x => x.UserName).NotEmpty().MustAsync(UserDirectory.IsFree).WithMessage("User name is taken.");
+        r.RuleFor(x => x.Email).EmailAddress();
+    }
+}
