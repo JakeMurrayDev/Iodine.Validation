@@ -6,8 +6,8 @@
 | [0002](0002-custom-checks-without-delegates.md) | Custom checks: method groups and inlined lambdas, no delegates |
 | [0003](0003-sync-first-async-before-release.md) | Sync first; async before release |
 | [0004](0004-validation-result-struct-and-union.md) | ValidationResult: zero-allocation struct, non-boxing union on .NET 11 |
-| [0005](0005-sealed-instance-validators-and-di.md) | Sealed instance validators with compile-time DI registration |
-| [0006](0006-explicit-composition-shared-collector.md) | Explicit composition, auto-resolved children, one shared error collector |
+| [0005](0005-sealed-instance-validators-and-di.md) | Sealed instance validators with compile-time DI registration (lifetime superseded by 0025) |
+| [0006](0006-explicit-composition-shared-collector.md) | Explicit composition, auto-resolved children, one shared error collector (`ValidateInto` accessibility superseded by 0024) |
 | [0007](0007-struct-errors-and-lazy-messages.md) | Struct errors referencing per-rule descriptors; lazy, localizable messages |
 | [0008](0008-execution-modes-and-cascade.md) | Execution modes and cascade defaults |
 | [0009](0009-severity.md) | Severity: Error, Warning, Info |
@@ -25,5 +25,7 @@
 | [0021](0021-protobuf-support.md) | Protobuf support |
 | [0022](0022-project-layout-and-conventions.md) | Project layout, targets, licensing, versioning |
 | [0023](0023-automated-guardrails-over-written-guidance.md) | Automated guardrails over written guidance |
+| [0024](0024-public-validate-into-and-cross-assembly-composition.md) | Public `ValidateInto`; composition across assemblies |
+| [0025](0025-core-validator-lifetime.md) | A core `ValidatorLifetime` enumeration for DI registration |
 
 Format: Status, Date, Context (when needed), Decision, Alternatives considered, Consequences. Supersede rather than edit accepted ADRs once implementation begins.
