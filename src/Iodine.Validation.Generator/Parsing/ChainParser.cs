@@ -38,11 +38,38 @@ internal static class ChainParser
         string? displayName = null;
         bool stop = true;
         bool includeValue = context.Settings.IncludeValues;
+        CaseSwitchParser? cases = null;
+        Draft? casesDraft = null;
+        bool casesClosed = false;
 
         foreach (FluentCall call in calls.Skip(1))
         {
+            if (call.Name != "Case" && cases is not null && !IsChainOption(call.Name))
+            {
+                casesDraft!.Cases = cases.Build();
+                cases = null;
+                casesClosed = true;
+            }
+
             switch (call.Name)
             {
+                case "Case":
+                    sawRule = true;
+                    if (cases is null)
+                    {
+                        if (casesClosed)
+                        {
+                            context.Report(DiagnosticDescriptors.CasesNotContiguous, call.NameSyntax);
+                        }
+
+                        cases = new CaseSwitchParser(context, valueType, inChain: true);
+                        casesDraft = Draft.ForCases();
+                        drafts.Add(casesDraft);
+                    }
+
+                    cases.Add(call, scope);
+                    break;
+
                 case "When" or "Unless":
                     if (sawRule)
                     {
@@ -90,6 +117,11 @@ internal static class ChainParser
             }
         }
 
+        if (cases is not null)
+        {
+            casesDraft!.Cases = cases.Build();
+        }
+
         if (!sawRule)
         {
             context.Report(DiagnosticDescriptors.EmptyRuleChain, root.Invocation, selector.MemberPath);
@@ -102,6 +134,10 @@ internal static class ChainParser
             if (draft.Child is not null)
             {
                 rules.Add(new RuleCallModel(RuleCallKind.Child, null, null, draft.Child));
+            }
+            else if (draft.Cases is not null)
+            {
+                rules.Add(new RuleCallModel(RuleCallKind.Cases, null, null, null, draft.Cases));
             }
             else if (draft.FailureCondition is not null)
             {
@@ -225,7 +261,7 @@ internal static class ChainParser
 
     private static void ApplyRuleModifier(ParserContext context, FluentCall call, Draft? target)
     {
-        if (target is null || target.Child is not null)
+        if (target is null || target.Child is not null || target.IsCases)
         {
             context.Report(DiagnosticDescriptors.ModifierWithoutRule, call.NameSyntax, call.Name);
             return;
@@ -279,6 +315,8 @@ internal static class ChainParser
         return null;
     }
 
+    private static bool IsChainOption(string name) => name is "WithName" or "Cascade" or "IncludeValue";
+
     private static EquatableArray<string> Keys(string member, string type, string code) =>
         new([member + "_" + code + "_Error", type + "_" + code + "_Error", code + "_Error"]);
 
@@ -331,6 +369,12 @@ internal static class ChainParser
         public static Draft Check(string failureCondition, string methodName, string? code, string? message, List<RuleArgModel> args) =>
             new() { FailureCondition = failureCondition, MethodName = methodName, RuleCode = code, RuleMessage = message, Args = args };
 
+        public CaseSwitchModel? Cases { get; set; }
+
+        public bool IsCases { get; private set; }
+
         public static Draft ForChild(ChildModel child) => new() { Child = child };
+
+        public static Draft ForCases() => new() { IsCases = true };
     }
 }

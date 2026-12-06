@@ -193,6 +193,50 @@ internal static class DiagnosticDescriptors
         "ErrorMessage placeholder has no equivalent",
         "The ErrorMessage of '[{0}]' on '{1}' uses the placeholder '{2}', which the lowered rule has no value for",
         "Numbered placeholders in a DataAnnotations ErrorMessage are translated to named rule arguments. A placeholder the attribute doesn't define is kept as written.");
+    public static readonly DiagnosticDescriptor CaseNotAUnionCase = Error(
+        "IODINE0120",
+        "Case type is not a case of the union",
+        "'{0}' is not a case type of union '{1}', whose cases are {2}",
+        "A Case<T> block on a union must name one of the union's case types: the parameter types of its public single-parameter constructors.");
+
+    public static readonly DiagnosticDescriptor CaseNotDerived = Error(
+        "IODINE0121",
+        "Case type doesn't derive from the value type",
+        "'{0}' doesn't derive from or implement '{1}', so Case<{0}> can never match",
+        "A Case<T> block on a class hierarchy must name a type that derives from or implements the validated type.");
+
+    public static readonly DiagnosticDescriptor DuplicateCase = Error(
+        "IODINE0122",
+        "Duplicate case",
+        "'{0}' already has a Case block in this switch",
+        "Each type can have at most one Case block in a switch.");
+
+    public static readonly DiagnosticDescriptor UnreachableCase = Error(
+        "IODINE0123",
+        "Unreachable case",
+        "Case<{0}> never runs because Case<{1}> above it matches every '{0}'",
+        "Cases are tested in order and at most one runs, so a case after a case for one of its base types never runs.");
+
+    public static readonly DiagnosticDescriptor MissingUnionCases = new(
+        "IODINE0124",
+        "Union cases without a Case block",
+        "The Case blocks for union '{0}' don't handle {1}",
+        Category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "Every case type of a union needs a Case block. Acknowledge a case that needs no rules with .Case<T>(_ => { }).");
+
+    public static readonly DiagnosticDescriptor CasesNotContiguous = Error(
+        "IODINE0125",
+        "Case blocks are not consecutive",
+        "This Case block is separated from the Case blocks above it; put all Case blocks of a switch together",
+        "Consecutive Case blocks form one switch in which at most one case runs, so a switch's Case blocks must be written together.");
+
+    public static readonly DiagnosticDescriptor RuleSetInChainCase = Error(
+        "IODINE0126",
+        "RuleSet inside a Case block of a rule chain",
+        "A RuleSet block can't appear inside a Case block of a rule chain; put the whole rule chain inside the RuleSet block",
+        "A rule chain belongs to a single rule set, so the Case blocks of a chain can't declare rule sets of their own.");
 
     private static readonly ImmutableArray<DiagnosticDescriptor> Own =
     [
@@ -226,6 +270,13 @@ internal static class DiagnosticDescriptors
         DataAnnotationNotLowerable,
         NoDataAnnotations,
         ErrorMessagePlaceholderNotMapped,
+        CaseNotAUnionCase,
+        CaseNotDerived,
+        DuplicateCase,
+        UnreachableCase,
+        MissingUnionCases,
+        CasesNotContiguous,
+        RuleSetInChainCase,
     ];
 
     public static ImmutableArray<DiagnosticDescriptor> All => Own;

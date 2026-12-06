@@ -9,8 +9,8 @@ namespace Iodine.Validation.Generator;
 internal sealed class ParserContext
 {
     private readonly ImmutableArray<DiagnosticModel>.Builder _diagnostics;
-    private readonly ImmutableArray<StaticArgModel>.Builder _staticArgs = ImmutableArray.CreateBuilder<StaticArgModel>();
-    private readonly List<string> _setNames = [];
+    private readonly ImmutableArray<StaticArgModel>.Builder _staticArgs;
+    private readonly List<string> _setNames;
 
     public ParserContext(
         Compilation compilation,
@@ -27,7 +27,23 @@ internal sealed class ParserContext
         ModelType = modelType;
         Settings = settings;
         _diagnostics = diagnostics;
+        _staticArgs = ImmutableArray.CreateBuilder<StaticArgModel>();
+        _setNames = [];
         CancellationToken = cancellationToken;
+    }
+
+    private ParserContext(ParserContext parent, ITypeSymbol modelType, bool inChainCase)
+    {
+        Compilation = parent.Compilation;
+        SemanticModel = parent.SemanticModel;
+        Validator = parent.Validator;
+        ModelType = modelType;
+        Settings = parent.Settings;
+        _diagnostics = parent._diagnostics;
+        _staticArgs = parent._staticArgs;
+        _setNames = parent._setNames;
+        CancellationToken = parent.CancellationToken;
+        InChainCase = inChainCase;
     }
 
     public Compilation Compilation { get; }
@@ -41,6 +57,8 @@ internal sealed class ParserContext
     public string ModelTypeName => ModelType.Name;
 
     public ValidatorSettings Settings { get; }
+
+    public bool InChainCase { get; }
 
     public CancellationToken CancellationToken { get; }
 
@@ -70,6 +88,8 @@ internal sealed class ParserContext
             _staticArgs.RemoveAt(_staticArgs.Count - 1);
         }
     }
+
+    public ParserContext ForCase(ITypeSymbol caseType, bool inChainCase) => new(this, caseType, InChainCase || inChainCase);
 
     public void AddSetName(string name)
     {

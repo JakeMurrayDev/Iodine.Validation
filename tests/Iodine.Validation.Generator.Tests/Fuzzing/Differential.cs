@@ -43,7 +43,16 @@ internal static class Differential
             m.Parts is null ? "null!" : m.Parts.GetType().Name + "[" + string.Join(", ", m.Parts.Select(Item)) + "]",
             m.Labels is null ? "null!" : m.Labels.GetType().Name + "[" + string.Join(", ", m.Labels.Select(Literal)) + "]",
             "(FuzzAccess)" + Literal((int)m.Access))
-        + ")";
+        + ") with { Pet = " + (m.Pet is null ? "null" : "new " + m.Pet) + ", Choice = " + Union(m.Choice.Value) + ", Slot = " + (m.Slot is { } slot ? Union(slot.Value) : "null") + " }";
+
+    private static string Union(object? value) => value switch
+    {
+        null => "default",
+        FuzzItem item => "new(" + Item(item) + ")",
+        FuzzInner inner => "new(new FuzzInner(" + Literal(inner.Code) + ", " + Literal(inner.Level) + "))",
+        int number => "new(" + Literal(number) + ")",
+        _ => value.ToString()!,
+    };
 
     private static void Compare(ValidatorSpec spec, GeneratedValidator validator, FuzzModel model, int sets, IReadOnlyCollection<string> setNames)
     {

@@ -29,5 +29,6 @@
 | [0025](0025-core-validator-lifetime.md) | A core `ValidatorLifetime` enumeration for DI registration |
 | [0026](0026-awesomeassertions-and-nsubstitute.md) | AwesomeAssertions for assertions, NSubstitute for mocking |
 | [0029](0029-dataannotations-lowering-details-and-key-selectors.md) | DataAnnotations lowering in detail; key-selector rule arguments |
+| [0028](0028-case-blocks-are-rule-sets.md) | Case blocks are rule sets of the case type |
 
 Format: Status, Date, Context (when needed), Decision, Alternatives considered, Consequences. Supersede rather than edit accepted ADRs once implementation begins.

@@ -21,6 +21,9 @@ internal enum ValueKind
     TagArray,
     PartList,
     LabelSequence,
+    Pet,
+    Choice,
+    Slot,
 }
 
 internal readonly record struct Reach(bool Reached, object? Value);
@@ -42,7 +45,7 @@ internal sealed record Condition(Predicate Predicate, bool Unless)
     public bool Holds(object instance) => Predicate.Eval(instance) != Unless;
 }
 
-internal sealed record RuleCall(string Call, string Code, Func<object, object?, bool>? Passes, ValidatorSpec? Child)
+internal sealed record RuleCall(string Call, string Code, Func<object, object?, bool>? Passes, ValidatorSpec? Child, CaseSwitch? Cases = null)
 {
     public override string ToString() => Call;
 }
@@ -79,6 +82,32 @@ internal sealed record BlockNode(Condition Condition, Node[] Children) : Node;
 internal sealed record SetNode(string Name, Node[] Children) : Node;
 
 internal sealed record IncludeNode(ValidatorSpec Validator) : Node;
+
+internal sealed record CaseBranch(Type Type, Node[] Children)
+{
+    public string TypeName => Type.Name;
+
+    public string ToSource(string parameter) => "Case<" + (Type == typeof(int) ? "int" : TypeName) + ">(" + (Children.Length == 0 ? "_" : parameter) + " =>";
+}
+
+internal sealed record CaseSwitch(Func<object?, object?> Subject, CaseBranch[] Branches)
+{
+    public CaseBranch? Match(object? value, out object? caseValue)
+    {
+        caseValue = value is null ? null : Subject(value);
+        foreach (CaseBranch branch in Branches)
+        {
+            if (branch.Type.IsInstanceOfType(caseValue))
+            {
+                return branch;
+            }
+        }
+
+        return null;
+    }
+}
+
+internal sealed record CaseNode(CaseSwitch Cases) : Node;
 
 internal sealed record ValidatorSpec(
     string ClassName,
@@ -176,6 +205,18 @@ internal sealed record ValidatorSpec(
 
                 foreach (ChainRule rule in chain.Rules)
                 {
+                    if (rule.Call.Cases is { } cases)
+                    {
+                        foreach (CaseBranch branch in cases.Branches)
+                        {
+                            sb.AppendLine().Append(indent).Append("    .").Append(branch.ToSource("c" + depth)).AppendLine();
+                            Block(sb, branch.Children, "c" + depth, depth + 1, "})");
+                            sb.Length -= Environment.NewLine.Length;
+                        }
+
+                        continue;
+                    }
+
                     sb.Append('.').Append(rule.Call.Call);
                     AppendModifiers(sb, rule.Severity, rule.WithCode, rule.WithMessage);
                 }
@@ -227,10 +268,19 @@ internal sealed record ValidatorSpec(
             case IncludeNode include:
                 sb.Append(indent).Append(parameter).Append(".Include<").Append(include.Validator.ClassName).AppendLine(">();");
                 break;
+
+            case CaseNode caseNode:
+                foreach (CaseBranch branch in caseNode.Cases.Branches)
+                {
+                    sb.Append(indent).Append(parameter).Append('.').Append(branch.ToSource("c" + depth)).AppendLine();
+                    Block(sb, branch.Children, "c" + depth, depth);
+                }
+
+                break;
         }
     }
 
-    private static void Block(StringBuilder sb, Node[] children, string parameter, int depth)
+    private static void Block(StringBuilder sb, Node[] children, string parameter, int depth, string terminator = "});")
     {
         string indent = new(' ', depth * 4);
         sb.Append(indent).AppendLine("{");
@@ -239,7 +289,7 @@ internal sealed record ValidatorSpec(
             Statement(sb, child, parameter, depth + 1);
         }
 
-        sb.Append(indent).AppendLine("});");
+        sb.Append(indent).AppendLine(terminator);
     }
 
     private static void AppendModifiers(StringBuilder sb, Severity severity, string? code, string? message)

@@ -38,6 +38,21 @@ if (!DataAnnotationsSample.Run())
     return 1;
 }
 
+string[] caseIssues =
+[
+    .. PaymentValidator.Instance.Validate(new Card("1")).Errors.ToArray().Select(static e => e.Path),
+    .. PaymentValidator.Instance.Validate(new Cash(-1)).Errors.ToArray().Select(static e => e.Path),
+    .. ShipmentValidator.Instance.Validate(new Shipment(new Courier(""), new Cash(5))).Errors.ToArray().Select(static e => e.Path),
+];
+string[] expectedCaseIssues = ["Number", "Amount", "Carrier.Name"];
+if (!expectedCaseIssues.AsSpan().SequenceEqual(caseIssues)
+    || !PaymentValidator.Instance.IsValid(new Cash(5))
+    || !ShipmentValidator.Instance.IsValid(new Shipment(new Pickup(), new Card("1234"))))
+{
+    Console.WriteLine("AOT FAILED: case paths were " + string.Join(", ", caseIssues));
+    return 1;
+}
+
 Console.WriteLine("AOT OK");
 return 0;
 
@@ -86,5 +101,39 @@ internal sealed partial class OrderValidator : Validator<Order>
         r.RuleFor(x => x.Shipping).NotNull().SetValidator<AddressValidator>();
         r.RuleForEach(x => x.Lines).SetValidator<OrderLineValidator>();
         r.RuleFor(x => x.Status).IsInEnum();
+    }
+}
+
+internal sealed record Card(string Number);
+
+internal readonly record struct Cash(decimal Amount);
+
+internal union Payment(Card, Cash);
+
+internal abstract record Carrier;
+
+internal sealed record Courier(string Name) : Carrier;
+
+internal sealed record Pickup : Carrier;
+
+internal sealed record Shipment(Carrier Carrier, Payment Payment);
+
+[Validator]
+internal sealed partial class PaymentValidator : Validator<Payment>
+{
+    static void Rules(RuleSet<Payment> r)
+    {
+        r.Case<Card>(c => c.RuleFor(x => x.Number).Length(4, 4));
+        r.Case<Cash>(c => c.RuleFor(x => x.Amount).GreaterThan(0m));
+    }
+}
+
+[Validator]
+internal sealed partial class ShipmentValidator : Validator<Shipment>
+{
+    static void Rules(RuleSet<Shipment> r)
+    {
+        r.RuleFor(x => x.Carrier).NotNull().Case<Courier>(c => c.RuleFor(x => x.Name).NotEmpty());
+        r.RuleFor(x => x.Payment).SetValidator<PaymentValidator>();
     }
 }

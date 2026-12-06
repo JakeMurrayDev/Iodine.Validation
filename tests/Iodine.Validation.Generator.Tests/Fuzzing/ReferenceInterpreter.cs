@@ -55,7 +55,14 @@ internal static class ReferenceInterpreter
         collection + "[" + index.ToString(CultureInfo.InvariantCulture) + "]"
         + (child.Length == 0 ? "" : child[0] == '[' ? child : "." + child);
 
-    private sealed class Run(ValidatorSpec spec, object instance, IReadOnlyCollection<string> sets)
+    private static List<Issue> ValidateCase(ValidatorSpec spec, CaseBranch branch, object instance, IReadOnlyCollection<string> sets, string[] enclosingSets)
+    {
+        var run = new Run(spec with { ModelType = branch.TypeName, Nodes = branch.Children }, instance, sets, enclosingSets);
+        run.Execute();
+        return run.Issues;
+    }
+
+    private sealed class Run(ValidatorSpec spec, object instance, IReadOnlyCollection<string> sets, string[]? enclosingSets = null)
     {
         private readonly List<(ObjectNode Rule, bool Active)> _objectRules = [];
         private bool _stopped;
@@ -66,7 +73,7 @@ internal static class ReferenceInterpreter
 
         public void Execute()
         {
-            Walk(spec.Nodes, [Default], conditionsHold: true);
+            Walk(spec.Nodes, enclosingSets ?? [Default], conditionsHold: true);
             if (_stopped)
             {
                 return;
@@ -118,6 +125,14 @@ internal static class ReferenceInterpreter
                     case SetNode inner:
                         Walk(inner.Children, enclosingSets is [Default] ? [inner.Name] : [.. enclosingSets, inner.Name], conditionsHold);
                         break;
+                    case CaseNode caseNode:
+                        if (conditionsHold && caseNode.Cases.Match(instance, out object? caseValue) is { } branch)
+                        {
+                            Issues.AddRange(ValidateCase(spec, branch, caseValue!, sets, enclosingSets));
+                            _stopped = spec.StopOnFirstFailure && ErrorCount != 0;
+                        }
+
+                        break;
                     case IncludeNode include:
                         if (active)
                         {
@@ -163,6 +178,28 @@ internal static class ReferenceInterpreter
             bool includeValue = chain.IncludeValue || spec.IncludeValues;
             foreach (ChainRule rule in chain.Rules)
             {
+                if (rule.Call.Cases is { } cases)
+                {
+                    if (cases.Match(value, out object? caseValue) is not { } branch)
+                    {
+                        continue;
+                    }
+
+                    List<Issue> nested = ValidateCase(spec, branch, caseValue!, sets, []);
+                    foreach (Issue issue in nested)
+                    {
+                        string nestedPath = index is { } i ? Index(path, i, issue.Path) : Combine(path, issue.Path);
+                        Issues.Add(issue with { Path = nestedPath });
+                    }
+
+                    if (!chain.Continue && nested.Exists(static i => i.Severity == Severity.Error))
+                    {
+                        return;
+                    }
+
+                    continue;
+                }
+
                 if (rule.Call.Child is { } child)
                 {
                     if (value is null)

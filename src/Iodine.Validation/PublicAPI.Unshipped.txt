@@ -33,6 +33,7 @@ Iodine.Validation.IObjectRuleBuilder<T>.WithName(string! displayName) -> Iodine.
 Iodine.Validation.IObjectRuleBuilder<T>.WithSeverity(Iodine.Validation.Severity severity) -> Iodine.Validation.IObjectRuleBuilder<T>!
 Iodine.Validation.IRuleBuilder<T, TProperty>
 Iodine.Validation.IRuleBuilder<T, TProperty>.Cascade(Iodine.Validation.Cascade mode) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+Iodine.Validation.IRuleBuilder<T, TProperty>.Case<TCase>(System.Action<Iodine.Validation.RuleSet<TCase>!>! rules) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
 Iodine.Validation.IRuleBuilder<T, TProperty>.IncludeValue() -> Iodine.Validation.IRuleBuilder<T, TProperty>!
 Iodine.Validation.IRuleBuilder<T, TProperty>.Must(System.Func<T, TProperty, bool>! predicate) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
 Iodine.Validation.IRuleBuilder<T, TProperty>.Must(System.Func<TProperty, bool>! predicate) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
@@ -84,6 +85,7 @@ Iodine.Validation.RuleDescriptor.PropertyName.get -> string!
 Iodine.Validation.RuleDescriptor.RuleDescriptor(string! code, string! displayName, string! propertyName, string! defaultTemplate, Iodine.Validation.Severity severity, string![]! localizationKeys, Iodine.Validation.RuleArg[]! args, string? comparisonName = null) -> void
 Iodine.Validation.RuleDescriptor.Severity.get -> Iodine.Validation.Severity
 Iodine.Validation.RuleSet<T>
+Iodine.Validation.RuleSet<T>.Case<TCase>(System.Action<Iodine.Validation.RuleSet<TCase>!>! rules) -> void
 Iodine.Validation.RuleSet<T>.Include<TValidator>() -> void
 Iodine.Validation.RuleSet<T>.Must(System.Func<T, bool>! predicate) -> Iodine.Validation.IObjectRuleBuilder<T>!
 Iodine.Validation.RuleSet<T>.RuleFor<TProperty>(System.Func<T, TProperty>! selector) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
