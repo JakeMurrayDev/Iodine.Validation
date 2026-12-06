@@ -1,0 +1,63 @@
+syntax = "proto3";
+
+package iodine.tests;
+
+option csharp_namespace = "Iodine.Validation.Tests.Protos";
+
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+
+enum OrderStatus {
+  ORDER_STATUS_UNSPECIFIED = 0;
+  ORDER_STATUS_PENDING = 1;
+  ORDER_STATUS_SHIPPED = 2;
+}
+
+message Address {
+  string street_line = 1;
+  string city = 2;
+  string postal_code = 3;
+}
+
+message OrderLine {
+  string sku = 1;
+  int32 quantity = 2;
+}
+
+message Card {
+  string card_number = 1;
+}
+
+message BankTransfer {
+  string iban = 1;
+}
+
+message Order {
+  string order_id = 1;
+  optional string customer_note = 2;
+  optional int32 priority = 3;
+  Address shipping_address = 4;
+  repeated OrderLine lines = 5;
+  map<string, string> labels = 6;
+  OrderStatus status = 7;
+  google.protobuf.StringValue coupon_code = 8;
+  google.protobuf.Int32Value max_items = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Duration delivery_window = 11;
+  oneof payment {
+    Card card = 12;
+    BankTransfer bank_transfer = 13;
+    string voucher_code = 14;
+  }
+  string display_name = 15 [json_name = "title"];
+  repeated string tags = 16;
+  map<string, OrderLine> lines_by_sku = 17;
+
+  message Note {
+    string note_text = 1;
+  }
+
+  repeated Note notes = 18;
+  google.protobuf.Timestamp ship_by = 19;
+}

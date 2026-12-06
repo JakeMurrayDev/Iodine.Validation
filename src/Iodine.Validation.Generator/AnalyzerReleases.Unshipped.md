@@ -38,3 +38,8 @@ IODINE0104 | Iodine.Validation | Error | RuleStubDiagnostics
 IODINE0105 | Iodine.Validation | Error | RuleStubDiagnostics
 IODINE0106 | Iodine.Validation | Error | RuleStubDiagnostics
 IODINE0107 | Iodine.Validation | Error | RuleStubDiagnostics
+IODINE0160 | Iodine.Validation | Warning | OneOf doesn't handle every case
+IODINE0161 | Iodine.Validation | Error | OneOf handles a case twice
+IODINE0162 | Iodine.Validation | Warning | NotNull on a protobuf field without presence
+IODINE0163 | Iodine.Validation | Error | OneOf case must be a constant
+IODINE0164 | Iodine.Validation | Error | Otherwise must be the last call of OneOf

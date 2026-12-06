@@ -26,7 +26,7 @@ internal static class RulesParser
             isGeneric |= !t.TypeParameters.IsEmpty;
         }
 
-        ValidatorSettings settings = ValidatorSettings.Read(context.Attributes, compilation);
+        ValidatorSettings settings = ValidatorSettings.Read(context.Attributes, compilation, cancellationToken);
         var model = new ValidatorModel(
             ns,
             new EquatableArray<TypeDeclarationModel>(chain.ToImmutable()),
@@ -165,7 +165,7 @@ internal static class RulesParser
 
     private static void ReportMutableModel(ITypeSymbol modelType, ClassDeclarationSyntax declaration, ImmutableArray<DiagnosticModel>.Builder diagnostics)
     {
-        if (modelType is ITypeParameterSymbol)
+        if (modelType is ITypeParameterSymbol || ProtoSymbols.IsMessage(modelType))
         {
             return;
         }
