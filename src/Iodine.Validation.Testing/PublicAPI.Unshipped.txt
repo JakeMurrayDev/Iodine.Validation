@@ -1,1 +1,32 @@
 #nullable enable
+Iodine.Validation.Testing.IssueAssertion
+Iodine.Validation.Testing.IssueAssertion.And.get -> Iodine.Validation.ValidationResult
+Iodine.Validation.Testing.IssueAssertion.Matches.get -> System.Collections.Generic.IReadOnlyList<Iodine.Validation.ValidationError>!
+Iodine.Validation.Testing.IssueAssertion.Only() -> Iodine.Validation.ValidationResult
+Iodine.Validation.Testing.IssueAssertion.Single() -> Iodine.Validation.ValidationError
+Iodine.Validation.Testing.IssueAssertion.WithArgument(string! name, object? value) -> Iodine.Validation.Testing.IssueAssertion!
+Iodine.Validation.Testing.IssueAssertion.WithAttemptedValue(object? expected) -> Iodine.Validation.Testing.IssueAssertion!
+Iodine.Validation.Testing.IssueAssertion.WithCode(string! code) -> Iodine.Validation.Testing.IssueAssertion!
+Iodine.Validation.Testing.IssueAssertion.WithDisplayName(string! displayName) -> Iodine.Validation.Testing.IssueAssertion!
+Iodine.Validation.Testing.IssueAssertion.WithMessage(string! expected, Iodine.Validation.IValidationMessageFormatter? formatter = null, System.Globalization.CultureInfo? culture = null) -> Iodine.Validation.Testing.IssueAssertion!
+Iodine.Validation.Testing.IssueAssertion.WithMessageContaining(string! expected, Iodine.Validation.IValidationMessageFormatter? formatter = null, System.Globalization.CultureInfo? culture = null) -> Iodine.Validation.Testing.IssueAssertion!
+Iodine.Validation.Testing.IssueAssertion.WithSeverity(Iodine.Validation.Severity severity) -> Iodine.Validation.Testing.IssueAssertion!
+Iodine.Validation.Testing.ValidationAssertionException
+Iodine.Validation.Testing.ValidationAssertionException.ValidationAssertionException() -> void
+Iodine.Validation.Testing.ValidationAssertionException.ValidationAssertionException(string! message) -> void
+Iodine.Validation.Testing.ValidationAssertionException.ValidationAssertionException(string! message, System.Exception? innerException) -> void
+Iodine.Validation.Testing.ValidationResultAssertions
+Iodine.Validation.Testing.ValidatorAssertions
+static Iodine.Validation.Testing.ValidationResultAssertions.ShouldHaveError(this Iodine.Validation.ValidationResult result, string! path, string? code = null) -> Iodine.Validation.Testing.IssueAssertion!
+static Iodine.Validation.Testing.ValidationResultAssertions.ShouldHaveErrors(this Iodine.Validation.ValidationResult result) -> Iodine.Validation.ValidationResult
+static Iodine.Validation.Testing.ValidationResultAssertions.ShouldHaveInfo(this Iodine.Validation.ValidationResult result, string! path, string? code = null) -> Iodine.Validation.Testing.IssueAssertion!
+static Iodine.Validation.Testing.ValidationResultAssertions.ShouldHaveIssue(this Iodine.Validation.ValidationResult result, string! path, string? code = null) -> Iodine.Validation.Testing.IssueAssertion!
+static Iodine.Validation.Testing.ValidationResultAssertions.ShouldHaveWarning(this Iodine.Validation.ValidationResult result, string! path, string? code = null) -> Iodine.Validation.Testing.IssueAssertion!
+static Iodine.Validation.Testing.ValidationResultAssertions.ShouldNotHaveError(this Iodine.Validation.ValidationResult result, string! path, string? code = null) -> Iodine.Validation.ValidationResult
+static Iodine.Validation.Testing.ValidationResultAssertions.ShouldNotHaveErrors(this Iodine.Validation.ValidationResult result) -> Iodine.Validation.ValidationResult
+static Iodine.Validation.Testing.ValidationResultAssertions.ShouldNotHaveErrorsUnder(this Iodine.Validation.ValidationResult result, string! prefix) -> Iodine.Validation.ValidationResult
+static Iodine.Validation.Testing.ValidationResultAssertions.ShouldNotHaveIssue(this Iodine.Validation.ValidationResult result, string! path, string? code = null) -> Iodine.Validation.ValidationResult
+static Iodine.Validation.Testing.ValidationResultAssertions.ShouldNotHaveIssues(this Iodine.Validation.ValidationResult result) -> Iodine.Validation.ValidationResult
+static Iodine.Validation.Testing.ValidationResultAssertions.ShouldNotHaveWarning(this Iodine.Validation.ValidationResult result, string! path, string? code = null) -> Iodine.Validation.ValidationResult
+static Iodine.Validation.Testing.ValidatorAssertions.ShouldAccept<T>(this Iodine.Validation.IValidator<T>! validator, in T value) -> Iodine.Validation.Validated<T>
+static Iodine.Validation.Testing.ValidatorAssertions.ShouldReject<T>(this Iodine.Validation.IValidator<T>! validator, in T value) -> Iodine.Validation.ValidationResult
