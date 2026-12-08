@@ -4,7 +4,7 @@ Severity: Warning
 
 ## Cause
 
-`r.IncludeDataAnnotations()` found a `ValidationAttribute` that it doesn't lower to a rule: a custom subclass of `ValidationAttribute` (including subclasses of the built-in attributes), a built-in attribute outside the supported set (such as `[CreditCard]`, `[FileExtensions]` or `[CustomValidation]`), or any validation attribute applied to the type itself. Running these would need attribute instances, reflection and a `ValidationContext` at runtime, so they aren't checked (ADR 0013, ADR 0029). The diagnostic is reported on the `IncludeDataAnnotations()` call and names the attribute and the member.
+`r.IncludeDataAnnotations()` found a `ValidationAttribute` that it doesn't lower to a rule: a custom subclass of `ValidationAttribute` (including subclasses of the built-in attributes), a built-in attribute outside the supported set (such as `[FileExtensions]` or `[CustomValidation]`), or any validation attribute applied to the type itself. Running these would need attribute instances, reflection and a `ValidationContext` at runtime, so they aren't checked (ADR 0013, ADR 0029). The diagnostic is reported on the `IncludeDataAnnotations()` call and names the attribute and the member.
 
 ## Example
 

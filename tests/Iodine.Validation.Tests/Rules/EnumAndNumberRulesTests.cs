@@ -37,6 +37,44 @@ public class EnumAndNumberRulesTests
     }
 
     [Theory]
+    [InlineData("Red", true, true)]
+    [InlineData("Blue", true, true)]
+    [InlineData("red", true, false)]
+    [InlineData("red", false, true)]
+    [InlineData("BLUE", false, true)]
+    [InlineData("Purple", false, false)]
+    [InlineData("1", false, false)]
+    [InlineData("-1", false, false)]
+    [InlineData("Red,Blue", false, false)]
+    [InlineData(" Red", false, false)]
+    [InlineData("Red ", false, false)]
+    [InlineData("", false, false)]
+    public void IsEnumName_accepts_only_names(string value, bool caseSensitive, bool expected)
+    {
+        EnumRules.IsEnumName<Color>(value, caseSensitive).Should().Be(expected);
+        EnumRules.IsEnumName(value, typeof(Color), caseSensitive).Should().Be(expected);
+    }
+
+    [Fact]
+    public void IsEnumName_is_case_sensitive_by_default_and_passes_null()
+    {
+        EnumRules.IsEnumName<Color>("Green").Should().BeTrue();
+        EnumRules.IsEnumName<Color>("green").Should().BeFalse();
+        EnumRules.IsEnumName<Color>(null).Should().BeTrue();
+        EnumRules.IsEnumName<Color>(null, caseSensitive: false).Should().BeTrue();
+        EnumRules.IsEnumName("Green", typeof(Color)).Should().BeTrue();
+        EnumRules.IsEnumName("green", typeof(Color)).Should().BeFalse();
+        EnumRules.IsEnumName(null, typeof(Color)).Should().BeTrue();
+    }
+
+    [Fact]
+    public void IsEnumName_with_a_type_rejects_types_that_are_not_enumerations()
+    {
+        FluentActions.Invoking(() => EnumRules.IsEnumName("Red", typeof(string))).Should().Throw<ArgumentException>();
+        FluentActions.Invoking(() => EnumRules.IsEnumName("Red", null!, caseSensitive: true)).Should().Throw<ArgumentNullException>();
+    }
+
+    [Theory]
     [InlineData("12.34", 4, 2, false, true)]
     [InlineData("123.45", 4, 2, false, false)]
     [InlineData("0.001", 4, 2, false, false)]
@@ -67,6 +105,8 @@ public class EnumAndNumberRulesTests
         decimal? amount = 12.5m;
         AllocationAssert.NoAllocations(() => s_sink = EnumRules.IsInEnum(Color.Blue));
         AllocationAssert.NoAllocations(() => s_sink = EnumRules.IsInEnum(color));
+        AllocationAssert.NoAllocations(() => s_sink = EnumRules.IsEnumName<Color>("Blue"));
+        AllocationAssert.NoAllocations(() => s_sink = EnumRules.IsEnumName<Color>("blue", caseSensitive: false));
         AllocationAssert.NoAllocations(() => s_sink = NumberRules.PrecisionScale(12.34m, 4, 2, false));
         AllocationAssert.NoAllocations(() => s_sink = NumberRules.PrecisionScale(amount, 4, 2, true));
     }

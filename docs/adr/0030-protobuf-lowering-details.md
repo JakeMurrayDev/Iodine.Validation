@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-06
+- Sign-off: the maintainer accepted the per-validation `MapField` enumerator allocation (decision 3) on 2026-12-08.
 - Supersedes: ADR 0021, as to iterating `MapField<K,V>` by index; ADR 0019, as to allocation-free iteration of non-empty protobuf maps
 
 ## Context

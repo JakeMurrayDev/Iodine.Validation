@@ -286,6 +286,13 @@ internal static class ChainParser
             return Draft.Check(enumCondition, rule.Method.Name, rule.Code, rule.Message, []);
         }
 
+        if (EnumNameCheck.IsBuiltIn(rule.Method))
+        {
+            return EnumNameCheck.FailureCondition(context, call, rule.Target) is { } enumNameCondition
+                ? Draft.Check(enumNameCondition, rule.Method.Name, rule.Code, rule.Message, [])
+                : Draft.Dropped;
+        }
+
         int staticArgs = context.StaticArgCount;
         RuleCallParts? parts = RuleArguments.Parse(context, call, rule);
         if (parts is null)

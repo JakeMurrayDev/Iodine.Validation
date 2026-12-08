@@ -92,6 +92,12 @@ internal static class DiagnosticDescriptors
         "'{0}' isn't a [Rule] method that accepts a value of type '{1}' with {2} argument(s)",
         "Every rule in a chain must resolve to a static [Rule] method whose first parameter accepts the chain's value.");
 
+    public static readonly DiagnosticDescriptor EnumNameNeedsEnumType = Error(
+        "IODINE0032",
+        "IsEnumName needs typeof an enumeration",
+        "The enumeration argument of IsEnumName must be 'typeof(E)' for an enumeration type E; '{0}' isn't",
+        "The generator reads the enumeration type at compile time and checks names with the allocation-free Enum.TryParse<E>, so the type must be written as typeof(E).");
+
     public static readonly DiagnosticDescriptor UnsupportedRuleArgument = Error(
         "IODINE0031",
         "Unsupported rule argument",
@@ -350,6 +356,7 @@ internal static class DiagnosticDescriptors
         EmptyRuleChain,
         InvalidSelector,
         UnknownRule,
+        EnumNameNeedsEnumType,
         UnsupportedRuleArgument,
         LambdaMustHaveExpressionBody,
         LambdaCapturesVariable,

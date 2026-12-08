@@ -19,6 +19,7 @@ IODINE0013 | Iodine.Validation | Warning | Rule chain has no rules
 IODINE0020 | Iodine.Validation | Error | Invalid selector
 IODINE0030 | Iodine.Validation | Error | Unknown rule
 IODINE0031 | Iodine.Validation | Error | Unsupported rule argument
+IODINE0032 | Iodine.Validation | Error | IsEnumName needs typeof an enumeration
 IODINE0040 | Iodine.Validation | Error | Lambda must have an expression body
 IODINE0041 | Iodine.Validation | Error | Lambda captures a variable
 IODINE0042 | Iodine.Validation | Error | Invalid predicate

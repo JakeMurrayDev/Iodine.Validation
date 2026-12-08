@@ -39,7 +39,7 @@ partial class AccountValidator : global::Iodine.Validation.IAsyncValidator<globa
     public global::System.Threading.Tasks.ValueTask<global::Iodine.Validation.ValidationResult> ValidateAsync(global::Sample.Account value, Sets sets = Sets.Default, global::System.Threading.CancellationToken cancellationToken = default)
     {
         global::System.ArgumentNullException.ThrowIfNull(value);
-        return global::Iodine.Validation.AsyncValidation.ToResultAsync(ValidateIntoAsync(value, new global::Iodine.Validation.ErrorCollector(), null, sets, cancellationToken));
+        return global::Iodine.Validation.AsyncValidation.ToResultAsync(ValidateCoreAsync(value, new global::Iodine.Validation.ErrorCollector(), sets, cancellationToken));
     }
 
     /// <inheritdoc/>
@@ -49,14 +49,14 @@ partial class AccountValidator : global::Iodine.Validation.IAsyncValidator<globa
     public global::System.Threading.Tasks.ValueTask<bool> IsValidAsync(global::Sample.Account value, global::System.Threading.CancellationToken cancellationToken = default)
     {
         global::System.ArgumentNullException.ThrowIfNull(value);
-        return global::Iodine.Validation.AsyncValidation.IsValidAsync(ValidateIntoAsync(value, new global::Iodine.Validation.ErrorCollector(), null, Sets.Default, cancellationToken));
+        return global::Iodine.Validation.AsyncValidation.IsValidAsync(ValidateCoreAsync(value, new global::Iodine.Validation.ErrorCollector(), Sets.Default, cancellationToken));
     }
 
     /// <inheritdoc/>
     public global::System.Threading.Tasks.ValueTask<global::Iodine.Validation.ValidationResult<global::Sample.Account>> TryValidateAsync(global::Sample.Account value, global::System.Threading.CancellationToken cancellationToken = default)
     {
         global::System.ArgumentNullException.ThrowIfNull(value);
-        return SealIfValidAsync(value, ValidateIntoAsync(value, new global::Iodine.Validation.ErrorCollector(), null, Sets.Default, cancellationToken));
+        return SealIfValidAsync(value, ValidateCoreAsync(value, new global::Iodine.Validation.ErrorCollector(), Sets.Default, cancellationToken));
     }
 
     global::System.Threading.Tasks.ValueTask<global::Iodine.Validation.ValidationResult> global::Iodine.Validation.IAsyncValidator<global::Sample.Account>.ValidateAsync(global::Sample.Account value, global::System.Threading.CancellationToken cancellationToken) => ValidateAsync(value, Sets.Default, cancellationToken);
@@ -74,16 +74,11 @@ partial class AccountValidator : global::Iodine.Validation.IAsyncValidator<globa
     /// Code that the Iodine.Validation generator emits calls this method to compose validators, including validators in other assemblies.
     /// </remarks>
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
-    public async global::System.Threading.Tasks.ValueTask<global::Iodine.Validation.ErrorCollector> ValidateIntoAsync(global::Sample.Account __instance, global::Iodine.Validation.ErrorCollector __collector, string? __pathPrefix, Sets __sets = Sets.Default, global::System.Threading.CancellationToken __cancellationToken = default)
+    public global::System.Threading.Tasks.ValueTask<global::Iodine.Validation.ErrorCollector> ValidateIntoAsync(global::Sample.Account __instance, global::Iodine.Validation.ErrorCollector __collector, string? __pathPrefix, Sets __sets = Sets.Default, global::System.Threading.CancellationToken __cancellationToken = default)
     {
-        int __start = __collector.Count;
-        __collector = await ValidateCoreAsync(__instance, __collector, __sets, __cancellationToken).ConfigureAwait(false);
-        if (__pathPrefix is not null && __collector.Count != __start)
-        {
-            __collector.PrefixPaths(__start, __pathPrefix);
-        }
-
-        return __collector;
+        return __pathPrefix is null
+            ? ValidateCoreAsync(__instance, __collector, __sets, __cancellationToken)
+            : global::Iodine.Validation.AsyncValidation.PrefixPathsAsync(ValidateCoreAsync(__instance, __collector, __sets, __cancellationToken), __collector.Count, __pathPrefix);
     }
 
     private async global::System.Threading.Tasks.ValueTask<global::Iodine.Validation.ErrorCollector> ValidateCoreAsync(global::Sample.Account __instance, global::Iodine.Validation.ErrorCollector __collector, Sets __sets, global::System.Threading.CancellationToken __cancellationToken)

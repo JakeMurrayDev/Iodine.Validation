@@ -325,6 +325,7 @@ internal static class DataAnnotations
             "EmailAddressAttribute" => StringCheck(attribute, "EmailAddress"),
             "UrlAttribute" => StringCheck(attribute, "Url"),
             "PhoneAttribute" => StringCheck(attribute, "Phone"),
+            "CreditCardAttribute" => StringCheck(attribute, "CreditCard"),
             "Base64StringAttribute" => StringCheck(attribute, "Base64String"),
             "RegularExpressionAttribute" => RegularExpression(attribute),
             "RangeAttribute" => Range(attribute),

@@ -20,6 +20,12 @@ public class EnumAndNumberRuleBenchmarks
     public bool IsInEnum() => EnumRules.IsInEnum(_status);
 
     [Benchmark]
+    public bool IsEnumName() => EnumRules.IsEnumName<OrderStatus>("Shipped");
+
+    [Benchmark]
+    public bool IsEnumNameIgnoringCase() => EnumRules.IsEnumName<OrderStatus>("shipped", caseSensitive: false);
+
+    [Benchmark]
     public bool PrecisionScale() => NumberRules.PrecisionScale(_amount, 8, 2, false);
 
     [Benchmark]

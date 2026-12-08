@@ -2,52 +2,66 @@
   "environment": "Apple M5 Pro, macOS 27.2.1 (26B131) [Darwin 27.2.0], .NET 11.0.0 (11.0.0, 11.0.26.53018) Arm64, BenchmarkDotNet 0.16.0-preview.2",
   "benchmarks": [
     {
+      "key": "AsyncBenchmarks.Iodine_IsValidAsync_CompletingSynchronously",
+      "medianNs": 36.295,
+      "referenceMedianNs": 7.044,
+      "ratio": 5.153,
+      "allocatedBytes": 0
+    },
+    {
+      "key": "AsyncBenchmarks.Iodine_ValidateAsync_CompletingSynchronously",
+      "medianNs": 39.039,
+      "referenceMedianNs": 7.044,
+      "ratio": 5.543,
+      "allocatedBytes": 0
+    },
+    {
       "key": "FlatInvalidBenchmarks.Iodine",
-      "medianNs": 19.654,
-      "referenceMedianNs": 23.459,
-      "ratio": 0.838,
+      "medianNs": 19.585,
+      "referenceMedianNs": 22.737,
+      "ratio": 0.861,
       "allocatedBytes": 152
     },
     {
       "key": "FlatValidBenchmarks.Iodine",
-      "medianNs": 3.875,
-      "referenceMedianNs": 3.917,
-      "ratio": 0.989,
+      "medianNs": 3.855,
+      "referenceMedianNs": 3.847,
+      "ratio": 1.002,
       "allocatedBytes": 0
     },
     {
       "key": "IsValidBenchmarks.Iodine_IsValid_Flat",
-      "medianNs": 3.737,
-      "referenceMedianNs": 3.553,
-      "ratio": 1.052,
+      "medianNs": 3.631,
+      "referenceMedianNs": 3.47,
+      "ratio": 1.046,
       "allocatedBytes": 0
     },
     {
       "key": "IsValidBenchmarks.Iodine_IsValid_Nested",
-      "medianNs": 14.791,
-      "referenceMedianNs": 14.37,
-      "ratio": 1.029,
+      "medianNs": 14.613,
+      "referenceMedianNs": 14.261,
+      "ratio": 1.025,
       "allocatedBytes": 0
     },
     {
       "key": "IsValidBenchmarks.Iodine_Validate_Flat",
-      "medianNs": 3.921,
-      "referenceMedianNs": 3.553,
-      "ratio": 1.103,
+      "medianNs": 4.037,
+      "referenceMedianNs": 3.47,
+      "ratio": 1.163,
       "allocatedBytes": 0
     },
     {
       "key": "IsValidBenchmarks.Iodine_Validate_Nested",
-      "medianNs": 15.657,
-      "referenceMedianNs": 14.37,
-      "ratio": 1.09,
+      "medianNs": 15.486,
+      "referenceMedianNs": 14.261,
+      "ratio": 1.086,
       "allocatedBytes": 0
     },
     {
       "key": "NestedValidBenchmarks.Iodine",
-      "medianNs": 15.926,
-      "referenceMedianNs": 14.905,
-      "ratio": 1.069,
+      "medianNs": 15.399,
+      "referenceMedianNs": 15.14,
+      "ratio": 1.017,
       "allocatedBytes": 0
     }
   ]

@@ -73,11 +73,29 @@ public class KeyedUniqueAndFormatRulesTests
     public void Base64String_accepts_only_Base64_text(string value, bool expected) =>
         StringRules.Base64String(value).Should().Be(expected);
 
+    [Theory]
+    [InlineData("4111111111111111", true)]
+    [InlineData("4111 1111 1111 1111", true)]
+    [InlineData("4111-1111-1111-1111", true)]
+    [InlineData("378282246310005", true)]
+    [InlineData("79927398713", true)]
+    [InlineData("", true)]
+    [InlineData("4111111111111112", false)]
+    [InlineData("4111.1111.1111.1111", false)]
+    [InlineData("4111111111111111x", false)]
+    [InlineData("٤١١١١١١١١١١١١١١١", false)]
+    public void CreditCard_matches_the_DataAnnotations_check(string value, bool expected)
+    {
+        StringRules.CreditCard(value).Should().Be(expected);
+        new System.ComponentModel.DataAnnotations.CreditCardAttribute().IsValid(value).Should().Be(expected);
+    }
+
     [Fact]
-    public void Phone_and_Base64String_pass_null()
+    public void Phone_Base64String_and_CreditCard_pass_null()
     {
         StringRules.Phone(null).Should().BeTrue();
         StringRules.Base64String(null).Should().BeTrue();
+        StringRules.CreditCard(null).Should().BeTrue();
     }
 
     [Fact]
@@ -91,6 +109,7 @@ public class KeyedUniqueAndFormatRulesTests
         AllocationAssert.NoAllocations(() => s_sink = CollectionRules.Unique(s_items, static i => i.Sku));
         AllocationAssert.NoAllocations(() => s_sink = StringRules.Phone("+1 (425) 555-0100 x12"));
         AllocationAssert.NoAllocations(() => s_sink = StringRules.Base64String("aGVsbG8="));
+        AllocationAssert.NoAllocations(() => s_sink = StringRules.CreditCard("4111 1111 1111 1111"));
     }
 
     [Fact]

@@ -239,7 +239,7 @@ public class DataAnnotationsTests
             public sealed class Card
             {
                 [Even] public int Number { get; init; }
-                [CreditCard, DataType(DataType.CreditCard)] public string? Pan { get; init; }
+                [FileExtensions(Extensions = "png"), DataType(DataType.ImageUrl)] public string? Logo { get; init; }
             }
 
             """ + Validator("Card", "r.IncludeDataAnnotations();"));
@@ -247,7 +247,7 @@ public class DataAnnotationsTests
         result.WithId("IODINE0140").Select(d => d.GetMessage()).Should().BeEquivalentTo(
             "Validation attribute 'Even' on 'Sample.Card' isn't lowered to a rule and won't be checked; express it with Must(...)",
             "Validation attribute 'Even' on 'Card.Number' isn't lowered to a rule and won't be checked; express it with Must(...)",
-            "Validation attribute 'CreditCard' on 'Card.Pan' isn't lowered to a rule and won't be checked; express it with Must(...)");
+            "Validation attribute 'FileExtensions' on 'Card.Logo' isn't lowered to a rule and won't be checked; express it with Must(...)");
         result.WithId("IODINE0140").Should().OnlyContain(d => result.Located(d) == "r.IncludeDataAnnotations()" && d.Severity == DiagnosticSeverity.Warning);
         result.Nodes.Should().BeEmpty();
     }

@@ -177,6 +177,46 @@ public static class StringRules
     }
 
     /// <summary>
+    /// Checks that a string is a credit card number that passes the Luhn checksum.
+    /// </summary>
+    /// <param name="value">The value to validate.</param>
+    /// <returns><see langword="true"/> if <paramref name="value"/> is <see langword="null"/>, or contains only digits, spaces and hyphens and its digits pass the Luhn checksum; otherwise, <see langword="false"/>.</returns>
+    /// <remarks>
+    /// This is the same check as the DataAnnotations <c>CreditCardAttribute</c>, so an empty string passes; add <c>NotEmpty</c> to require a number.
+    /// It doesn't check the length, the issuer or whether the card exists.
+    /// </remarks>
+    [Rule(Message = "{DisplayName} is not a valid credit card number.")]
+    public static bool CreditCard(string? value)
+    {
+        if (value is null)
+        {
+            return true;
+        }
+
+        int checksum = 0;
+        bool doubled = false;
+        for (int i = value.Length - 1; i >= 0; i--)
+        {
+            char c = value[i];
+            if (c is '-' or ' ')
+            {
+                continue;
+            }
+
+            if (!char.IsAsciiDigit(c))
+            {
+                return false;
+            }
+
+            int digit = (c - '0') * (doubled ? 2 : 1);
+            checksum += digit > 9 ? digit - 9 : digit;
+            doubled = !doubled;
+        }
+
+        return checksum % 10 == 0;
+    }
+
+    /// <summary>
     /// Checks that a string is valid Base64 text.
     /// </summary>
     /// <param name="value">The value to validate.</param>

@@ -336,3 +336,12 @@ Iodine.Validation.RuleSet<T>.RuleForEachValue<TKey, TValue>(System.Func<T, Syste
 static Iodine.Validation.ValidationPath.Key<TKey>(string! dictionary, TKey key) -> string!
 static Iodine.Validation.Validator<T>.SealIfValid(in T value, Iodine.Validation.ValidationResult result) -> Iodine.Validation.ValidationResult<T>
 static Iodine.Validation.Validator<T>.SealIfValidAsync(T value, System.Threading.Tasks.ValueTask<Iodine.Validation.ErrorCollector> pending) -> System.Threading.Tasks.ValueTask<Iodine.Validation.ValidationResult<T>>
+static Iodine.Validation.StringRuleBuilderExtensions.CreditCard<T>(this Iodine.Validation.IRuleBuilder<T, string?>! builder) -> Iodine.Validation.IRuleBuilder<T, string?>!
+static Iodine.Validation.StringRules.CreditCard(string? value) -> bool
+static Iodine.Validation.AsyncValidation.PrefixPathsAsync(System.Threading.Tasks.ValueTask<Iodine.Validation.ErrorCollector> pending, int start, string! prefix) -> System.Threading.Tasks.ValueTask<Iodine.Validation.ErrorCollector>
+static Iodine.Validation.EnumRuleBuilderExtensions.IsEnumName<T>(this Iodine.Validation.IRuleBuilder<T, string?>! builder, System.Type! enumType) -> Iodine.Validation.IRuleBuilder<T, string?>!
+static Iodine.Validation.EnumRuleBuilderExtensions.IsEnumName<T>(this Iodine.Validation.IRuleBuilder<T, string?>! builder, System.Type! enumType, bool caseSensitive) -> Iodine.Validation.IRuleBuilder<T, string?>!
+static Iodine.Validation.EnumRules.IsEnumName(string? value, System.Type! enumType) -> bool
+static Iodine.Validation.EnumRules.IsEnumName(string? value, System.Type! enumType, bool caseSensitive) -> bool
+static Iodine.Validation.EnumRules.IsEnumName<TEnum>(string? value) -> bool
+static Iodine.Validation.EnumRules.IsEnumName<TEnum>(string? value, bool caseSensitive) -> bool

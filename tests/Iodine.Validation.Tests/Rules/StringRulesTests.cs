@@ -134,6 +134,9 @@ public partial class StringRulesTests
         StubBinding.BoundType(() => StubBinding.Chain<string>().StartsWith("a")).Should().Be(expected);
         StubBinding.BoundType(() => StubBinding.Chain<string>().EndsWith("a")).Should().Be(expected);
         StubBinding.BoundType(() => StubBinding.Chain<string>().Contains("a")).Should().Be(expected);
+        StubBinding.BoundType(() => StubBinding.Chain<string>().CreditCard()).Should().Be(expected);
+        StubBinding.BoundType(() => StubBinding.Chain<string>().IsEnumName(typeof(Severity))).Should().Be(expected);
+        StubBinding.BoundType(() => StubBinding.Chain<string>().IsEnumName(typeof(Severity), caseSensitive: false)).Should().Be(expected);
     }
 
     [GeneratedRegex("^[A-Z]{2}-[0-9]{4}$")]

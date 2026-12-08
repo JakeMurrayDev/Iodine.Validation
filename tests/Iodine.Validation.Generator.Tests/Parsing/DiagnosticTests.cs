@@ -207,6 +207,23 @@ public class DiagnosticTests
     }
 
     [Fact]
+    public void IODINE0032_IsEnumName_needs_typeof_an_enumeration()
+    {
+        ParserHarness.Result result = RunRules("r.RuleFor(x => x.Name).IsEnumName(typeof(string));");
+
+        result.AssertSingle("IODINE0032", "typeof(string)");
+        result.Nodes.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void IsEnumName_case_flag_must_be_a_constant()
+    {
+        ParserHarness.Result result = RunRules("r.RuleFor(x => x.Name).IsEnumName(typeof(DayOfWeek), DateTime.Now.Second > 3);");
+
+        result.AssertSingle("IODINE0031", "DateTime.Now.Second > 3");
+    }
+
+    [Fact]
     public void IODINE0031_rule_arguments_must_be_constants_static_members_or_selectors()
     {
         ParserHarness.Result result = RunRules("r.RuleFor(x => x.Name).MaxChars(DateTime.Now.Second);");

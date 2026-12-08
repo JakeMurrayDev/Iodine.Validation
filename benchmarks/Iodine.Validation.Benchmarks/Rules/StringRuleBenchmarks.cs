@@ -34,6 +34,9 @@ public partial class StringRuleBenchmarks
     public bool Phone() => StringRules.Phone(_phone);
 
     [Benchmark]
+    public bool CreditCard() => StringRules.CreditCard("4111 1111 1111 1111");
+
+    [Benchmark]
     public bool Base64String() => StringRules.Base64String(_base64);
 
     [Benchmark]

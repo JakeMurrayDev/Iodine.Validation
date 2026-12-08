@@ -40,6 +40,9 @@ public sealed class Registration
     [Phone]
     public string? Mobile { get; init; }
 
+    [CreditCard]
+    public string? Card { get; init; }
+
     [Base64String]
     public string? Avatar { get; init; }
 
@@ -122,6 +125,7 @@ public class DataAnnotationsTests
             Currency = "eur",
             Site = "ftp://example.com",
             Mobile = "call me",
+            Card = "4111 1111 1111 1112",
             Avatar = "!",
             Colour = "blue",
             Slot = 13,
@@ -142,6 +146,7 @@ public class DataAnnotationsTests
             "Currency:Matches",
             "Site:Url",
             "Mobile:Phone",
+            "Card:CreditCard",
             "Avatar:Base64String",
             "Colour:In",
             "Slot:NotIn",

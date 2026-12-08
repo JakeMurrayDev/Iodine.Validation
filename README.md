@@ -25,21 +25,21 @@ Mean time and bytes allocated per call, the same rules in every column
 
 | Scenario | Hand-written `if`s | **Iodine.Validation** | ZeroAlloc.Validation 3.0 | FluentValidation 12.1 | DataAnnotations (M.E.Validation 11.0) |
 |---|---:|---:|---:|---:|---:|
-| Flat, valid | 3.97 ns, 0 B | **3.88 ns, 0 B** | 3.95 ns, 0 B | 116.6 ns, 696 B | 280.7 ns, 1,488 B |
-| Flat, invalid (4 errors) | 23.48 ns, 216 B | **19.64 ns, 152 B** | 19.23 ns, 152 B | 1,607.3 ns, 8,936 B | 622.1 ns, 3,032 B |
-| Nested + 5-item collection, valid | 15.03 ns, 0 B | **16.36 ns, 0 B** | 25.77 ns, 0 B | 1,266.9 ns, 5,824 B | 1,713.2 ns, 9,688 B |
-| Flat, `IsValid` | 3.55 ns, 0 B | **3.73 ns, 0 B** | 4.10 ns, 0 B ¹ | 125.0 ns, 696 B ¹ | 252.4 ns, 1,328 B ¹ |
-| Nested, `IsValid` | 14.35 ns, 0 B | **14.79 ns, 0 B** | 24.85 ns, 0 B ¹ | 1,281.2 ns, 5,824 B ¹ | 1,626.1 ns, 9,048 B ¹ |
+| Flat, valid | 3.85 ns, 0 B | **3.86 ns, 0 B** | 3.90 ns, 0 B | 118.3 ns, 696 B | 254.8 ns, 1,328 B |
+| Flat, invalid (4 errors) | 22.74 ns, 216 B | **19.60 ns, 152 B** | 18.96 ns, 152 B | 1,572.7 ns, 8,936 B | 626.7 ns, 2,912 B |
+| Nested + 5-item collection, valid | 15.13 ns, 0 B | **15.40 ns, 0 B** | 23.77 ns, 0 B | 1,259.2 ns, 5,824 B | 1,659.8 ns, 9,688 B |
+| Flat, `IsValid` | 3.47 ns, 0 B | **3.64 ns, 0 B** | 4.29 ns, 0 B ¹ | 127.7 ns, 696 B ¹ | 251.3 ns, 1,328 B ¹ |
+| Nested, `IsValid` | 14.28 ns, 0 B | **14.63 ns, 0 B** | 25.87 ns, 0 B ¹ | 1,251.5 ns, 5,824 B ¹ | 1,698.9 ns, 9,688 B ¹ |
+| Flat + 1 async rule, `IsValidAsync`, completing synchronously | 7.10 ns, 0 B | **15.41 ns, 0 B** | – | 211.7 ns, 768 B ¹ | – |
 
 ¹ No short-circuiting `IsValid`; measured as `Validate` plus an error check.
 
-Apple M5 Pro (Arm64), macOS 27.2, .NET 11.0.0, BenchmarkDotNet 0.16.0-preview.2, default job, 2026-12-06.
-**Provisional:** measured while other builds were running on the machine; ratios are stable, absolute times may be
-slightly lower on an idle machine. Reproduce from the repository root:
+Apple M5 Pro (Arm64), macOS 27.2, .NET 11.0.0, BenchmarkDotNet 0.16.0-preview.2, default job, idle machine, 2026-12-08.
+Reproduce from the repository root:
 
 ```bash
 dotnet run -c Release --project benchmarks/Iodine.Validation.Benchmarks -- \
-  --filter '*FlatValidBenchmarks*' '*FlatInvalidBenchmarks*' '*NestedValidBenchmarks*' '*IsValidBenchmarks*' \
+  --filter '*FlatValidBenchmarks*' '*FlatInvalidBenchmarks*' '*NestedValidBenchmarks*' '*IsValidBenchmarks*' '*AsyncBenchmarks*' \
   --exporters json github
 ```
 

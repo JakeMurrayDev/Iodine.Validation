@@ -31,6 +31,36 @@ public static class AsyncValidation
     }
 
     /// <summary>
+    /// Prefixes the paths of the issues that a validation added once its collector is complete.
+    /// </summary>
+    /// <param name="pending">The pending validation.</param>
+    /// <param name="start">The number of issues in the collector before the validation started.</param>
+    /// <param name="prefix">The path to prefix to the paths of the added issues.</param>
+    /// <returns>The collector with the paths prefixed; completed synchronously when <paramref name="pending"/> is.</returns>
+    public static ValueTask<ErrorCollector> PrefixPathsAsync(ValueTask<ErrorCollector> pending, int start, string prefix)
+    {
+        if (pending.IsCompletedSuccessfully)
+        {
+            return new ValueTask<ErrorCollector>(Prefix(pending.Result, start, prefix));
+        }
+
+        return Await(pending, start, prefix);
+
+        static async ValueTask<ErrorCollector> Await(ValueTask<ErrorCollector> pending, int start, string prefix) =>
+            Prefix(await pending.ConfigureAwait(false), start, prefix);
+
+        static ErrorCollector Prefix(ErrorCollector collector, int start, string prefix)
+        {
+            if (collector.Count != start)
+            {
+                collector.PrefixPaths(start, prefix);
+            }
+
+            return collector;
+        }
+    }
+
+    /// <summary>
     /// Determines whether a validation produced no issue of <see cref="Severity.Error"/> once its collector is complete.
     /// </summary>
     /// <param name="pending">The pending validation.</param>

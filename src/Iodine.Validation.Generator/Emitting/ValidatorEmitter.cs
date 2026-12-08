@@ -191,7 +191,7 @@ internal static class ValidatorEmitter
 
         private void WriteValidateAsync(CodeWriter w)
         {
-            string start = "ValidateIntoAsync(value, new " + Collector + "(), null, ";
+            string start = "ValidateCoreAsync(value, new " + Collector + "(), ";
             w.Line();
             w.Line("/// <summary>");
             w.Line("/// Validates <paramref name=\"value\"/> and collects every issue.");
@@ -247,15 +247,11 @@ internal static class ValidatorEmitter
             w.Line("/// </remarks>");
             w.Line("[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]");
             w.Open(
-                "public async " + PendingCollector + " ValidateIntoAsync(" + _modelType + " __instance, " + Collector + " __collector, string? __pathPrefix, Sets __sets = Sets.Default, "
+                "public " + PendingCollector + " ValidateIntoAsync(" + _modelType + " __instance, " + Collector + " __collector, string? __pathPrefix, Sets __sets = Sets.Default, "
                 + Token + " __cancellationToken = default)");
-            w.Line("int __start = __collector.Count;");
-            w.Line("__collector = await ValidateCoreAsync(__instance, __collector, __sets, __cancellationToken)" + Await + ";");
-            w.Open("if (__pathPrefix is not null && __collector.Count != __start)");
-            w.Line("__collector.PrefixPaths(__start, __pathPrefix);");
-            w.Close();
-            w.Line();
-            w.Line("return __collector;");
+            w.Line("return __pathPrefix is null");
+            w.Line("    ? ValidateCoreAsync(__instance, __collector, __sets, __cancellationToken)");
+            w.Line("    : " + Runtime + "AsyncValidation.PrefixPathsAsync(ValidateCoreAsync(__instance, __collector, __sets, __cancellationToken), __collector.Count, __pathPrefix);");
             w.Close();
         }
 

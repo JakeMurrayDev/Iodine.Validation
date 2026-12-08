@@ -116,6 +116,16 @@ public static class StringRuleBuilderExtensions
         throw RuleSpecification.NotRunnable();
 
     /// <summary>
+    /// Adds a rule that the string must be a credit card number that passes the Luhn checksum. Spaces and hyphens are ignored. A <see langword="null"/> string passes.
+    /// </summary>
+    /// <typeparam name="T">The type of the value being validated.</typeparam>
+    /// <param name="builder">The rule chain.</param>
+    /// <returns>The same builder.</returns>
+    [RuleStub(typeof(StringRules), nameof(StringRules.CreditCard))]
+    public static IRuleBuilder<T, string?> CreditCard<T>(this IRuleBuilder<T, string?> builder) =>
+        throw RuleSpecification.NotRunnable();
+
+    /// <summary>
     /// Adds a rule that the string must be valid Base64 text. A <see langword="null"/> string passes.
     /// </summary>
     /// <typeparam name="T">The type of the value being validated.</typeparam>

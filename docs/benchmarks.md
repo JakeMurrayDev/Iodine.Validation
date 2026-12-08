@@ -50,9 +50,7 @@ The code lives in `benchmarks/Iodine.Validation.Benchmarks/Scenarios/`.
 
 ## Results
 
-**Provisional:** measured while other builds were running on the machine (load average 2–5 on 18 cores). Ratios are
-stable between runs to within a few percent; absolute times may drop slightly on an idle machine. `Ratio` is the mean
-over the hand-written row's mean.
+Measured on an idle machine. `Ratio` is the mean over the hand-written row's mean.
 
 ```
 BenchmarkDotNet v0.16.0-preview.2, macOS 27.2.1 (26B131) [Darwin 27.2.0]
@@ -60,71 +58,88 @@ Apple M5 Pro, 1 CPU, 18 logical and 18 physical cores
 .NET SDK 11.0.100
   [Host]     : .NET 11.0.0 (11.0.0, 11.0.26.53018), Arm64 RyuJIT armv8.0-a
   DefaultJob : .NET 11.0.0 (11.0.0, 11.0.26.53018), Arm64 RyuJIT armv8.0-a
-Default job, out of process, 2026-12-06
+Default job, out of process, 2026-12-08
 ```
 
 ### Flat, valid (`FlatValidBenchmarks`)
 
-| Method | Mean | StdDev | Median | Ratio | Allocated |
-|---|---:|---:|---:|---:|---:|
-| HandWritten | 3.965 ns | 0.127 ns | 3.917 ns | 1.00 | - |
-| Iodine | 3.878 ns | 0.031 ns | 3.875 ns | 0.98 | - |
-| FluentValidation | 116.6 ns | 0.388 ns | 116.6 ns | 29.40 | 696 B |
-| ZeroAllocValidation | 3.954 ns | 0.004 ns | 3.953 ns | 1.00 | - |
-| DataAnnotations | 280.7 ns | 1.041 ns | 280.4 ns | 70.78 | 1,488 B |
+| Method | Mean | StdDev | Ratio | Allocated |
+|---|---:|---:|---:|---:|
+| HandWritten | 3.847 ns | 0.0020 ns | 1.00 | - |
+| Iodine | 3.855 ns | 0.0029 ns | 1.00 | - |
+| FluentValidation | 118.328 ns | 0.2980 ns | 30.76 | 696 B |
+| ZeroAllocValidation | 3.895 ns | 0.0032 ns | 1.01 | - |
+| DataAnnotations | 254.812 ns | 0.5706 ns | 66.24 | 1,328 B |
 
 ### Flat, invalid (`FlatInvalidBenchmarks`, 4 errors)
 
-| Method | Mean | StdDev | Median | Ratio | Allocated |
-|---|---:|---:|---:|---:|---:|
-| HandWritten | 23.48 ns | 0.112 ns | 23.46 ns | 1.00 | 216 B |
-| Iodine | 19.64 ns | 0.063 ns | 19.65 ns | 0.84 | 152 B |
-| FluentValidation | 1,607.3 ns | 2.629 ns | 1,607.5 ns | 68.45 | 8,936 B |
-| ZeroAllocValidation | 19.23 ns | 0.070 ns | 19.21 ns | 0.82 | 152 B |
-| DataAnnotations | 622.1 ns | 1.261 ns | 621.8 ns | 26.49 | 3,032 B |
+| Method | Mean | StdDev | Ratio | Allocated |
+|---|---:|---:|---:|---:|
+| HandWritten | 22.74 ns | 0.074 ns | 1.00 | 216 B |
+| Iodine | 19.60 ns | 0.121 ns | 0.86 | 152 B |
+| FluentValidation | 1,572.70 ns | 5.115 ns | 69.16 | 8,936 B |
+| ZeroAllocValidation | 18.96 ns | 0.041 ns | 0.83 | 152 B |
+| DataAnnotations | 626.73 ns | 3.605 ns | 27.56 | 2,912 B |
 
 ### Nested object + collection, valid (`NestedValidBenchmarks`)
 
-| Method | Mean | StdDev | Median | Ratio | Allocated |
-|---|---:|---:|---:|---:|---:|
-| HandWritten | 15.03 ns | 0.234 ns | 14.90 ns | 1.00 | - |
-| Iodine | 16.36 ns | 0.783 ns | 15.93 ns | 1.09 | - |
-| FluentValidation | 1,266.9 ns | 3.723 ns | 1,267.8 ns | 84.30 | 5,824 B |
-| ZeroAllocValidation | 25.77 ns | 0.720 ns | 25.69 ns | 1.71 | - |
-| DataAnnotations | 1,713.2 ns | 5.103 ns | 1,714.2 ns | 113.99 | 9,688 B |
+| Method | Mean | StdDev | Ratio | Allocated |
+|---|---:|---:|---:|---:|
+| HandWritten | 15.13 ns | 0.320 ns | 1.00 | - |
+| Iodine | 15.40 ns | 0.028 ns | 1.02 | - |
+| FluentValidation | 1,259.16 ns | 8.757 ns | 83.28 | 5,824 B |
+| ZeroAllocValidation | 23.77 ns | 0.299 ns | 1.57 | - |
+| DataAnnotations | 1,659.80 ns | 5.765 ns | 109.78 | 9,688 B |
 
 ### `IsValid` vs `Validate`, valid (`IsValidBenchmarks`)
 
 The first group is the flat model, the second the nested one.
 
-| Method | Mean | StdDev | Median | Ratio | Allocated |
-|---|---:|---:|---:|---:|---:|
-| HandWritten_Flat | 3.554 ns | 0.011 ns | 3.553 ns | 1.00 | - |
-| Iodine_IsValid_Flat | 3.732 ns | 0.011 ns | 3.737 ns | 1.05 | - |
-| Iodine_Validate_Flat | 3.921 ns | 0.007 ns | 3.921 ns | 1.10 | - |
-| FluentValidation_Validate_Flat | 125.0 ns | 0.536 ns | 124.8 ns | 35.18 | 696 B |
-| ZeroAllocValidation_Validate_Flat | 4.096 ns | 0.012 ns | 4.093 ns | 1.15 | - |
-| DataAnnotations_Validate_Flat | 252.4 ns | 2.838 ns | 252.8 ns | 71.02 | 1,328 B |
-| HandWritten_Nested | 14.35 ns | 0.072 ns | 14.37 ns | 1.00 | - |
-| Iodine_IsValid_Nested | 14.79 ns | 0.011 ns | 14.79 ns | 1.03 | - |
-| Iodine_Validate_Nested | 15.66 ns | 0.045 ns | 15.66 ns | 1.09 | - |
-| FluentValidation_Validate_Nested | 1,281.2 ns | 8.284 ns | 1,281.2 ns | 89.27 | 5,824 B |
-| ZeroAllocValidation_Validate_Nested | 24.85 ns | 0.644 ns | 24.84 ns | 1.73 | - |
-| DataAnnotations_Validate_Nested | 1,626.1 ns | 6.569 ns | 1,626.7 ns | 113.30 | 9,048 B |
+| Method | Mean | StdDev | Ratio | Allocated |
+|---|---:|---:|---:|---:|
+| HandWritten_Flat | 3.470 ns | 0.0023 ns | 1.00 | - |
+| Iodine_IsValid_Flat | 3.640 ns | 0.0179 ns | 1.05 | - |
+| Iodine_Validate_Flat | 4.037 ns | 0.0026 ns | 1.16 | - |
+| FluentValidation_Validate_Flat | 127.737 ns | 3.2698 ns | 36.81 | 696 B |
+| ZeroAllocValidation_Validate_Flat | 4.294 ns | 0.0459 ns | 1.24 | - |
+| DataAnnotations_Validate_Flat | 251.320 ns | 2.0697 ns | 72.42 | 1,328 B |
+| HandWritten_Nested | 14.284 ns | 0.0541 ns | 1.00 | - |
+| Iodine_IsValid_Nested | 14.634 ns | 0.1107 ns | 1.02 | - |
+| Iodine_Validate_Nested | 15.488 ns | 0.0552 ns | 1.08 | - |
+| FluentValidation_Validate_Nested | 1,251.514 ns | 5.4075 ns | 87.62 | 5,824 B |
+| ZeroAllocValidation_Validate_Nested | 25.870 ns | 0.5723 ns | 1.81 | - |
+| DataAnnotations_Validate_Nested | 1,698.937 ns | 12.5942 ns | 118.94 | 9,688 B |
+
+### Async, completing synchronously (`AsyncBenchmarks`)
+
+The flat model plus one async rule on Email whose check returns a completed `ValueTask<bool>`. The hand-written row
+runs the same `if` chain and awaits the same check in one `async` method.
+
+| Method | Mean | StdDev | Ratio | Allocated |
+|---|---:|---:|---:|---:|
+| HandWritten_CompletingSynchronously | 7.100 ns | 0.0086 ns | 1.00 | - |
+| Iodine_IsValidAsync_CompletingSynchronously | 15.413 ns | 0.0429 ns | 2.17 | - |
+| Iodine_ValidateAsync_CompletingSynchronously | 19.244 ns | 0.0602 ns | 2.71 | - |
+| FluentValidation_ValidateAsync | 211.722 ns | 0.2869 ns | 29.82 | 768 B |
 
 ## Conclusions
 
-- **0 B on valid input: met** for `Validate` and `IsValid`, flat and nested with a collection.
-- **Within 1.2× of the hand-written baseline: met in every scenario** (0.84–1.10×).
-- **Invalid input:** Iodine is faster than the hand-written baseline (0.84×) and allocates less (152 B vs 216 B),
+- **0 B on valid input: met** for `Validate`, `IsValid`, `ValidateAsync` and `IsValidAsync`, flat and nested with a
+  collection.
+- **Within 1.2× of the hand-written baseline: met in every synchronous scenario** (0.86–1.16×).
+- **Async completing synchronously: not met.** `IsValidAsync` is 2.2× and `ValidateAsync` 2.7× the hand-written
+  `async` method, about 8–12 ns more, with no allocation. The generated validator still runs one `async` method that
+  carries the `ErrorCollector` through its state machine, where the hand-written code carries a `bool`. Generated
+  validators used to run two nested state machines (5.1× and 5.6×); `ValidateIntoAsync` now returns the core task
+  directly when there's no path prefix. Closing the rest needs a dedicated short-circuiting `IsValidAsync` path.
+- **Invalid input:** Iodine is faster than the hand-written baseline (0.86×) and allocates less (152 B vs 216 B),
   because errors are structs in one array that reference per-call-site descriptors.
 - **ZeroAlloc.Validation** matches Iodine on the flat model (both at the hand-written baseline, both 0 B valid and
-  152 B invalid) and is about 1.7× the baseline on the nested model, against Iodine's 1.1×; it has no short-circuiting
-  `IsValid`.
-- **DataAnnotations** (Microsoft.Extensions.Validation) is 70–115× slower than the baseline and allocates on every
-  call: 1.3–1.5 KB flat and 9–10 KB nested on valid input (not broken down here; the `ValidateContext` the API
-  requires per call is one part). The `Validate` rows return the context and the `IsValid` rows don't, which is
-  likely why they differ by 160–640 B.
+  152 B invalid) and is about 1.6–1.8× the baseline on the nested model, against Iodine's 1.0–1.1×; it has no
+  short-circuiting `IsValid`.
+- **DataAnnotations** (Microsoft.Extensions.Validation) is 66–120× slower than the baseline and allocates on every
+  call: 1.3 KB flat and 9.7 KB nested on valid input (not broken down here; the `ValidateContext` the API requires
+  per call is one part).
 - **FluentValidation 12** is 30–90× slower than the baseline and allocates on every call, valid or not.
 - **What closed the flat gap.** A first run measured flat `Validate` at 2.18×. Disassembly showed the inlined
   failure-path `ErrorCollector.Add` calls left reference-holding `ValidationError` temporaries in the hot method, so the
