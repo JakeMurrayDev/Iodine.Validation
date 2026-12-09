@@ -33,14 +33,19 @@ public sealed class ValidatorGenerator : IIncrementalGenerator
             .Select(static (nodes, _) => AsyncShape.Solve(nodes))
             .WithTrackingName(TrackingNames.AsyncValidators);
 
+        IncrementalValueProvider<EquatableArray<ValidatorModel>> inlineableValidators = validators
+            .Where(static v => ValidatorEmitter.CanInlineAsChild(v))
+            .Collect()
+            .Select(static (items, _) => new EquatableArray<ValidatorModel>(items));
+
         context.RegisterSourceOutput(validators, static (spc, model) => DiagnosticReporter.Report(spc, model.Diagnostics));
 
-        context.RegisterSourceOutput(validators.Combine(asyncValidators), static (spc, input) =>
+        context.RegisterSourceOutput(validators.Combine(asyncValidators).Combine(inlineableValidators), static (spc, input) =>
         {
-            string? source = ValidatorEmitter.Emit(input.Left, input.Right);
+            string? source = ValidatorEmitter.Emit(input.Left.Left, input.Left.Right, input.Right);
             if (source is not null)
             {
-                spc.AddSource(input.Left.HintName, SourceText.From(source, Encoding.UTF8));
+                spc.AddSource(input.Left.Left.HintName, SourceText.From(source, Encoding.UTF8));
             }
         });
 

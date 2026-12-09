@@ -100,7 +100,8 @@ internal sealed record RuleCallModel(
     DescriptorModel? Descriptor,
     ChildModel? Child,
     CaseSwitchModel? Cases = null,
-    bool IsAsync = false);
+    bool IsAsync = false,
+    bool InlineSafe = false);
 
 internal sealed record ChainModel(
     string ValueExpression,

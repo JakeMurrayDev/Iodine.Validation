@@ -345,3 +345,4 @@ static Iodine.Validation.EnumRules.IsEnumName(string? value, System.Type! enumTy
 static Iodine.Validation.EnumRules.IsEnumName(string? value, System.Type! enumType, bool caseSensitive) -> bool
 static Iodine.Validation.EnumRules.IsEnumName<TEnum>(string? value) -> bool
 static Iodine.Validation.EnumRules.IsEnumName<TEnum>(string? value, bool caseSensitive) -> bool
+static Iodine.Validation.ErrorCollector.FromBitmask(ulong mask, Iodine.Validation.ValidationError[]! templates) -> Iodine.Validation.ValidationResult

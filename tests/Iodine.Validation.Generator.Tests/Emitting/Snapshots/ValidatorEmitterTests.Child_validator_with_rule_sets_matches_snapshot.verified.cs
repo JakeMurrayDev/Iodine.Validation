@@ -42,7 +42,7 @@ partial class LineValidator : global::Iodine.Validation.IValidator<global::Sampl
     {
         global::System.ArgumentNullException.ThrowIfNull(value);
         var __collector = new global::Iodine.Validation.ErrorCollector();
-        ValidateInto(in value, ref __collector, null, sets);
+        ValidateCore(in value, ref __collector, sets);
         return __collector.ToResult();
     }
 

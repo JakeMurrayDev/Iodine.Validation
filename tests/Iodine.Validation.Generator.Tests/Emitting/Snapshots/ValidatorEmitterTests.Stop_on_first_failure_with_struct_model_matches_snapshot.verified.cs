@@ -36,7 +36,7 @@ partial class PointValidator : global::Iodine.Validation.IValidator<global::Othe
     public global::Iodine.Validation.ValidationResult Validate(in global::Other.Point value, Sets sets = Sets.Default)
     {
         var __collector = new global::Iodine.Validation.ErrorCollector();
-        ValidateInto(in value, ref __collector, null, sets);
+        ValidateCore(in value, ref __collector, sets);
         return __collector.ToResult();
     }
 

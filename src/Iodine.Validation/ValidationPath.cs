@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Globalization;
+using System.Text;
 
 namespace Iodine.Validation;
 
@@ -49,9 +50,22 @@ public static class ValidationPath
     public static string Key<TKey>(string dictionary, TKey key)
         where TKey : notnull
     {
+        if (key is string s)
+        {
+            return KeyString(dictionary, s);
+        }
+
+        if (key is ISpanFormattable spanFormattable)
+        {
+            Span<char> formatted = stackalloc char[64];
+            if (spanFormattable.TryFormat(formatted, out int written, default, CultureInfo.InvariantCulture))
+            {
+                return string.Concat(dictionary.AsSpan(), "[", formatted[..written], "]");
+            }
+        }
+
         string text = key switch
         {
-            string s => Quote(s),
             IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
             _ => key.ToString() ?? string.Empty,
         };
@@ -59,15 +73,26 @@ public static class ValidationPath
         return string.Concat(dictionary, "[", text, "]");
     }
 
-    private static string Quote(string key)
+    private static string KeyString(string dictionary, string key)
     {
         if (key.AsSpan().IndexOfAny('"', '\\') < 0)
         {
-            return string.Concat("\"", key, "\"");
+            int length = dictionary.Length + key.Length + 4;
+            return string.Create(length, (dictionary, key), static (span, state) =>
+            {
+                state.dictionary.AsSpan().CopyTo(span);
+                int pos = state.dictionary.Length;
+                span[pos++] = '[';
+                span[pos++] = '"';
+                state.key.AsSpan().CopyTo(span[pos..]);
+                pos += state.key.Length;
+                span[pos++] = '"';
+                span[pos] = ']';
+            });
         }
 
-        var builder = new System.Text.StringBuilder(key.Length + 4);
-        builder.Append('"');
+        var builder = new StringBuilder(dictionary.Length + key.Length + 8);
+        builder.Append(dictionary).Append("[\"");
         foreach (char c in key)
         {
             if (c is '"' or '\\')
@@ -78,19 +103,14 @@ public static class ValidationPath
             builder.Append(c);
         }
 
-        return builder.Append('"').ToString();
+        return builder.Append("\"]").ToString();
     }
 
     internal static string Index(string collection, int index, string child)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(index);
 
-        int digits = 1;
-        for (int remaining = index; remaining >= 10; remaining /= 10)
-        {
-            digits++;
-        }
-
+        int digits = CountDigits((uint)index);
         bool dot = child.Length != 0 && child[0] != '[';
         int length = collection.Length + digits + 2 + (dot ? 1 : 0) + child.Length;
 
@@ -99,8 +119,22 @@ public static class ValidationPath
             state.collection.AsSpan().CopyTo(span);
             int position = state.collection.Length;
             span[position++] = '[';
-            state.index.TryFormat(span[position..], out int written, default, CultureInfo.InvariantCulture);
-            position += written;
+            int value = state.index;
+            if ((uint)value < 10u)
+            {
+                span[position++] = (char)('0' + value);
+            }
+            else if ((uint)value < 100u)
+            {
+                span[position++] = (char)('0' + (value / 10));
+                span[position++] = (char)('0' + (value % 10));
+            }
+            else
+            {
+                value.TryFormat(span[position..], out int written, default, CultureInfo.InvariantCulture);
+                position += written;
+            }
+
             span[position++] = ']';
             if (state.dot)
             {
@@ -109,5 +143,36 @@ public static class ValidationPath
 
             state.child.AsSpan().CopyTo(span[position..]);
         });
+    }
+
+    private static int CountDigits(uint value)
+    {
+        if (value < 10u)
+        {
+            return 1;
+        }
+
+        if (value < 100u)
+        {
+            return 2;
+        }
+
+        if (value < 1_000u)
+        {
+            return 3;
+        }
+
+        if (value < 10_000u)
+        {
+            return 4;
+        }
+
+        int digits = 5;
+        for (uint remaining = value / 10_000u; remaining >= 10u; remaining /= 10u)
+        {
+            digits++;
+        }
+
+        return digits;
     }
 }
