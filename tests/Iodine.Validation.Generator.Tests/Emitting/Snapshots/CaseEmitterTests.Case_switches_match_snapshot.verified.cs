@@ -80,7 +80,7 @@ partial class AnimalValidator : global::Iodine.Validation.IValidator<global::Sam
     {
         global::System.ArgumentNullException.ThrowIfNull(value);
         var __collector = new global::Iodine.Validation.ErrorCollector();
-        ValidateInto(in value, ref __collector, null, sets);
+        ValidateCore(in value, ref __collector, sets);
         return __collector.ToResult();
     }
 
@@ -183,7 +183,7 @@ partial class AnimalValidator : global::Iodine.Validation.IValidator<global::Sam
     {
         {
             var __value = __instance.Weeks;
-            if (!global::Iodine.Validation.ComparisonRules.LessThan(__value, 52))
+            if ((__value >= 52))
             {
                 return false;
             }
@@ -195,7 +195,7 @@ partial class AnimalValidator : global::Iodine.Validation.IValidator<global::Sam
     {
         {
             var __value = __instance.Barks;
-            if (!global::Iodine.Validation.ComparisonRules.LessThan(__value, 10))
+            if ((__value >= 10))
             {
                 return false;
             }
@@ -213,7 +213,7 @@ partial class AnimalValidator : global::Iodine.Validation.IValidator<global::Sam
         {
             {
                 var __value = __instance.Weeks;
-                if (!global::Iodine.Validation.ComparisonRules.LessThan(__value, 52))
+                if ((__value >= 52))
                 {
                     __collector.Add("Weeks", __rule1);
                 }
@@ -228,7 +228,7 @@ partial class AnimalValidator : global::Iodine.Validation.IValidator<global::Sam
         {
             {
                 var __value = __instance.Barks;
-                if (!global::Iodine.Validation.ComparisonRules.LessThan(__value, 10))
+                if ((__value >= 10))
                 {
                     __collector.Add("Barks", __rule2);
                 }
@@ -247,7 +247,7 @@ partial class AnimalValidator : global::Iodine.Validation.IValidator<global::Sam
         {
             {
                 var __value = __instance.Lives;
-                if (!global::Iodine.Validation.ComparisonRules.InclusiveBetween(__value, 1, 9))
+                if ((unchecked((uint)(__value - (1))) > 8U))
                 {
                     __collector.Add("Lives", __rule4);
                 }
@@ -284,7 +284,7 @@ partial class CardValidator : global::Iodine.Validation.IValidator<global::Sampl
     /// </summary>
     public static CardValidator Instance { get; } = new();
 
-    private static readonly global::Iodine.Validation.RuleDescriptor __rule0 = new global::Iodine.Validation.RuleDescriptor("Length", "Number", "Number", "{DisplayName} must be between {Min} and {Max} characters.", global::Iodine.Validation.Severity.Error, new string[] { "Card_Number_Length_Error", "Card_Length_Error", "Length_Error" }, new global::Iodine.Validation.RuleArg[] { new global::Iodine.Validation.RuleArg("Min", 4), new global::Iodine.Validation.RuleArg("Max", 4) }, null);
+    internal static readonly global::Iodine.Validation.RuleDescriptor __rule0 = new global::Iodine.Validation.RuleDescriptor("Length", "Number", "Number", "{DisplayName} must be between {Min} and {Max} characters.", global::Iodine.Validation.Severity.Error, new string[] { "Card_Number_Length_Error", "Card_Length_Error", "Length_Error" }, new global::Iodine.Validation.RuleArg[] { new global::Iodine.Validation.RuleArg("Min", 4), new global::Iodine.Validation.RuleArg("Max", 4) }, null);
 
     /// <summary>
     /// Validates <paramref name="value"/> and collects every issue.
@@ -295,9 +295,20 @@ partial class CardValidator : global::Iodine.Validation.IValidator<global::Sampl
     public global::Iodine.Validation.ValidationResult Validate(in global::Sample.Card value, Sets sets = Sets.Default)
     {
         global::System.ArgumentNullException.ThrowIfNull(value);
-        var __collector = new global::Iodine.Validation.ErrorCollector();
-        ValidateInto(in value, ref __collector, null, sets);
-        return __collector.ToResult();
+        if ((sets & Sets.Default) == 0)
+        {
+            return default;
+        }
+        ref readonly global::Sample.Card __instance = ref value;
+        ulong __failed = 0UL;
+        {
+            var __value = __instance.Number;
+            if ((__value is not null && unchecked((uint)(__value.Length - 4)) > 0U))
+            {
+                __failed |= 1UL << 0;
+            }
+        }
+        return __failed == 0UL ? default : global::Iodine.Validation.ErrorCollector.FromBitmask(__failed, __ruleErrors);
     }
 
     /// <inheritdoc/>
@@ -307,7 +318,7 @@ partial class CardValidator : global::Iodine.Validation.IValidator<global::Sampl
         ref readonly global::Sample.Card __instance = ref value;
         {
             var __value = __instance.Number;
-            if (!global::Iodine.Validation.StringRules.Length(__value, 4, 4))
+            if ((__value is not null && unchecked((uint)(__value.Length - 4)) > 0U))
             {
                 return false;
             }
@@ -361,13 +372,15 @@ partial class CardValidator : global::Iodine.Validation.IValidator<global::Sampl
         {
             {
                 var __value = __instance.Number;
-                if (!global::Iodine.Validation.StringRules.Length(__value, 4, 4))
+                if ((__value is not null && unchecked((uint)(__value.Length - 4)) > 0U))
                 {
                     __collector.Add("Number", __rule0);
                 }
             }
         }
     }
+
+    private static readonly global::Iodine.Validation.ValidationError[] __ruleErrors = new global::Iodine.Validation.ValidationError[] { new global::Iodine.Validation.ValidationError("Number", __rule0) };
 }
 
 //------ Sample.OwnerValidator.g.cs ------
@@ -416,7 +429,7 @@ partial class OwnerValidator : global::Iodine.Validation.IValidator<global::Samp
     {
         global::System.ArgumentNullException.ThrowIfNull(value);
         var __collector = new global::Iodine.Validation.ErrorCollector();
-        ValidateInto(in value, ref __collector, null, sets);
+        ValidateCore(in value, ref __collector, sets);
         return __collector.ToResult();
     }
 
@@ -450,7 +463,7 @@ partial class OwnerValidator : global::Iodine.Validation.IValidator<global::Samp
         }
         {
             var __value = __instance.Pet;
-            if (!global::Iodine.Validation.PresenceRules.NotNull(__value))
+            if (__value is null)
             {
                 return false;
             }
@@ -468,11 +481,13 @@ partial class OwnerValidator : global::Iodine.Validation.IValidator<global::Samp
         }
         if (__instance.Pets is { } __items7)
         {
-            foreach (var __value in __items7)
+            var __span8 = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(__items7);
+            for (int __i = 0; __i < __span8.Length; __i++)
             {
-                if (__value is global::Sample.Cat __case9)
+                var __value = __span8[__i];
+                if (__value is global::Sample.Cat __case10)
                 {
-                    if (!__IsValidCase4(in __case9))
+                    if (!__IsValidCase4(in __case10))
                     {
                         return false;
                     }
@@ -545,7 +560,10 @@ partial class OwnerValidator : global::Iodine.Validation.IValidator<global::Samp
                 {
                     __ValidateCase1(in __case2, ref __collector, __sets);
                 }
-                __collector.PrefixPaths(__start0, "Payment");
+                if (__collector.Count != __start0)
+                {
+                    __collector.PrefixPaths(__start0, "Payment");
+                }
             }
             if (__collector.ErrorCount != __errorStart)
             {
@@ -561,7 +579,10 @@ partial class OwnerValidator : global::Iodine.Validation.IValidator<global::Samp
                         __ValidateCase2(in __case5, ref __collector, __sets);
                     }
                 }
-                __collector.PrefixPaths(__start3, "Shape");
+                if (__collector.Count != __start3)
+                {
+                    __collector.PrefixPaths(__start3, "Shape");
+                }
             }
             if (__collector.ErrorCount != __errorStart)
             {
@@ -569,7 +590,7 @@ partial class OwnerValidator : global::Iodine.Validation.IValidator<global::Samp
             }
             {
                 var __value = __instance.Pet;
-                if (!global::Iodine.Validation.PresenceRules.NotNull(__value))
+                if (__value is null)
                 {
                     __collector.Add("Pet", __rule2);
                 }
@@ -581,7 +602,10 @@ partial class OwnerValidator : global::Iodine.Validation.IValidator<global::Samp
                     {
                         __ValidateCase4(in __case7, ref __collector, __sets);
                     }
-                    __collector.PrefixPaths(__start6, "Pet");
+                    if (__collector.Count != __start6)
+                    {
+                        __collector.PrefixPaths(__start6, "Pet");
+                    }
                     if (__collector.ErrorCount == __errors6)
                     {
                         if (!(__value!.Name.Length < 10))
@@ -597,16 +621,19 @@ partial class OwnerValidator : global::Iodine.Validation.IValidator<global::Samp
             }
             if (__instance.Pets is { } __items8)
             {
-                int __i = 0;
-                foreach (var __value in __items8)
+                var __span9 = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(__items8);
+                for (int __i = 0; __i < __span9.Length; __i++)
                 {
-                    int __start9 = __collector.Count;
-                    if (__value is global::Sample.Cat __case10)
+                    var __value = __span9[__i];
+                    int __start10 = __collector.Count;
+                    if (__value is global::Sample.Cat __case11)
                     {
-                        __ValidateCase5(in __case10, ref __collector, __sets);
+                        __ValidateCase5(in __case11, ref __collector, __sets);
                     }
-                    __collector.PrefixPaths(__start9, "Pets", __i);
-                    __i++;
+                    if (__collector.Count != __start10)
+                    {
+                        __collector.PrefixPaths(__start10, "Pets", __i);
+                    }
                 }
             }
             if (__collector.ErrorCount != __errorStart)
@@ -640,7 +667,7 @@ partial class OwnerValidator : global::Iodine.Validation.IValidator<global::Samp
     {
         {
             var __value = __instance.Radius;
-            if (!global::Iodine.Validation.ComparisonRules.GreaterThan(__value, 0))
+            if ((__value <= 0))
             {
                 return false;
             }
@@ -652,7 +679,7 @@ partial class OwnerValidator : global::Iodine.Validation.IValidator<global::Samp
     {
         {
             var __value = __instance.Weeks;
-            if (!global::Iodine.Validation.ComparisonRules.LessThan(__value, 52))
+            if ((__value >= 52))
             {
                 return false;
             }
@@ -676,7 +703,7 @@ partial class OwnerValidator : global::Iodine.Validation.IValidator<global::Samp
     {
         {
             var __value = __instance.Lives;
-            if (!global::Iodine.Validation.ComparisonRules.GreaterThan(__value, 0))
+            if ((__value <= 0))
             {
                 return false;
             }
@@ -699,7 +726,7 @@ partial class OwnerValidator : global::Iodine.Validation.IValidator<global::Samp
         int __errorStart = __collector.ErrorCount;
         {
             var __value = __instance.Amount;
-            if (!global::Iodine.Validation.ComparisonRules.GreaterThan(__value, 0))
+            if ((__value <= 0))
             {
                 __collector.Add("Amount", __rule0);
             }
@@ -715,7 +742,7 @@ partial class OwnerValidator : global::Iodine.Validation.IValidator<global::Samp
         int __errorStart = __collector.ErrorCount;
         {
             var __value = __instance.Radius;
-            if (!global::Iodine.Validation.ComparisonRules.GreaterThan(__value, 0))
+            if ((__value <= 0))
             {
                 __collector.Add("Radius", __rule1);
             }
@@ -731,7 +758,7 @@ partial class OwnerValidator : global::Iodine.Validation.IValidator<global::Samp
         int __errorStart = __collector.ErrorCount;
         {
             var __value = __instance.Weeks;
-            if (!global::Iodine.Validation.ComparisonRules.LessThan(__value, 52))
+            if ((__value >= 52))
             {
                 __collector.Add("Weeks", __rule3);
             }
@@ -760,7 +787,7 @@ partial class OwnerValidator : global::Iodine.Validation.IValidator<global::Samp
         int __errorStart = __collector.ErrorCount;
         {
             var __value = __instance.Lives;
-            if (!global::Iodine.Validation.ComparisonRules.GreaterThan(__value, 0))
+            if ((__value <= 0))
             {
                 __collector.Add("Lives", __rule5);
             }

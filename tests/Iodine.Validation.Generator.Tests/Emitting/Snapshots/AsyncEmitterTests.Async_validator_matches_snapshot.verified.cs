@@ -163,8 +163,21 @@ partial class AccountValidator : global::Iodine.Validation.IAsyncValidator<globa
     {
         if (__collector.AsyncRulesAllowed && !await global::Sample.AccountChecks.IsKnown(__value, __cancellationToken).ConfigureAwait(false))
         {
-            __collector.AddAsyncFailure(global::Iodine.Validation.ValidationPath.Index("Tags", __i), __rule3);
+            __collector.AddAsyncFailure(__IndexedPath(__indexedPath0, "Tags", __i, ""), __rule3);
         }
         return __collector;
+    }
+
+    private static readonly string?[] __indexedPath0 = new string?[32];
+
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static string __IndexedPath(string?[] __cache, string __collection, int __index, string __child) => (uint)__index < 32U ? (__cache[__index] ?? __CreateIndexedPath(__cache, __collection, __index, __child)) : global::Iodine.Validation.ValidationPath.Combine(global::Iodine.Validation.ValidationPath.Index(__collection, __index), __child);
+
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static string __CreateIndexedPath(string?[] __cache, string __collection, int __index, string __child)
+    {
+        string __path = global::Iodine.Validation.ValidationPath.Combine(global::Iodine.Validation.ValidationPath.Index(__collection, __index), __child);
+        global::System.Threading.Volatile.Write(ref __cache[__index], __path);
+        return __path;
     }
 }

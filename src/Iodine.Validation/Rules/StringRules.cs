@@ -1,4 +1,6 @@
 using System;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
 namespace Iodine.Validation;
@@ -13,6 +15,24 @@ namespace Iodine.Validation;
 /// </remarks>
 public static class StringRules
 {
+    private static ReadOnlySpan<byte> PhoneAsciiTable =>
+    [
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 1, 1, 0,
+        2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ];
+
+    private static ReadOnlySpan<byte> LuhnTable =>
+    [
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
+        0, 2, 4, 6, 8, 1, 3, 5, 7, 9,
+    ];
+
     /// <summary>
     /// Checks that the length of a string lies between two values, including both bounds.
     /// </summary>
@@ -20,6 +40,7 @@ public static class StringRules
     /// <param name="min">The minimum number of characters.</param>
     /// <param name="max">The maximum number of characters.</param>
     /// <returns><see langword="true"/> if <paramref name="value"/> is <see langword="null"/> or has between <paramref name="min"/> and <paramref name="max"/> characters; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Rule(Message = "{DisplayName} must be between {Min} and {Max} characters.")]
     public static bool Length(string? value, int min, int max) =>
         value is null || (value.Length >= min && value.Length <= max);
@@ -30,6 +51,7 @@ public static class StringRules
     /// <param name="value">The value to validate.</param>
     /// <param name="minLength">The minimum number of characters.</param>
     /// <returns><see langword="true"/> if <paramref name="value"/> is <see langword="null"/> or has at least <paramref name="minLength"/> characters; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Rule(Message = "{DisplayName} must be at least {MinLength} characters.")]
     public static bool MinimumLength(string? value, int minLength) => value is null || value.Length >= minLength;
 
@@ -39,6 +61,7 @@ public static class StringRules
     /// <param name="value">The value to validate.</param>
     /// <param name="maxLength">The maximum number of characters.</param>
     /// <returns><see langword="true"/> if <paramref name="value"/> is <see langword="null"/> or has at most <paramref name="maxLength"/> characters; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Rule(Message = "{DisplayName} must be {MaxLength} characters or fewer.")]
     public static bool MaximumLength(string? value, int maxLength) => value is null || value.Length <= maxLength;
 
@@ -48,6 +71,7 @@ public static class StringRules
     /// <param name="value">The value to validate.</param>
     /// <param name="regex">A static regular expression, such as a <see cref="GeneratedRegexAttribute"/> method.</param>
     /// <returns><see langword="true"/> if <paramref name="value"/> is <see langword="null"/> or matches <paramref name="regex"/>; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Rule(Message = "{DisplayName} is not in the correct format.")]
     public static bool Matches(string? value, Regex regex)
     {
@@ -64,6 +88,7 @@ public static class StringRules
     /// This is the same check as FluentValidation's default email validator and ASP.NET Core's <c>EmailAddressAttribute</c>.
     /// Only sending an email to the address proves that it exists.
     /// </remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Rule(Message = "{DisplayName} is not a valid email address.")]
     public static bool EmailAddress(string? value)
     {
@@ -72,8 +97,9 @@ public static class StringRules
             return true;
         }
 
-        int index = value.IndexOf('@', StringComparison.Ordinal);
-        return index > 0 && index != value.Length - 1 && index == value.LastIndexOf('@');
+        ReadOnlySpan<char> span = value.AsSpan();
+        int index = span.IndexOf('@');
+        return index > 0 && (uint)(index + 1) < (uint)span.Length && span.Slice(index + 1).IndexOf('@') < 0;
     }
 
     /// <summary>
@@ -109,6 +135,7 @@ public static class StringRules
     /// <param name="value">The value to validate.</param>
     /// <param name="prefix">The required prefix.</param>
     /// <returns><see langword="true"/> if <paramref name="value"/> is <see langword="null"/> or starts with <paramref name="prefix"/>; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Rule(Message = "{DisplayName} must start with '{Prefix}'.")]
     public static bool StartsWith(string? value, string prefix)
     {
@@ -122,6 +149,7 @@ public static class StringRules
     /// <param name="value">The value to validate.</param>
     /// <param name="suffix">The required suffix.</param>
     /// <returns><see langword="true"/> if <paramref name="value"/> is <see langword="null"/> or ends with <paramref name="suffix"/>; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Rule(Message = "{DisplayName} must end with '{Suffix}'.")]
     public static bool EndsWith(string? value, string suffix)
     {
@@ -135,6 +163,7 @@ public static class StringRules
     /// <param name="value">The value to validate.</param>
     /// <param name="substring">The required substring.</param>
     /// <returns><see langword="true"/> if <paramref name="value"/> is <see langword="null"/> or contains <paramref name="substring"/>; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Rule(Message = "{DisplayName} must contain '{Substring}'.")]
     public static bool Contains(string? value, string substring)
     {
@@ -159,21 +188,40 @@ public static class StringRules
             return true;
         }
 
-        ReadOnlySpan<char> number = WithoutExtension(value.AsSpan().TrimEnd());
-        bool digit = false;
-        foreach (char c in number)
+        ReadOnlySpan<char> number = TrimEndFast(value.AsSpan());
+        if (number.IsEmpty)
         {
-            if (char.IsDigit(c))
+            return false;
+        }
+
+        number = WithoutExtension(number);
+        ref char head = ref MemoryMarshal.GetReference(number);
+        ref byte tableRef = ref MemoryMarshal.GetReference(PhoneAsciiTable);
+        int digit = 0;
+        for (int i = 0; i < number.Length; i++)
+        {
+            char c = Unsafe.Add(ref head, i);
+            if (c < 128)
             {
-                digit = true;
+                byte kind = Unsafe.Add(ref tableRef, c);
+                if (kind == 0)
+                {
+                    return false;
+                }
+
+                digit |= kind >> 1;
             }
-            else if (!char.IsWhiteSpace(c) && c is not ('+' or '-' or '.' or '(' or ')'))
+            else if (char.IsDigit(c))
+            {
+                digit = 1;
+            }
+            else if (!char.IsWhiteSpace(c))
             {
                 return false;
             }
         }
 
-        return digit;
+        return digit != 0;
     }
 
     /// <summary>
@@ -193,24 +241,24 @@ public static class StringRules
             return true;
         }
 
+        ReadOnlySpan<char> span = value.AsSpan();
+        ref char head = ref MemoryMarshal.GetReference(span);
+        ref byte tableRef = ref MemoryMarshal.GetReference(LuhnTable);
         int checksum = 0;
-        bool doubled = false;
-        for (int i = value.Length - 1; i >= 0; i--)
+        int offset = 0;
+        for (int i = span.Length - 1; i >= 0; i--)
         {
-            char c = value[i];
-            if (c is '-' or ' ')
+            char c = Unsafe.Add(ref head, i);
+            uint digit = (uint)(c - '0');
+            if (digit <= 9u)
             {
-                continue;
+                checksum += Unsafe.Add(ref tableRef, offset + (int)digit);
+                offset = 10 - offset;
             }
-
-            if (!char.IsAsciiDigit(c))
+            else if (c is not ('-' or ' '))
             {
                 return false;
             }
-
-            int digit = (c - '0') * (doubled ? 2 : 1);
-            checksum += digit > 9 ? digit - 9 : digit;
-            doubled = !doubled;
         }
 
         return checksum % 10 == 0;
@@ -225,39 +273,81 @@ public static class StringRules
     /// White space is ignored, as by <see cref="Convert.FromBase64String(string)"/>. This is the same check as the
     /// DataAnnotations <c>Base64StringAttribute</c>.
     /// </remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Rule(Message = "{DisplayName} is not valid Base64 text.")]
     public static bool Base64String(string? value) => value is null || System.Buffers.Text.Base64.IsValid(value.AsSpan());
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ReadOnlySpan<char> TrimEndFast(ReadOnlySpan<char> span)
+    {
+        int end = span.Length;
+        while (end > 0)
+        {
+            char c = span[end - 1];
+            if ((uint)(c - '!') <= ('~' - '!'))
+            {
+                break;
+            }
+
+            if (!IsWhiteSpaceFast(c))
+            {
+                break;
+            }
+
+            end--;
+        }
+
+        return span.Slice(0, end);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool IsDigitFast(char c) => (uint)(c - '0') <= 9u || (c >= 0x80 && char.IsDigit(c));
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool IsWhiteSpaceFast(char c) =>
+        c == ' ' || (c < 0x80 ? c is '\t' or '\n' or '\v' or '\f' or '\r' : char.IsWhiteSpace(c));
+
     private static ReadOnlySpan<char> WithoutExtension(ReadOnlySpan<char> number)
     {
-        foreach (string marker in (ReadOnlySpan<string>)["ext.", "ext", "x"])
+        int end = number.Length;
+        if (!IsDigitFast(number[end - 1]))
         {
-            int index = number.LastIndexOf(marker.AsSpan(), StringComparison.OrdinalIgnoreCase);
-            if (index >= 0 && IsExtension(number.Slice(index + marker.Length)))
-            {
-                return number.Slice(0, index);
-            }
+            return number;
+        }
+
+        int pos = end - 1;
+        while (pos > 0 && IsDigitFast(number[pos - 1]))
+        {
+            pos--;
+        }
+
+        while (pos > 0 && IsWhiteSpaceFast(number[pos - 1]))
+        {
+            pos--;
+        }
+
+        if (pos >= 4
+            && number[pos - 1] == '.'
+            && (number[pos - 2] | 0x20) == 't'
+            && (number[pos - 3] | 0x20) == 'x'
+            && (number[pos - 4] | 0x20) == 'e')
+        {
+            return number.Slice(0, pos - 4);
+        }
+
+        if (pos >= 3
+            && (number[pos - 1] | 0x20) == 't'
+            && (number[pos - 2] | 0x20) == 'x'
+            && (number[pos - 3] | 0x20) == 'e')
+        {
+            return number.Slice(0, pos - 3);
+        }
+
+        if (pos >= 1 && (number[pos - 1] | 0x20) == 'x')
+        {
+            return number.Slice(0, pos - 1);
         }
 
         return number;
-    }
-
-    private static bool IsExtension(ReadOnlySpan<char> extension)
-    {
-        extension = extension.TrimStart();
-        if (extension.IsEmpty)
-        {
-            return false;
-        }
-
-        foreach (char c in extension)
-        {
-            if (!char.IsDigit(c))
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 }

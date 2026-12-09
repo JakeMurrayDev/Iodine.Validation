@@ -81,7 +81,7 @@ partial class LineValidator : global::Iodine.Validation.IValidator<global::Iodin
     /// </summary>
     public static LineValidator Instance { get; } = new();
 
-    private static readonly global::Iodine.Validation.RuleDescriptor __rule0 = new global::Iodine.Validation.RuleDescriptor("NotEmpty", "Sku", "Sku", "{DisplayName} must not be empty.", global::Iodine.Validation.Severity.Error, new string[] { "OrderLine_Sku_NotEmpty_Error", "OrderLine_NotEmpty_Error", "NotEmpty_Error" }, global::System.Array.Empty<global::Iodine.Validation.RuleArg>(), null);
+    internal static readonly global::Iodine.Validation.RuleDescriptor __rule0 = new global::Iodine.Validation.RuleDescriptor("NotEmpty", "Sku", "Sku", "{DisplayName} must not be empty.", global::Iodine.Validation.Severity.Error, new string[] { "OrderLine_Sku_NotEmpty_Error", "OrderLine_NotEmpty_Error", "NotEmpty_Error" }, global::System.Array.Empty<global::Iodine.Validation.RuleArg>(), null);
 
     /// <summary>
     /// Validates <paramref name="value"/> and collects every issue.
@@ -92,9 +92,20 @@ partial class LineValidator : global::Iodine.Validation.IValidator<global::Iodin
     public global::Iodine.Validation.ValidationResult Validate(in global::Iodine.Validation.Tests.Protos.OrderLine value, Sets sets = Sets.Default)
     {
         global::System.ArgumentNullException.ThrowIfNull(value);
-        var __collector = new global::Iodine.Validation.ErrorCollector();
-        ValidateInto(in value, ref __collector, null, sets);
-        return __collector.ToResult();
+        if ((sets & Sets.Default) == 0)
+        {
+            return default;
+        }
+        ref readonly global::Iodine.Validation.Tests.Protos.OrderLine __instance = ref value;
+        ulong __failed = 0UL;
+        {
+            var __value = __instance.Sku;
+            if (!global::Iodine.Validation.PresenceRules.NotEmpty(__value))
+            {
+                __failed |= 1UL << 0;
+            }
+        }
+        return __failed == 0UL ? default : global::Iodine.Validation.ErrorCollector.FromBitmask(__failed, __ruleErrors);
     }
 
     /// <inheritdoc/>
@@ -165,6 +176,8 @@ partial class LineValidator : global::Iodine.Validation.IValidator<global::Iodin
             }
         }
     }
+
+    private static readonly global::Iodine.Validation.ValidationError[] __ruleErrors = new global::Iodine.Validation.ValidationError[] { new global::Iodine.Validation.ValidationError("sku", __rule0) };
 }
 
 //------ Sample.OrderValidator.g.cs ------
@@ -212,7 +225,7 @@ partial class OrderValidator : global::Iodine.Validation.IValidator<global::Iodi
     {
         global::System.ArgumentNullException.ThrowIfNull(value);
         var __collector = new global::Iodine.Validation.ErrorCollector();
-        ValidateInto(in value, ref __collector, null, sets);
+        ValidateCore(in value, ref __collector, sets);
         return __collector.ToResult();
     }
 
@@ -240,15 +253,19 @@ partial class OrderValidator : global::Iodine.Validation.IValidator<global::Iodi
             for (int __i = 0; __i < __items0.Count; __i++)
             {
                 var __value = __items0[__i];
-                if (__value is { } __child1 && !global::Sample.LineValidator.Instance.IsValid(__child1))
+                if (__value is { } __child1)
                 {
-                    return false;
+                    var __cv2 = __child1.Sku;
+                    if (!global::Iodine.Validation.PresenceRules.NotEmpty(__cv2))
+                    {
+                        return false;
+                    }
                 }
             }
         }
-        if ((__instance.Labels is { } __items2) && (__items2.Count != 0))
+        if ((__instance.Labels is { } __items3) && (__items3.Count != 0))
         {
-            foreach (var __pair in __items2)
+            foreach (var __pair in __items3)
             {
                 var __value = __pair;
                 if (!(__value.Value.Length < 10))
@@ -257,12 +274,12 @@ partial class OrderValidator : global::Iodine.Validation.IValidator<global::Iodi
                 }
             }
         }
-        if ((__instance.LinesBySku is { } __items3) && (__items3.Count != 0))
+        if ((__instance.LinesBySku is { } __items4) && (__items4.Count != 0))
         {
-            foreach (var __pair in __items3)
+            foreach (var __pair in __items4)
             {
                 var __value = __pair.Value;
-                if (__value is { } __child4 && !global::Sample.LineValidator.Instance.IsValid(__child4))
+                if (__value is { } __child5 && !global::Sample.LineValidator.Instance.IsValid(__child5))
                 {
                     return false;
                 }
@@ -355,17 +372,19 @@ partial class OrderValidator : global::Iodine.Validation.IValidator<global::Iodi
                 for (int __i = 0; __i < __items0.Count; __i++)
                 {
                     var __value = __items0[__i];
-                    int __start1 = __collector.Count;
                     if (__value is { } __child1)
                     {
-                        global::Sample.LineValidator.Instance.ValidateInto(__child1, ref __collector, null, global::Sample.LineValidator.Sets.Default);
-                        __collector.PrefixPaths(__start1, "lines", __i);
+                        var __cv2 = __child1.Sku;
+                        if (!global::Iodine.Validation.PresenceRules.NotEmpty(__cv2))
+                        {
+                            __collector.Add(__IndexedPath(__indexedPath0, "lines", __i, "sku"), global::Sample.LineValidator.__rule0);
+                        }
                     }
                 }
             }
-            if ((__instance.Labels is { } __items2) && (__items2.Count != 0))
+            if ((__instance.Labels is { } __items3) && (__items3.Count != 0))
             {
-                foreach (var __pair in __items2)
+                foreach (var __pair in __items3)
                 {
                     var __value = __pair;
                     if (!(__value.Value.Length < 10))
@@ -374,18 +393,18 @@ partial class OrderValidator : global::Iodine.Validation.IValidator<global::Iodi
                     }
                 }
             }
-            if ((__instance.LinesBySku is { } __items3) && (__items3.Count != 0))
+            if ((__instance.LinesBySku is { } __items4) && (__items4.Count != 0))
             {
-                foreach (var __pair in __items3)
+                foreach (var __pair in __items4)
                 {
                     var __value = __pair.Value;
-                    int __start4 = __collector.Count;
-                    if (__value is { } __child4)
+                    int __start5 = __collector.Count;
+                    if (__value is { } __child5)
                     {
-                        global::Sample.LineValidator.Instance.ValidateInto(__child4, ref __collector, null, global::Sample.LineValidator.Sets.Default);
-                        if (__collector.Count != __start4)
+                        global::Sample.LineValidator.Instance.ValidateInto(__child5, ref __collector, null, global::Sample.LineValidator.Sets.Default);
+                        if (__collector.Count != __start5)
                         {
-                            __collector.PrefixPaths(__start4, global::Iodine.Validation.ValidationPath.Key("lines_by_sku", __pair.Key));
+                            __collector.PrefixPaths(__start5, global::Iodine.Validation.ValidationPath.Key("lines_by_sku", __pair.Key));
                         }
                     }
                 }
@@ -412,6 +431,19 @@ partial class OrderValidator : global::Iodine.Validation.IValidator<global::Iodi
                 }
             }
         }
+    }
+
+    private static readonly string?[] __indexedPath0 = new string?[32];
+
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static string __IndexedPath(string?[] __cache, string __collection, int __index, string __child) => (uint)__index < 32U ? (__cache[__index] ?? __CreateIndexedPath(__cache, __collection, __index, __child)) : global::Iodine.Validation.ValidationPath.Combine(global::Iodine.Validation.ValidationPath.Index(__collection, __index), __child);
+
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static string __CreateIndexedPath(string?[] __cache, string __collection, int __index, string __child)
+    {
+        string __path = global::Iodine.Validation.ValidationPath.Combine(global::Iodine.Validation.ValidationPath.Index(__collection, __index), __child);
+        global::System.Threading.Volatile.Write(ref __cache[__index], __path);
+        return __path;
     }
 }
 

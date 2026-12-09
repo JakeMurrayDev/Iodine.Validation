@@ -1,0 +1,2173 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Iodine.Validation — Zero-Allocation Optimization Benchmark Report</title>
+<style>
+  :root {
+    --bg: #f6f8fb;
+    --surface: #ffffff;
+    --surface-alt: #f1f5f9;
+    --surface-code: #0f172a;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --text-subtle: #64748b;
+    --baseline: #64748b;
+    --baseline-soft: #cbd5e1;
+    --optimized: #059669;
+    --optimized-bright: #10b981;
+    --optimized-soft: #d1fae5;
+    --optimized-text: #065f46;
+    --accent: #0284c7;
+    --accent-soft: #e0f2fe;
+    --accent-text: #075985;
+    --zero-bg: #ecfeff;
+    --zero-border: #67e8f9;
+    --zero-text: #0e7490;
+    --warn-bg: #fef3c7;
+    --warn-text: #92400e;
+    --hero-bg: linear-gradient(135deg, #0b1220 0%, #111c33 55%, #0f292b 100%);
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.06);
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: "SFMono-Regular", ui-monospace, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --grid-line: #e2e8f0;
+    --tooltip-bg: #0f172a;
+    --tooltip-text: #f8fafc;
+  }
+
+  [data-theme="dark"] {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-alt: #1e293b;
+    --surface-code: #090f1d;
+    --border: #1f2937;
+    --border-strong: #334155;
+    --text: #f1f5f9;
+    --text-muted: #cbd5e1;
+    --text-subtle: #94a3b8;
+    --baseline: #64748b;
+    --baseline-soft: #475569;
+    --optimized: #10b981;
+    --optimized-bright: #34d399;
+    --optimized-soft: rgba(16, 185, 129, 0.16);
+    --optimized-text: #6ee7b7;
+    --accent: #38bdf8;
+    --accent-soft: rgba(56, 189, 248, 0.14);
+    --accent-text: #7dd3fc;
+    --zero-bg: rgba(6, 182, 212, 0.15);
+    --zero-border: rgba(34, 211, 238, 0.45);
+    --zero-text: #67e8f9;
+    --warn-bg: rgba(245, 158, 11, 0.18);
+    --warn-text: #fcd34d;
+    --hero-bg: linear-gradient(135deg, #050914 0%, #0f172a 55%, #072323 100%);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.4);
+    --grid-line: #1f2937;
+    --tooltip-bg: #020617;
+    --tooltip-text: #f8fafc;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+
+  /* Hero */
+  .hero {
+    background: var(--hero-bg);
+    color: #f8fafc;
+    padding: 36px 0 44px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  }
+
+  .hero-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .brand-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.16);
+    border: 1px solid rgba(52, 211, 153, 0.35);
+    color: #6ee7b7;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .brand-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 8px rgba(52, 211, 153, 0.8);
+  }
+
+  .hero-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .theme-toggle {
+    appearance: none;
+    background: rgba(255, 255, 255, 0.08);
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .theme-toggle:hover {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(148, 163, 184, 0.55);
+  }
+
+  .hero h1 {
+    margin: 0 0 10px;
+    font-size: clamp(1.65rem, 3.2vw, 2.4rem);
+    font-weight: 780;
+    letter-spacing: -0.025em;
+    line-height: 1.18;
+  }
+
+  .hero-sub {
+    margin: 0 0 22px;
+    max-width: 780px;
+    color: #cbd5e1;
+    font-size: 15.5px;
+  }
+
+  .env-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: #cbd5e1;
+  }
+
+  .env-item strong {
+    color: #f8fafc;
+    font-weight: 600;
+  }
+
+  /* Main layout */
+  main {
+    padding: 28px 0 64px;
+  }
+
+  section {
+    margin-bottom: 34px;
+  }
+
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .section-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 750;
+    letter-spacing: -0.015em;
+  }
+
+  .section-desc {
+    margin: 4px 0 0;
+    color: var(--text-subtle);
+    font-size: 13.5px;
+  }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  @media (max-width: 980px) {
+    .kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 560px) {
+    .kpi-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 18px 20px;
+    box-shadow: var(--shadow-sm);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .kpi-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--optimized);
+  }
+
+  .kpi-card.kpi-zero::before {
+    background: linear-gradient(90deg, #06b6d4, #10b981);
+  }
+
+  .kpi-card.kpi-accent::before {
+    background: var(--accent);
+  }
+
+  .kpi-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.055em;
+    color: var(--text-subtle);
+  }
+
+  .kpi-value {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .kpi-value .kpi-unit {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--optimized-text);
+    background: var(--optimized-soft);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .kpi-card.kpi-zero .kpi-value .kpi-unit {
+    color: var(--zero-text);
+    background: var(--zero-bg);
+    border: 1px solid var(--zero-border);
+  }
+
+  .kpi-detail {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .kpi-target {
+    margin-top: auto;
+    padding-top: 8px;
+    font-size: 12px;
+    font-family: var(--font-mono);
+    color: var(--optimized);
+    font-weight: 600;
+  }
+
+  /* Card container */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 22px;
+    box-shadow: var(--shadow-md);
+  }
+
+  @media (max-width: 640px) {
+    .card {
+      padding: 16px;
+    }
+  }
+
+  /* Metric toggles */
+  .toggle-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .toggle-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    padding: 7px 14px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .toggle-btn:hover {
+    color: var(--text);
+  }
+
+  .toggle-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Chart legend & wrapper */
+  .chart-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+
+  .swatch-base {
+    background: var(--baseline);
+  }
+
+  .swatch-opt {
+    background: var(--optimized);
+  }
+
+  .chart-stage {
+    position: relative;
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .chart-svg {
+    display: block;
+    width: 100%;
+    min-width: 580px;
+    height: auto;
+    user-select: none;
+  }
+
+  .chart-bar {
+    transition: opacity 0.15s ease;
+    cursor: pointer;
+  }
+
+  .chart-bar:hover {
+    opacity: 0.86;
+  }
+
+  .chart-footnote {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--text-subtle);
+  }
+
+  /* Floating tooltip */
+  .tooltip {
+    position: fixed;
+    z-index: 50;
+    pointer-events: none;
+    background: var(--tooltip-bg);
+    color: var(--tooltip-text);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.12s ease, transform 0.12s ease;
+    min-width: 225px;
+    max-width: 300px;
+  }
+
+  .tooltip.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .tooltip-title {
+    font-weight: 700;
+    font-size: 13px;
+    margin-bottom: 6px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .tooltip-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    font-family: var(--font-mono);
+    font-size: 11.8px;
+  }
+
+  .tooltip-row span:first-child {
+    color: #94a3b8;
+  }
+
+  .tooltip-gain {
+    margin-top: 6px;
+    padding-top: 5px;
+    border-top: 1px solid rgba(148, 163, 184, 0.22);
+    color: #6ee7b7;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  /* Progression strip */
+  .trajectory-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 18px;
+    margin-top: 18px;
+  }
+
+  @media (max-width: 900px) {
+    .trajectory-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .mini-card {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px;
+  }
+
+  .mini-card h3 {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .mini-card p {
+    margin: 0 0 12px;
+    font-size: 12.5px;
+    color: var(--text-subtle);
+  }
+
+  /* Table */
+  .table-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .pill-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    color: var(--text-muted);
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .pill-btn:hover {
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+
+  .pill-btn.active {
+    background: var(--text);
+    color: var(--surface);
+    border-color: var(--text);
+  }
+
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  thead th {
+    background: var(--surface-alt);
+    color: var(--text-muted);
+    font-weight: 700;
+    text-align: right;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border-strong);
+    white-space: nowrap;
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+
+  thead th:first-child,
+  thead th:nth-child(2) {
+    text-align: left;
+  }
+
+  tbody td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  tbody td:first-child,
+  tbody td:nth-child(2) {
+    text-align: left;
+  }
+
+  tbody tr.row-optimized {
+    background: rgba(16, 185, 129, 0.04);
+  }
+
+  [data-theme="dark"] tbody tr.row-optimized {
+    background: rgba(16, 185, 129, 0.06);
+  }
+
+  tbody tr.cat-break td {
+    border-top: 2px solid var(--border-strong);
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .method-name {
+    font-family: var(--font-mono);
+    font-weight: 650;
+    font-size: 12.5px;
+  }
+
+  .method-base {
+    color: var(--text-muted);
+  }
+
+  .method-opt {
+    color: var(--text);
+  }
+
+  .cat-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .badge-base {
+    background: var(--surface-alt);
+    color: var(--text-subtle);
+    border: 1px solid var(--border);
+  }
+
+  .badge-win {
+    background: var(--optimized-soft);
+    color: var(--optimized-text);
+  }
+
+  .badge-zero {
+    background: var(--zero-bg);
+    color: var(--zero-text);
+    border: 1px solid var(--zero-border);
+  }
+
+  .badge-accent {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+  }
+
+  /* Architectural changes accordion */
+  .arch-controls {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-subtle {
+    appearance: none;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    color: var(--text-muted);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease;
+  }
+
+  .btn-subtle:hover {
+    background: var(--surface-alt);
+    color: var(--text);
+  }
+
+  .step-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .step-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+
+  .step-header {
+    width: 100%;
+    text-align: left;
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    padding: 18px 20px;
+    cursor: pointer;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 16px;
+    transition: background 0.14s ease;
+  }
+
+  .step-header:hover {
+    background: var(--surface-alt);
+  }
+
+  .step-num {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--optimized-soft);
+    color: var(--optimized-text);
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .step-meta h3 {
+    margin: 0 0 4px;
+    font-size: 15.5px;
+    font-weight: 730;
+  }
+
+  .step-summary {
+    margin: 0 0 8px;
+    font-size: 13.5px;
+    color: var(--text-muted);
+  }
+
+  .step-impacts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .step-chevron {
+    width: 24px;
+    height: 24px;
+    color: var(--text-subtle);
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+  }
+
+  .step-card.open .step-chevron {
+    transform: rotate(180deg);
+  }
+
+  .step-body {
+    display: none;
+    padding: 0 20px 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .step-card.open .step-body {
+    display: block;
+  }
+
+  .step-files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 14px 0 12px;
+  }
+
+  .file-chip {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+
+  .step-notes {
+    margin: 0 0 14px;
+    padding-left: 18px;
+    color: var(--text-muted);
+    font-size: 13.5px;
+  }
+
+  .step-notes li {
+    margin-bottom: 5px;
+  }
+
+  .code-compare {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  @media (max-width: 860px) {
+    .code-compare {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .code-pane {
+    background: var(--surface-code);
+    border-radius: var(--radius-sm);
+    border: 1px solid #1e293b;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .code-pane-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: rgba(255, 255, 255, 0.04);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+
+  .pane-before .code-pane-head {
+    color: #fca5a5;
+  }
+
+  .pane-after .code-pane-head {
+    color: #6ee7b7;
+  }
+
+  .code-pane pre {
+    margin: 0;
+    padding: 13px 14px;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.55;
+    color: #e2e8f0;
+    tab-size: 4;
+  }
+
+  /* Syntax tokens */
+  .tok-kw { color: #93c5fd; font-weight: 600; }
+  .tok-ty { color: #67e8f9; }
+  .tok-str { color: #fcd34d; }
+  .tok-num { color: #c4b5fd; }
+  .tok-attr { color: #86efac; }
+
+  /* Verification grid */
+  .verify-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  @media (max-width: 820px) {
+    .verify-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .verify-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .verify-card h4 {
+    margin: 0 0 6px;
+    font-size: 14px;
+    font-weight: 720;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .verify-check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--optimized-soft);
+    color: var(--optimized-text);
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .verify-card p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 22px 0 36px;
+    color: var(--text-subtle);
+    font-size: 12.5px;
+  }
+
+  .footer-inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="container">
+    <div class="hero-top">
+      <span class="brand-pill">
+        <span class="brand-dot" aria-hidden="true"></span>
+        Iodine.Validation &middot; Verified DefaultJob Report
+      </span>
+      <div class="hero-actions">
+        <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle dark or light theme">
+          Dark Mode
+        </button>
+      </div>
+    </div>
+    <h1>Zero-Allocation Validation Optimization Showcase</h1>
+    <p class="hero-sub">
+      Side-by-side BenchmarkDotNet <strong>DefaultJob</strong> verification comparing the locked-in pre-optimization baseline
+      against the refactored source-generated &amp; data-oriented runtime across all four validation categories&mdash;preserving
+      100% public API compatibility, exact error outputs, and NativeAOT cleanliness.
+    </p>
+    <div class="env-strip" role="region" aria-label="Benchmark environment">
+      <span class="env-item"><strong>CPU:</strong> Apple M5 Pro (18 cores, Arm64)</span>
+      <span class="env-item"><strong>Runtime:</strong> .NET 11.0.0 Arm64 RyuJIT</span>
+      <span class="env-item"><strong>OS:</strong> macOS 27.2.1 (Darwin 27.2.0)</span>
+      <span class="env-item"><strong>Runner:</strong> BenchmarkDotNet v0.16.0-preview.2</span>
+      <span class="env-item"><strong>Job:</strong> DefaultJob (15&ndash;20 iterations, 99.9% CI)</span>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- Executive KPI Cards -->
+  <section aria-labelledby="kpi-heading">
+    <h2 id="kpi-heading" class="sr-only">Executive KPIs</h2>
+    <div class="kpi-grid">
+      <article class="kpi-card kpi-zero">
+        <div class="kpi-label">Valid Hot Path Memory</div>
+        <div class="kpi-value">0 B <span class="kpi-unit">0.81&times; latency</span></div>
+        <div class="kpi-detail">
+          <strong>ValidGraph:</strong> 15.62 ns &rarr; <strong>12.70 ns</strong> (-18.7%, 1.23&times; faster) with zero heap allocations.
+        </div>
+        <div class="kpi-target">&#10003; Target: 0 B valid hot path</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-label">Failure-Path Speedup</div>
+        <div class="kpi-value">2.51&times; <span class="kpi-unit">0.40&times; geo ratio</span></div>
+        <div class="kpi-detail">
+          Every failure scenario cut by &gt;50%: <strong>Single</strong> 0.29&times; (-71.1%), <strong>Multi</strong> 0.49&times; (-51.4%), <strong>Nested</strong> 0.45&times; (-54.9%).
+        </div>
+        <div class="kpi-target">&#10003; Target: &ge;50% faster on all failure paths</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-label">Failure-Path Memory</div>
+        <div class="kpi-value">-70.1% <span class="kpi-unit">0.30&times; alloc ratio</span></div>
+        <div class="kpi-detail">
+          <strong>Single:</strong> 152 B &rarr; <strong>0 B</strong> (0.00&times;) &middot; <strong>Multi:</strong> 776 B &rarr; <strong>288 B</strong> (0.37&times;) &middot; <strong>Nested:</strong> 1400 B &rarr; <strong>408 B</strong> (0.29&times;).
+        </div>
+        <div class="kpi-target">&#10003; Target: &ge;50% less allocation on all failure paths</div>
+      </article>
+
+      <article class="kpi-card kpi-accent">
+        <div class="kpi-label">GC Pressure &amp; Verification</div>
+        <div class="kpi-value">-70.1% <span class="kpi-unit">0 Gen1</span></div>
+        <div class="kpi-detail">
+          Aggregate Gen0 collections drop <strong>0.2782 &rarr; 0.0832</strong> / 1k ops. <strong>660/660</strong> tests pass; NativeAOT 0 warnings.
+        </div>
+        <div class="kpi-target">&#10003; Zero API or semantic regressions</div>
+      </article>
+    </div>
+  </section>
+
+  <!-- Interactive Side-by-Side Bar Charts -->
+  <section aria-labelledby="chart-heading">
+    <div class="section-head">
+      <div>
+        <h2 id="chart-heading" class="section-title">Before vs. After Interactive Comparison</h2>
+        <p class="section-desc">
+          Compare locked-in <code>Baseline_*</code> against <code>Optimized_*</code> across all four benchmark categories. Hover any bar for full 99.9% CI statistics.
+        </p>
+      </div>
+      <div class="toggle-group" role="tablist" aria-label="Chart metric selector">
+        <button class="toggle-btn active" type="button" role="tab" aria-selected="true" data-metric="latency">Latency (ns)</button>
+        <button class="toggle-btn" type="button" role="tab" aria-selected="false" data-metric="memory">Memory (B)</button>
+        <button class="toggle-btn" type="button" role="tab" aria-selected="false" data-metric="gen0">Gen0 GC (/1k ops)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="chart-toolbar">
+        <div class="legend">
+          <span class="legend-item"><span class="swatch swatch-base"></span> Baseline (Pre-Optimization)</span>
+          <span class="legend-item"><span class="swatch swatch-opt"></span> Optimized (Current)</span>
+        </div>
+        <div id="chartSummaryBadge" class="badge badge-win">Aggregate failure latency: 394.7 ns &rarr; 167.3 ns (-57.6%)</div>
+      </div>
+
+      <div class="chart-stage">
+        <svg id="comparisonChart" class="chart-svg" viewBox="0 0 920 370" role="img" aria-label="Grouped bar chart comparing Baseline and Optimized metrics across 4 categories"></svg>
+      </div>
+
+      <div class="chart-footnote">
+        <span id="chartNote">Lower is better. All values come directly from BenchmarkDotNet DefaultJob (MemoryDiagnoser).</span>
+        <span>ValidGraph: Order + Address + 5 Lines (0 err) &middot; SingleFailure: 1 err &middot; MultiFailure: 10 err &middot; NestedCollection: 15 err</span>
+      </div>
+
+      <!-- Optimization Trajectory -->
+      <div class="trajectory-grid">
+        <div class="mini-card">
+          <h3>Optimization Trajectory Across Architectural Phases</h3>
+          <p>Measured mean latency (ns) from locked-in baseline through each incremental refactor phase.</p>
+          <svg id="trajectoryChart" viewBox="0 0 540 205" style="width:100%;height:auto;display:block" role="img" aria-label="Line chart of latency reduction across optimization steps"></svg>
+        </div>
+        <div class="mini-card">
+          <h3>Allocation Footprint Breakdown (Bytes / Op)</h3>
+          <p>Exact managed heap allocations per validation call (baseline vs. final optimized).</p>
+          <div id="allocBreakdown" style="display:flex;flex-direction:column;gap:10px;margin-top:8px;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Full BenchmarkDotNet Results Table -->
+  <section aria-labelledby="table-heading">
+    <div class="section-head">
+      <div>
+        <h2 id="table-heading" class="section-title">Full BenchmarkDotNet Results Table</h2>
+        <p class="section-desc">
+          Exact DefaultJob output grouped by category with 99.9% confidence intervals, ratios, GC counters, and color-coded delta badges.
+        </p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="table-controls">
+        <div class="filter-pills" role="group" aria-label="Filter results by category">
+          <button class="pill-btn active" type="button" data-filter="ALL">All Categories (8)</button>
+          <button class="pill-btn" type="button" data-filter="ValidGraph">ValidGraph</button>
+          <button class="pill-btn" type="button" data-filter="SingleFailure">SingleFailure</button>
+          <button class="pill-btn" type="button" data-filter="MultiFailure">MultiFailure</button>
+          <button class="pill-btn" type="button" data-filter="NestedCollection">NestedCollection</button>
+        </div>
+        <button id="copyMarkdownBtn" class="btn-subtle" type="button">Copy Markdown Table</button>
+      </div>
+
+      <div class="table-wrap">
+        <table id="resultsTable">
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Category</th>
+              <th>Mean</th>
+              <th>Error</th>
+              <th>StdDev</th>
+              <th>Median</th>
+              <th>Ratio</th>
+              <th>Latency &Delta;</th>
+              <th>Gen0</th>
+              <th>Gen1</th>
+              <th>Allocated</th>
+              <th>Alloc Ratio</th>
+              <th>Memory &Delta;</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Architectural Changes Breakdown -->
+  <section aria-labelledby="arch-heading">
+    <div class="section-head">
+      <div>
+        <h2 id="arch-heading" class="section-title">Architectural Changes Breakdown</h2>
+        <p class="section-desc">
+          Step-by-step engineering changes, exact measured nanosecond and byte savings, and expandable Before vs. After C# code snippets.
+        </p>
+      </div>
+      <div class="arch-controls">
+        <button id="expandAllBtn" class="btn-subtle" type="button">Expand All</button>
+        <button id="collapseAllBtn" class="btn-subtle" type="button">Collapse All</button>
+      </div>
+    </div>
+
+    <div id="stepList" class="step-list"></div>
+  </section>
+
+  <!-- Verification & Integrity -->
+  <section aria-labelledby="verify-heading">
+    <div class="section-head">
+      <div>
+        <h2 id="verify-heading" class="section-title">Correctness, NativeAOT &amp; Regression Verification</h2>
+        <p class="section-desc">
+          Every optimization preserved public method signatures, nullability annotations, exact error messages, and analyzer/policy gates.
+        </p>
+      </div>
+    </div>
+    <div class="verify-grid">
+      <div class="verify-card">
+        <h4><span class="verify-check">&#10003;</span> 660 / 660 Tests + 400-Iter Fuzzing</h4>
+        <p>
+          100% pass rate across Unit (321), Generator &amp; Differential Fuzzing (272; verified at <code>CsCheck_Iter=400</code> = 32,000 generated sync/async model checks), AspNetCore (36), Gate (19), and Policy (12) suites.
+        </p>
+      </div>
+      <div class="verify-card">
+        <h4><span class="verify-check">&#10003;</span> NativeAOT &amp; Zero-Regression Gate</h4>
+        <p>
+          <code>Iodine.Validation.AotSample</code> publishes cleanly in Release with zero AOT/trim warnings and passes runtime verification (<code>AOT OK</code>). Existing <code>FlatValid</code> beats hand-written (3.70 ns vs 3.84 ns) and <code>FlatInvalid</code> drops to 144 B (vs 152 B baseline gate).
+        </p>
+      </div>
+      <div class="verify-card">
+        <h4><span class="verify-check">&#10003;</span> Exact Semantic Equivalence</h4>
+        <p>
+          <code>OptimizationBenchmarks.[GlobalSetup]</code> asserts field-for-field agreement between <code>Baseline_*</code> and <code>Optimized_*</code> on <code>IsValid</code>, error count, <code>Path</code>, <code>Code</code>, <code>Severity</code>, <code>DisplayName</code>, and <code>DefaultTemplate</code> before any measurement runs.
+        </p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container footer-inner">
+    <span>Generated from verified BenchmarkDotNet DefaultJob JSON export &middot; Iodine.Validation</span>
+    <span class="mono">Self-contained HTML &middot; Zero external dependencies</span>
+  </div>
+</footer>
+
+<div id="tooltip" class="tooltip" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const CATEGORIES = [
+    {
+      id: "ValidGraph",
+      label: "ValidGraph",
+      subtitle: "Order + Address + 5 Lines (0 errors)",
+      errors: 0,
+      baseline: {
+        method: "Baseline_ValidGraph",
+        mean: 15.620, error: 0.020, stddev: 0.016, median: 15.617, min: 15.594, max: 15.646, n: 12,
+        gen0: 0, gen1: 0, allocated: 0
+      },
+      optimized: {
+        method: "Optimized_ValidGraph",
+        mean: 12.705, error: 0.067, stddev: 0.063, median: 12.668, min: 12.641, max: 12.819, n: 15,
+        gen0: 0, gen1: 0, allocated: 0, ratio: 0.81, allocRatio: null
+      }
+    },
+    {
+      id: "SingleFailure",
+      label: "SingleFailure",
+      subtitle: "CustomerAccount (1 error: Email)",
+      errors: 1,
+      baseline: {
+        method: "Baseline_SingleFailure",
+        mean: 92.263, error: 0.448, stddev: 0.419, median: 92.111, min: 91.702, max: 93.143, n: 15,
+        gen0: 0.0181, gen1: 0, allocated: 152
+      },
+      optimized: {
+        method: "Optimized_SingleFailure",
+        mean: 26.661, error: 0.118, stddev: 0.111, median: 26.689, min: 26.507, max: 26.834, n: 15,
+        gen0: 0, gen1: 0, allocated: 0, ratio: 0.29, allocRatio: 0.00
+      }
+    },
+    {
+      id: "MultiFailure",
+      label: "MultiFailure",
+      subtitle: "CustomerAccount (10 errors across 10 props)",
+      errors: 10,
+      baseline: {
+        method: "Baseline_MultiFailure",
+        mean: 122.332, error: 1.234, stddev: 1.154, median: 121.723, min: 120.963, max: 124.761, n: 15,
+        gen0: 0.0927, gen1: 0, allocated: 776
+      },
+      optimized: {
+        method: "Optimized_MultiFailure",
+        mean: 59.469, error: 1.123, stddev: 1.293, median: 59.533, min: 55.962, max: 61.213, n: 20,
+        gen0: 0.0344, gen1: 0, allocated: 288, ratio: 0.49, allocRatio: 0.37
+      }
+    },
+    {
+      id: "NestedCollection",
+      label: "NestedCollection",
+      subtitle: "Order + Shipping + 5 Lines (15 errors)",
+      errors: 15,
+      baseline: {
+        method: "Baseline_NestedCollection",
+        mean: 180.130, error: 0.933, stddev: 0.873, median: 179.935, min: 178.676, max: 181.552, n: 15,
+        gen0: 0.1674, gen1: 0.0002, allocated: 1400
+      },
+      optimized: {
+        method: "Optimized_NestedCollection",
+        mean: 81.192, error: 0.409, stddev: 0.383, median: 81.001, min: 80.815, max: 81.855, n: 15,
+        gen0: 0.0488, gen1: 0, allocated: 408, ratio: 0.45, allocRatio: 0.29
+      }
+    }
+  ];
+
+  const TRAJECTORY = [
+    { step: "Baseline",    ValidGraph: 15.62, SingleFailure: 92.26, MultiFailure: 122.33, NestedCollection: 180.13 },
+    { step: "Step 1",      ValidGraph: 15.56, SingleFailure: 89.24, MultiFailure: 113.08, NestedCollection: 123.39 },
+    { step: "Step 2",      ValidGraph: 14.80, SingleFailure: 34.56, MultiFailure: 73.08,  NestedCollection: 124.88 },
+    { step: "Step 3",      ValidGraph: 12.62, SingleFailure: 28.90, MultiFailure: 68.85,  NestedCollection: 79.61  },
+    { step: "Final (4+5)", ValidGraph: 12.70, SingleFailure: 26.66, MultiFailure: 59.47,  NestedCollection: 81.19  }
+  ];
+
+  const STEPS = [
+    {
+      num: "01",
+      title: "Zero-Growth Collector, Lean 24 B Invalid & Bounded Path/Single Caches",
+      summary: "Replaced doubling ValidationError[4->8->16] allocations with a thread-local scratch buffer + exact-sized copy, shrunk Invalid from 32 B to 24 B, and added lock-free O(1) descriptor caches for single failures and nested/indexed paths.",
+      impacts: [
+        { text: "SingleFailure: 152 B -> 0 B (-100%)", kind: "zero" },
+        { text: "MultiFailure: 776 B -> 288 B (-62.9%)", kind: "win" },
+        { text: "NestedCollection: 1400 B -> 408 B (-70.9%)", kind: "win" },
+        { text: "NestedCollection: -57.4 ns", kind: "accent" }
+      ],
+      files: [
+        "src/Iodine.Validation/ErrorCollector.cs",
+        "src/Iodine.Validation/Issues.cs",
+        "src/Iodine.Validation/RuleDescriptor.cs",
+        "src/Iodine.Validation/ValidationPath.cs"
+      ],
+      notes: [
+        "Eliminated transient array doubling (4 -> 8 -> 16) via ownership-transferred [ThreadStatic] ScratchBuffer (capacity 16) and exact-length finalization in ToResult().",
+        "Removed redundant _count field from Issues so Invalid shrinks to a 24-byte object with a branchless ReadOnlySpan<ValidationError> All => new(_items).",
+        "Added bounded lock-free caches on RuleDescriptor (Volatile.Read / Interlocked.CompareExchange): 1-slot single Invalid/WarningIssues cache (0 B on static-path single errors), 2-slot CombinePath cache, and 32-slot IndexPath cache.",
+        "Optimized ValidationPath.Index with direct 1- and 2-digit ASCII formatting (< 100) avoiding CultureInfo/TryFormat overhead."
+      ],
+      beforeLabel: "Before (Doubling arrays + 32 B Invalid + per-call path concat)",
+      beforeCode: `public abstract class Issues
+{
+    private readonly ValidationError[] _items;
+    private readonly int _count;
+
+    public ReadOnlySpan<ValidationError> All => new(_items, 0, _count);
+}
+
+private void Add(in ValidationError error)
+{
+    if (_items is null)
+        _items = new ValidationError[4];
+    else if (_count == _items.Length)
+        Array.Resize(ref _items, _items.Length * 2);
+
+    _items[_count++] = error;
+}
+
+public void PrefixPaths(int start, string collection, int index)
+{
+    for (int i = start; i < _count; i++)
+    {
+        ValidationError e = _items![i];
+        _items[i] = new ValidationError(
+            ValidationPath.Index(collection, index, e.Path),
+            e.Rule, e.AttemptedValue);
+    }
+}`,
+      afterLabel: "After (24 B Invalid + [ThreadStatic] scratch + bounded caches)",
+      afterCode: `public abstract class Issues
+{
+    private readonly ValidationError[] _items;
+
+    public ReadOnlySpan<ValidationError> All => new(_items);
+}
+
+private readonly ValidationResult FinalizeResult()
+{
+    ValidationError[] items = buffer.Items;
+    if (_count == 1)
+    {
+        ValidationError first = MemoryMarshal.GetArrayDataReference(items);
+        MemoryMarshal.GetArrayDataReference(items) = default;
+        Issues result = first.AttemptedValue is null
+            ? first.Rule.GetOrCreateSingleInvalid(in first)
+            : new Invalid([first]);
+        return new ValidationResult(result);
+    }
+
+    var exact = new ValidationError[_count];
+    Span<ValidationError> src = MemoryMarshal.CreateSpan(
+        ref MemoryMarshal.GetArrayDataReference(items), _count);
+    src.CopyTo(MemoryMarshal.CreateSpan(
+        ref MemoryMarshal.GetArrayDataReference(exact), _count));
+    src.Clear();
+    t_scratch ??= buffer;
+    return new ValidationResult(new Invalid(exact));
+}`
+    },
+    {
+      num: "02",
+      title: "Data-Oriented Built-In Rules (LUTs, Single-Pass Spans & Power-of-10 Tables)",
+      summary: "Eliminated software 128-bit division loops in PrecisionScale, multi-pass case-insensitive LastIndexOf scans in Phone, and per-char branching in CreditCard and NotEmpty.",
+      impacts: [
+        { text: "SingleFailure: 89.24 ns -> 34.56 ns (-54.7 ns)", kind: "win" },
+        { text: "MultiFailure: 113.08 ns -> 73.08 ns (-40.0 ns)", kind: "win" },
+        { text: "ValidGraph: 15.56 ns -> 14.80 ns (-0.8 ns)", kind: "accent" }
+      ],
+      files: [
+        "src/Iodine.Validation/Rules/NumberRules.cs",
+        "src/Iodine.Validation/Rules/StringRules.cs",
+        "src/Iodine.Validation/Rules/PresenceRules.cs",
+        "src/Iodine.Validation/Rules/SetRules.cs",
+        "src/Iodine.Validation/Rules/CollectionCount.cs"
+      ],
+      notes: [
+        "NumberRules.PrecisionScale: replaced UInt128 /= 10 digit-counting loop with O(1) PowersOf10U64 / PowersOf10U128 table comparison, an inline fast-fail value.Scale > scale guard, and [InlineArray(4)] Int4 (avoiding stackalloc stack cookies).",
+        "StringRules.Phone: replaced 3x full-string OrdinalIgnoreCase LastIndexOf extension scans with a single backward extension scan + 128-byte .rodata PhoneAsciiTable LUT using bounds-check-free MemoryMarshal.GetReference.",
+        "StringRules.CreditCard: replaced branching multiply/subtract Luhn loop with a 20-byte .rodata LuhnTable lookup and unsigned digit range check.",
+        "StringRules.EmailAddress & PresenceRules.NotEmpty: switched to ReadOnlySpan<char>.IndexOf('@') tail slice and fast printable ASCII first-char guard ((uint)(value[0] - '!') <= ('~' - '!'))."
+      ],
+      beforeLabel: "Before (UInt128 division loop + 3x LastIndexOf + branching Luhn)",
+      beforeCode: `public static bool PrecisionScale(
+    decimal value, int precision, int scale, bool ignoreTrailingZeros)
+{
+    Span<int> bits = stackalloc int[4];
+    decimal.GetBits(value, bits);
+    UInt128 mantissa = new((ulong)(uint)bits[2],
+        ((ulong)(uint)bits[1] << 32) | (uint)bits[0]);
+    int digits = 0;
+    while (mantissa != 0)
+    {
+        mantissa /= 10;
+        digits++;
+    }
+    return value.Scale <= scale
+        && (digits - value.Scale) <= precision - scale;
+}
+
+private static ReadOnlySpan<char> WithoutExtension(ReadOnlySpan<char> n)
+{
+    foreach (string marker in (ReadOnlySpan<string>)["ext.", "ext", "x"])
+    {
+        int idx = n.LastIndexOf(marker, StringComparison.OrdinalIgnoreCase);
+        if (idx >= 0 && IsExtension(n.Slice(idx + marker.Length)))
+            return n.Slice(0, idx);
+    }
+    return n;
+}`,
+      afterLabel: "After (Inline scale guard + PowersOf10 LUT + 128 B .rodata LUT)",
+      afterCode: `[MethodImpl(MethodImplOptions.AggressiveInlining)]
+public static bool PrecisionScale(
+    decimal value, int precision, int scale, bool ignoreTrailingZeros)
+{
+    int actualScale = value.Scale;
+    if (!ignoreTrailingZeros && actualScale > scale)
+        return false;
+    return PrecisionScaleCore(value, actualScale, precision, scale, ignoreTrailingZeros);
+}
+// Inside PrecisionScaleCore (hi == 0 fast path):
+int maxDigits = precision - scale + actualScale;
+return maxDigits >= PowersOf10U64.Length || lo64 < PowersOf10U64[maxDigits];
+
+// StringRules.Phone (128-byte .rodata PhoneAsciiTable):
+ref char head = ref MemoryMarshal.GetReference(number);
+ref byte tableRef = ref MemoryMarshal.GetReference(PhoneAsciiTable);
+int digit = 0;
+for (int i = 0; i < number.Length; i++)
+{
+    char c = Unsafe.Add(ref head, i);
+    if (c < 128)
+    {
+        byte kind = Unsafe.Add(ref tableRef, c);
+        if (kind == 0) return false;
+        digit |= kind >> 1;
+    }
+    ...
+}`
+    },
+    {
+      num: "03",
+      title: "Source-Generator Rule Lowering, Span Enumeration & Child Validator Inlining",
+      summary: "Taught the Roslyn source generator to lower built-in rules directly to native C# expressions, enumerate List<T> via CollectionsMarshal.AsSpan, and inline same-compilation child validators with compile-time literal and cached indexed paths.",
+      impacts: [
+        { text: "NestedCollection: 124.88 ns -> 81.19 ns (-43.7 ns)", kind: "win" },
+        { text: "ValidGraph: 14.80 ns -> 12.70 ns (-2.1 ns)", kind: "win" },
+        { text: "SingleFailure: 34.56 ns -> 28.90 ns (-5.7 ns)", kind: "accent" }
+      ],
+      files: [
+        "src/Iodine.Validation.Generator/Parsing/InlineRules.cs",
+        "src/Iodine.Validation.Generator/Emitting/ValidatorEmitter.cs",
+        "src/Iodine.Validation.Generator/ValidatorGenerator.cs",
+        "src/Iodine.Validation.Generator/Parsing/EnumNameCheck.cs"
+      ],
+      notes: [
+        "Lowered Length/MinLength/MaxLength, integer/decimal ComparisonRules (including single-comparison unsigned InclusiveBetween: unchecked((uint)(v - 18)) > 102U), constant SetRules.In/NotIn (C# is pattern), and counted collection rules directly into emitted C#.",
+        "Replaced List<T> foreach + __index++ with CollectionsMarshal.AsSpan(__items) indexed for-loops, eliminating List<T>.Enumerator version checks and struct copies.",
+        "Inlined dependency-free same-compilation child validators directly into parent validators, replacing ValidateInto + PrefixPaths post-processing with literal paths (\"Shipping.City\") and per-path 32-slot static __indexedPath caches (\"Lines[i].Sku\")."
+      ],
+      beforeLabel: "Before (ValidateInto + foreach + runtime PrefixPaths)",
+      beforeCode: `// Emitted OrderValidator.ValidateCore (before)
+if (!CollectionRules.MinCount(__value, 1))
+    __collector.Add("Lines", __rule4);
+
+if (__instance.Shipping is { } __child)
+    AddressValidator.Instance.ValidateInto(in __child, ref __collector, "Shipping");
+
+if (__instance.Lines is { } __items)
+{
+    int __index = 0;
+    foreach (var __value in __items)
+    {
+        int __start = __collector.Count;
+        if (__value is { } __child)
+            OrderLineValidator.Instance.ValidateInto(in __child, ref __collector, null);
+        __collector.PrefixPaths(__start, "Lines", __index);
+        __index++;
+    }
+}`,
+      afterLabel: "After (Inlined child rules + CollectionsMarshal.AsSpan + literal/cached paths)",
+      afterCode: `// Emitted OrderValidator.ValidateCore (after)
+if (__value is not null && __value.Count < 1)
+    __collector.Add("Lines", __rule4);
+
+if (__instance.Shipping is { } __child0)
+{
+    var __cv1 = __child0.City;
+    if (!PresenceRules.NotEmpty(__cv1))
+        __collector.Add("Shipping.City", AddressValidator.__rule0);
+    else if (__cv1 is not null && __cv1.Length > 50)
+        __collector.Add("Shipping.City", AddressValidator.__rule1);
+    if (!StringRules.Matches(__child0.PostCode, AddressValidator.__arg0))
+        __collector.Add("Shipping.PostCode", AddressValidator.__rule2);
+}
+
+if (__instance.Lines is { } __items3)
+{
+    var __span4 = CollectionsMarshal.AsSpan(__items3);
+    for (int __i = 0; __i < __span4.Length; __i++)
+    {
+        var __child5 = __span4[__i];
+        if (!PresenceRules.NotEmpty(__child5.Sku))
+            __collector.Add(__IndexedPath(__indexedPath0, "Lines", __i, "Sku"),
+                OrderLineValidator.__rule0);
+        else if (unchecked((uint)(__child5.Sku.Length - 3)) > 5U)
+            __collector.Add(__IndexedPath(__indexedPath0, "Lines", __i, "Sku"),
+                OrderLineValidator.__rule1);
+        if (__child5.Quantity <= 0)
+            __collector.Add(__IndexedPath(__indexedPath1, "Lines", __i, "Quantity"),
+                OrderLineValidator.__rule2);
+    }
+}`
+    },
+    {
+      num: "04",
+      title: "Flat 64-Bit Failure Bitmask & Single-Pass ErrorCollector.FromBitmask",
+      summary: "For flat sync validators with <=64 rules, accumulated failures in a single CPU register (ulong __failed) and materialized results directly from static prebuilt ValidationError templates with zero scratch-buffer overhead.",
+      impacts: [
+        { text: "MultiFailure: 68.85 ns -> 59.47 ns (-9.4 ns)", kind: "win" },
+        { text: "SingleFailure: 28.90 ns -> 26.66 ns (-2.2 ns)", kind: "win" },
+        { text: "0 scratch-buffer writes / clears", kind: "zero" }
+      ],
+      files: [
+        "src/Iodine.Validation/ErrorCollector.cs",
+        "src/Iodine.Validation.Generator/Emitting/ValidatorEmitter.cs",
+        "src/Iodine.Validation/PublicAPI.Unshipped.txt"
+      ],
+      notes: [
+        "Eliminated 10 out-of-line __collector.Add calls, TLS t_scratch acquisition, double copy into exact array, and scratch Span.Clear on MultiFailure.",
+        "Single-bit mask check ((mask & (mask - 1UL)) == 0UL) resolves directly via BitOperations.TrailingZeroCount into the cached single-error Invalid (0 B allocated).",
+        "Multi-bit masks compute exact array length via hardware PopCount(mask) and scatter static templates in one pass using tzcnt + mask &= mask - 1."
+      ],
+      beforeLabel: "Before (10x out-of-line collector.Add + TLS scratch + copy + clear)",
+      beforeCode: `public ValidationResult Validate(in CustomerAccount value, Sets sets = Sets.Default)
+{
+    ArgumentNullException.ThrowIfNull(value);
+    var __collector = new ErrorCollector();
+    ValidateInto(in value, ref __collector, null, sets);
+    return __collector.ToResult();
+}
+
+// Each failing property calls [NoInlining] ErrorCollector.Add:
+if (!PresenceRules.NotEmpty(__value))
+    __collector.Add("Email", __rule4);
+else if (!StringRules.EmailAddress(__value))
+    __collector.Add("Email", __rule5);`,
+      afterLabel: "After (Register ulong __failed bitmask + single-pass FromBitmask)",
+      afterCode: `public ValidationResult Validate(in CustomerAccount value, Sets sets = Sets.Default)
+{
+    ArgumentNullException.ThrowIfNull(value);
+    if ((sets & Sets.Default) == 0) return default;
+    ulong __failed = 0UL;
+    ...
+    if (!PresenceRules.NotEmpty(__value))
+        __failed |= 1UL << 4;
+    else if (!StringRules.EmailAddress(__value))
+        __failed |= 1UL << 5;
+    ...
+    return __failed == 0UL
+        ? default
+        : ErrorCollector.FromBitmask(__failed, __ruleErrors);
+}
+
+// Runtime ErrorCollector.FromBitmask (multi-error path):
+int count = BitOperations.PopCount(mask);
+var errors = new ValidationError[count];
+ref ValidationError dst = ref MemoryMarshal.GetArrayDataReference(errors);
+do
+{
+    int bit = BitOperations.TrailingZeroCount(mask);
+    mask &= mask - 1UL;
+    dst = Unsafe.Add(ref src, bit);
+    dst = ref Unsafe.Add(ref dst, 1);
+}
+while (mask != 0UL);
+return new ValidationResult(new Invalid(errors));`
+    }
+  ];
+
+  // Utility helpers
+  const $ = (id) => document.getElementById(id);
+
+  function fmtNs(v) {
+    return v.toFixed(2) + " ns";
+  }
+
+  function fmtBytes(v) {
+    return v === 0 ? "0 B" : v.toLocaleString("en-US") + " B";
+  }
+
+  function fmtGen0(v) {
+    return v === 0 ? "0" : v.toFixed(4);
+  }
+
+  function pctChange(base, opt) {
+    if (base === 0) return null;
+    return ((opt - base) / base) * 100;
+  }
+
+  function escHtml(str) {
+    return str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  // Lightweight C# syntax highlighter (pure vanilla JS, no external libs)
+  function highlightCSharp(code) {
+    const escaped = escHtml(code);
+    const tokenRe = /(\/\/[^\n]*|&quot;(?:[^&]|&(?!quot;))*&quot;|"(?:\\.|[^"\\])*"|\b(?:public|private|internal|protected|static|readonly|sealed|abstract|class|struct|ref|in|out|var|if|else|for|foreach|while|do|return|new|is|not|or|and|null|true|false|default|void|ulong|int|uint|byte|char|bool|decimal|string|object|unchecked)\b|\b(?:ValidationResult|ValidationError|ErrorCollector|RuleDescriptor|Issues|Invalid|ReadOnlySpan|Span|BitOperations|MemoryMarshal|CollectionsMarshal|Unsafe|UInt128|PresenceRules|StringRules|NumberRules|CollectionRules|CustomerAccount|OrderValidator|AddressValidator|OrderLineValidator|ValidationPath|ArgumentNullException|MethodImpl|MethodImplOptions|Sets)\b|\b\d+(?:\.\d+)?(?:UL|U|M|m|L)?\b)/g;
+
+    return escaped.replace(tokenRe, (m) => {
+      if (m.startsWith("//")) return '<span style="color:#64748b">' + m + "</span>";
+      if (m.startsWith('"') || m.startsWith("&quot;")) return '<span class="tok-str">' + m + "</span>";
+      if (/^\d/.test(m)) return '<span class="tok-num">' + m + "</span>";
+      if (/^(?:Validation|ErrorCollector|RuleDescriptor|Issues|Invalid|ReadOnlySpan|Span|BitOperations|MemoryMarshal|CollectionsMarshal|Unsafe|UInt128|PresenceRules|StringRules|NumberRules|CollectionRules|CustomerAccount|OrderValidator|AddressValidator|OrderLineValidator|ArgumentNullException|MethodImpl|Sets)/.test(m)) {
+        return '<span class="tok-ty">' + m + "</span>";
+      }
+      return '<span class="tok-kw">' + m + "</span>";
+    });
+  }
+
+  // Tooltip controller
+  const tooltip = $("tooltip");
+
+  function showTooltip(ev, cat) {
+    const latPct = pctChange(cat.baseline.mean, cat.optimized.mean);
+    const speedup = cat.baseline.mean / cat.optimized.mean;
+    const memPct = pctChange(cat.baseline.allocated, cat.optimized.allocated);
+    const allocLine = cat.baseline.allocated === 0
+      ? "0 B -> 0 B (zero-alloc)"
+      : fmtBytes(cat.baseline.allocated) + " -> " + fmtBytes(cat.optimized.allocated) + " (" + memPct.toFixed(1) + "%)";
+
+    tooltip.innerHTML =
+      '<div class="tooltip-title"><span>' + cat.label + '</span><span style="color:#94a3b8;font-weight:500">' + cat.errors + ' err</span></div>' +
+      '<div class="tooltip-row"><span>Baseline Mean</span><span>' + fmtNs(cat.baseline.mean) + ' &plusmn;' + cat.baseline.error.toFixed(2) + '</span></div>' +
+      '<div class="tooltip-row"><span>Optimized Mean</span><span style="color:#6ee7b7">' + fmtNs(cat.optimized.mean) + ' &plusmn;' + cat.optimized.error.toFixed(2) + '</span></div>' +
+      '<div class="tooltip-row"><span>Baseline Alloc</span><span>' + fmtBytes(cat.baseline.allocated) + '</span></div>' +
+      '<div class="tooltip-row"><span>Optimized Alloc</span><span style="color:#67e8f9">' + fmtBytes(cat.optimized.allocated) + '</span></div>' +
+      '<div class="tooltip-row"><span>Gen0 (/1k ops)</span><span>' + fmtGen0(cat.baseline.gen0) + ' &rarr; ' + fmtGen0(cat.optimized.gen0) + '</span></div>' +
+      '<div class="tooltip-gain">' + speedup.toFixed(2) + '&times; faster (' + latPct.toFixed(1) + '%) &middot; ' + allocLine + '</div>';
+
+    tooltip.classList.add("visible");
+    positionTooltip(ev);
+  }
+
+  function positionTooltip(ev) {
+    const pad = 14;
+    const rect = tooltip.getBoundingClientRect();
+    let x = ev.clientX + pad;
+    let y = ev.clientY - rect.height - pad;
+    if (x + rect.width > window.innerWidth - 10) {
+      x = ev.clientX - rect.width - pad;
+    }
+    if (y < 10) {
+      y = ev.clientY + pad;
+    }
+    tooltip.style.left = Math.max(8, x) + "px";
+    tooltip.style.top = Math.max(8, y) + "px";
+  }
+
+  function hideTooltip() {
+    tooltip.classList.remove("visible");
+  }
+
+  // Main Grouped Bar Chart (SVG)
+  let activeMetric = "latency";
+
+  function renderComparisonChart(metric) {
+    activeMetric = metric;
+    const svg = $("comparisonChart");
+    const W = 920;
+    const H = 370;
+    const padL = 74;
+    const padR = 28;
+    const padT = 46;
+    const padB = 72;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    const getVal = (entry) => {
+      if (metric === "latency") return entry.mean;
+      if (metric === "memory") return entry.allocated;
+      return entry.gen0;
+    };
+
+    const formatVal = (v) => {
+      if (metric === "latency") return v.toFixed(2) + " ns";
+      if (metric === "memory") return v + " B";
+      return v === 0 ? "0" : v.toFixed(4);
+    };
+
+    const formatAxis = (v) => {
+      if (metric === "latency") return v + " ns";
+      if (metric === "memory") return v + " B";
+      return v.toFixed(2);
+    };
+
+    const maxRaw = Math.max(...CATEGORIES.flatMap((c) => [getVal(c.baseline), getVal(c.optimized)]));
+    let yMax, tickStep;
+    if (metric === "latency") {
+      yMax = 200; tickStep = 50;
+    } else if (metric === "memory") {
+      yMax = 1600; tickStep = 400;
+    } else {
+      yMax = 0.20; tickStep = 0.05;
+    }
+    if (maxRaw > yMax) yMax = Math.ceil(maxRaw * 1.15);
+
+    const yPos = (v) => padT + plotH - (v / yMax) * plotH;
+
+    // Update summary badge & footnote
+    if (metric === "latency") {
+      $("chartSummaryBadge").textContent = "Aggregate failure latency: 394.72 ns \u2192 167.32 ns (-57.6% \u00b7 2.36\u00d7 faster)";
+      $("chartNote").textContent = "Mean execution time in nanoseconds (DefaultJob, 15\u201320 iterations). Lower is better.";
+    } else if (metric === "memory") {
+      $("chartSummaryBadge").textContent = "Aggregate failure memory: 2,328 B \u2192 696 B (-70.1% \u00b7 0 B on Valid & SingleFailure)";
+      $("chartNote").textContent = "Managed bytes allocated per single validation call (MemoryDiagnoser). ValidGraph & SingleFailure allocate 0 B.";
+    } else {
+      $("chartSummaryBadge").textContent = "Aggregate Gen0 GC: 0.2782 \u2192 0.0832 / 1k ops (-70.1% \u00b7 Gen1 0.0002 \u2192 0)";
+      $("chartNote").textContent = "Gen0 garbage collections per 1,000 operations (MemoryDiagnoser). Lower is better.";
+    }
+
+    const parts = [];
+
+    // Defs for subtle bar gradient
+    parts.push(
+      '<defs>' +
+      '<linearGradient id="optGrad" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#10b981"/>' +
+      '<stop offset="100%" stop-color="#059669"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="baseGrad" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#94a3b8"/>' +
+      '<stop offset="100%" stop-color="#64748b"/>' +
+      '</linearGradient>' +
+      '</defs>'
+    );
+
+    // Horizontal grid lines + y labels
+    const ticks = Math.round(yMax / tickStep);
+    for (let i = 0; i <= ticks; i++) {
+      const tv = +(i * tickStep).toFixed(4);
+      const y = yPos(tv);
+      parts.push(
+        '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '" ' +
+        'stroke="var(--grid-line)" stroke-width="' + (i === 0 ? "1.5" : "1") + '" ' +
+        (i > 0 ? 'stroke-dasharray="4 4"' : '') + '/>'
+      );
+      parts.push(
+        '<text x="' + (padL - 10) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end" ' +
+        'fill="var(--text-subtle)" font-family="var(--font-mono)" font-size="11.5">' + formatAxis(tv) + '</text>'
+      );
+    }
+
+    // Grouped bars
+    const groupW = plotW / CATEGORIES.length;
+    const barW = 52;
+    const barGap = 14;
+
+    CATEGORIES.forEach((cat, idx) => {
+      const cx = padL + groupW * idx + groupW / 2;
+      const bVal = getVal(cat.baseline);
+      const oVal = getVal(cat.optimized);
+
+      const xBase = cx - barGap / 2 - barW;
+      const xOpt = cx + barGap / 2;
+      const yZero = yPos(0);
+
+      const hBase = bVal === 0 ? 0 : Math.max(4, yZero - yPos(bVal));
+      const hOpt = oVal === 0 ? 0 : Math.max(4, yZero - yPos(oVal));
+      const yBase = yZero - hBase;
+      const yOpt = yZero - hOpt;
+
+      // Subtle group hover backing
+      parts.push(
+        '<rect class="chart-group-hit" data-idx="' + idx + '" x="' + (cx - groupW / 2 + 8).toFixed(1) +
+        '" y="' + (padT - 8) + '" width="' + (groupW - 16).toFixed(1) + '" height="' + (plotH + 14) +
+        '" rx="10" fill="transparent"/>'
+      );
+
+      // Baseline bar (or 0-pill)
+      if (bVal > 0) {
+        parts.push(
+          '<rect class="chart-bar" data-idx="' + idx + '" x="' + xBase.toFixed(1) + '" y="' + yBase.toFixed(1) +
+          '" width="' + barW + '" height="' + hBase.toFixed(1) + '" rx="6" fill="url(#baseGrad)"/>'
+        );
+        parts.push(
+          '<text x="' + (xBase + barW / 2).toFixed(1) + '" y="' + (yBase - 7).toFixed(1) +
+          '" text-anchor="middle" fill="var(--text-muted)" font-family="var(--font-mono)" font-size="11.5" font-weight="600">' +
+          formatVal(bVal) + '</text>'
+        );
+      } else {
+        parts.push(
+          '<rect x="' + xBase.toFixed(1) + '" y="' + (yZero - 5).toFixed(1) +
+          '" width="' + barW + '" height="5" rx="2.5" fill="var(--baseline-soft)"/>'
+        );
+        parts.push(
+          '<text x="' + (xBase + barW / 2).toFixed(1) + '" y="' + (yZero - 12).toFixed(1) +
+          '" text-anchor="middle" fill="var(--text-subtle)" font-family="var(--font-mono)" font-size="11.5" font-weight="700">' +
+          formatVal(0) + '</text>'
+        );
+      }
+
+      // Optimized bar (or highlighted 0 B badge)
+      if (oVal > 0) {
+        parts.push(
+          '<rect class="chart-bar" data-idx="' + idx + '" x="' + xOpt.toFixed(1) + '" y="' + yOpt.toFixed(1) +
+          '" width="' + barW + '" height="' + hOpt.toFixed(1) + '" rx="6" fill="url(#optGrad)"/>'
+        );
+        parts.push(
+          '<text x="' + (xOpt + barW / 2).toFixed(1) + '" y="' + (yOpt - 7).toFixed(1) +
+          '" text-anchor="middle" fill="var(--optimized)" font-family="var(--font-mono)" font-size="11.5" font-weight="750">' +
+          formatVal(oVal) + '</text>'
+        );
+      } else {
+        parts.push(
+          '<rect class="chart-bar" data-idx="' + idx + '" x="' + xOpt.toFixed(1) + '" y="' + (yZero - 24).toFixed(1) +
+          '" width="' + barW + '" height="20" rx="10" fill="var(--zero-bg)" stroke="var(--zero-border)" stroke-width="1.2"/>'
+        );
+        parts.push(
+          '<text x="' + (xOpt + barW / 2).toFixed(1) + '" y="' + (yZero - 10.5).toFixed(1) +
+          '" text-anchor="middle" fill="var(--zero-text)" font-family="var(--font-mono)" font-size="11" font-weight="800">' +
+          (metric === "memory" ? "0 B" : "0") + '</text>'
+        );
+      }
+
+      // Delta badge above each group
+      let deltaText = "";
+      let badgeFill = "var(--optimized-soft)";
+      let badgeTextFill = "var(--optimized-text)";
+      if (metric === "latency") {
+        const pct = pctChange(bVal, oVal);
+        deltaText = pct.toFixed(1) + "% (" + cat.optimized.ratio.toFixed(2) + "\u00d7)";
+      } else if (metric === "memory") {
+        if (bVal === 0 && oVal === 0) {
+          deltaText = "0 B Hot Path";
+          badgeFill = "var(--zero-bg)";
+          badgeTextFill = "var(--zero-text)";
+        } else {
+          const pct = pctChange(bVal, oVal);
+          deltaText = pct.toFixed(1) + "% (" + cat.optimized.allocRatio.toFixed(2) + "\u00d7)";
+          if (oVal === 0) {
+            badgeFill = "var(--zero-bg)";
+            badgeTextFill = "var(--zero-text)";
+          }
+        }
+      } else {
+        if (bVal === 0 && oVal === 0) {
+          deltaText = "Zero GC";
+          badgeFill = "var(--zero-bg)";
+          badgeTextFill = "var(--zero-text)";
+        } else {
+          const pct = pctChange(bVal, oVal);
+          deltaText = pct.toFixed(1) + "% Gen0";
+          if (oVal === 0) {
+            badgeFill = "var(--zero-bg)";
+            badgeTextFill = "var(--zero-text)";
+          }
+        }
+      }
+
+      const topY = Math.min(yBase, oVal > 0 ? yOpt : yZero - 24);
+      const pillY = Math.max(10, topY - 40);
+      const pillW = Math.max(96, deltaText.length * 7.2 + 16);
+      parts.push(
+        '<rect x="' + (cx - pillW / 2).toFixed(1) + '" y="' + pillY.toFixed(1) +
+        '" width="' + pillW.toFixed(1) + '" height="22" rx="11" fill="' + badgeFill + '"/>'
+      );
+      parts.push(
+        '<text x="' + cx.toFixed(1) + '" y="' + (pillY + 14.5).toFixed(1) +
+        '" text-anchor="middle" fill="' + badgeTextFill + '" font-family="var(--font-mono)" font-size="11" font-weight="750">' +
+        deltaText + '</text>'
+      );
+
+      // X-axis category label + subtitle
+      parts.push(
+        '<text x="' + cx.toFixed(1) + '" y="' + (yZero + 24).toFixed(1) +
+        '" text-anchor="middle" fill="var(--text)" font-size="13.5" font-weight="750">' + cat.label + '</text>'
+      );
+      parts.push(
+        '<text x="' + cx.toFixed(1) + '" y="' + (yZero + 42).toFixed(1) +
+        '" text-anchor="middle" fill="var(--text-subtle)" font-size="11.5">' +
+        (cat.errors === 0 ? "0 errors \u00b7 valid graph" : cat.errors + (cat.errors === 1 ? " error" : " errors")) + '</text>'
+      );
+    });
+
+    svg.innerHTML = parts.join("");
+
+    // Bind interactive hover events
+    svg.querySelectorAll("[data-idx]").forEach((el) => {
+      const idx = Number(el.getAttribute("data-idx"));
+      el.addEventListener("mouseenter", (ev) => showTooltip(ev, CATEGORIES[idx]));
+      el.addEventListener("mousemove", positionTooltip);
+      el.addEventListener("mouseleave", hideTooltip);
+    });
+  }
+
+  // Trajectory line chart
+  function renderTrajectoryChart() {
+    const svg = $("trajectoryChart");
+    const W = 540, H = 205;
+    const padL = 44, padR = 112, padT = 16, padB = 34;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const yMax = 200;
+
+    const xOf = (i) => padL + (i / (TRAJECTORY.length - 1)) * plotW;
+    const yOf = (v) => padT + plotH - (v / yMax) * plotH;
+
+    const series = [
+      { key: "NestedCollection", label: "Nested (81 ns)", color: "#0284c7" },
+      { key: "MultiFailure",     label: "Multi (59 ns)",  color: "#7c3aed" },
+      { key: "SingleFailure",    label: "Single (27 ns)", color: "#059669" },
+      { key: "ValidGraph",       label: "Valid (13 ns)",  color: "#0891b2" }
+    ];
+
+    const parts = [];
+    [0, 50, 100, 150, 200].forEach((v) => {
+      const y = yOf(v);
+      parts.push('<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="var(--grid-line)" stroke-dasharray="' + (v === 0 ? "" : "3 3") + '"/>');
+      parts.push('<text x="' + (padL - 8) + '" y="' + (y + 3.5) + '" text-anchor="end" fill="var(--text-subtle)" font-family="var(--font-mono)" font-size="10">' + v + '</text>');
+    });
+
+    TRAJECTORY.forEach((pt, i) => {
+      parts.push('<text x="' + xOf(i).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" fill="var(--text-subtle)" font-family="var(--font-mono)" font-size="10.5">' + pt.step + '</text>');
+    });
+
+    const labelOffsets = { NestedCollection: -2, MultiFailure: 3, SingleFailure: 3, ValidGraph: 5 };
+    series.forEach((s) => {
+      const pts = TRAJECTORY.map((pt, i) => xOf(i).toFixed(1) + "," + yOf(pt[s.key]).toFixed(1)).join(" ");
+      parts.push('<polyline fill="none" stroke="' + s.color + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="' + pts + '"/>');
+      TRAJECTORY.forEach((pt, i) => {
+        parts.push('<circle cx="' + xOf(i).toFixed(1) + '" cy="' + yOf(pt[s.key]).toFixed(1) + '" r="3.4" fill="' + s.color + '"/>');
+      });
+      const last = TRAJECTORY[TRAJECTORY.length - 1];
+      const ly = yOf(last[s.key]) + (labelOffsets[s.key] || 0);
+      parts.push('<text x="' + (W - padR + 8) + '" y="' + ly.toFixed(1) + '" fill="' + s.color + '" font-family="var(--font-mono)" font-size="10.5" font-weight="700">' + s.label + '</text>');
+    });
+
+    svg.innerHTML = parts.join("");
+  }
+
+  // Allocation footprint breakdown bars
+  function renderAllocBreakdown() {
+    const root = $("allocBreakdown");
+    const maxB = 1400;
+    root.innerHTML = CATEGORIES.map((cat) => {
+      const bPct = (cat.baseline.allocated / maxB) * 100;
+      const oPct = (cat.optimized.allocated / maxB) * 100;
+      const saved = cat.baseline.allocated - cat.optimized.allocated;
+      const tag = cat.baseline.allocated === 0
+        ? '<span class="badge badge-zero">0 B</span>'
+        : '<span class="badge ' + (cat.optimized.allocated === 0 ? "badge-zero" : "badge-win") + '">-' + saved + ' B (' + pctChange(cat.baseline.allocated, cat.optimized.allocated).toFixed(1) + '%)</span>';
+
+      return (
+        '<div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;margin-bottom:4px;">' +
+        '<strong>' + cat.label + '</strong>' + tag +
+        '</div>' +
+        '<div style="display:flex;flex-direction:column;gap:3px;">' +
+        '<div style="display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:11px;color:var(--text-subtle);">' +
+        '<div style="flex:1;height:7px;background:var(--border);border-radius:4px;overflow:hidden;">' +
+        '<div style="width:' + Math.max(bPct, cat.baseline.allocated ? 2 : 0).toFixed(1) + '%;height:100%;background:var(--baseline);border-radius:4px;"></div></div>' +
+        '<span style="min-width:52px;text-align:right;">' + fmtBytes(cat.baseline.allocated) + '</span></div>' +
+        '<div style="display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:11px;color:var(--optimized);font-weight:700;">' +
+        '<div style="flex:1;height:7px;background:var(--border);border-radius:4px;overflow:hidden;">' +
+        '<div style="width:' + Math.max(oPct, cat.optimized.allocated ? 2 : 0).toFixed(1) + '%;height:100%;background:var(--optimized);border-radius:4px;"></div></div>' +
+        '<span style="min-width:52px;text-align:right;">' + fmtBytes(cat.optimized.allocated) + '</span></div>' +
+        '</div></div>'
+      );
+    }).join("");
+  }
+
+  // Results Table
+  let activeFilter = "ALL";
+
+  function renderTable(filter) {
+    activeFilter = filter;
+    const tbody = $("resultsBody");
+    const list = filter === "ALL" ? CATEGORIES : CATEGORIES.filter((c) => c.id === filter);
+    const rows = [];
+
+    list.forEach((cat, idx) => {
+      const b = cat.baseline;
+      const o = cat.optimized;
+      const latPct = pctChange(b.mean, o.mean);
+      const memPct = pctChange(b.allocated, o.allocated);
+      const breakClass = idx > 0 ? "cat-break" : "";
+
+      rows.push(
+        '<tr class="' + breakClass + '">' +
+        '<td><span class="method-name method-base">' + b.method + '</span></td>' +
+        '<td><span class="cat-tag">' + cat.label + '</span></td>' +
+        '<td class="mono">' + fmtNs(b.mean) + '</td>' +
+        '<td class="mono">' + b.error.toFixed(3) + ' ns</td>' +
+        '<td class="mono">' + b.stddev.toFixed(3) + ' ns</td>' +
+        '<td class="mono">' + fmtNs(b.median) + '</td>' +
+        '<td><span class="badge badge-base">1.00</span></td>' +
+        '<td><span class="badge badge-base">Baseline</span></td>' +
+        '<td class="mono">' + (b.gen0 ? b.gen0.toFixed(4) : "-") + '</td>' +
+        '<td class="mono">' + (b.gen1 ? b.gen1.toFixed(4) : "-") + '</td>' +
+        '<td class="mono">' + (b.allocated ? fmtBytes(b.allocated) : "0 B") + '</td>' +
+        '<td><span class="badge badge-base">' + (b.allocated ? "1.00" : "NA") + '</span></td>' +
+        '<td><span class="badge badge-base">' + (b.allocated ? "Baseline" : "0 B") + '</span></td>' +
+        '</tr>'
+      );
+
+      const latBadge = '<span class="badge ' + (latPct <= -50 ? "badge-win" : "badge-accent") + '">' + latPct.toFixed(1) + '%</span>';
+      const allocRatioText = o.allocRatio === null ? "NA" : o.allocRatio.toFixed(2);
+      const allocRatioClass = o.allocated === 0 ? "badge-zero" : "badge-win";
+      const memDeltaBadge = b.allocated === 0
+        ? '<span class="badge badge-zero">0 B Hot Path</span>'
+        : '<span class="badge ' + (o.allocated === 0 ? "badge-zero" : "badge-win") + '">' + memPct.toFixed(1) + '%</span>';
+
+      rows.push(
+        '<tr class="row-optimized">' +
+        '<td><span class="method-name method-opt">' + o.method + '</span></td>' +
+        '<td><span class="cat-tag">' + cat.label + '</span></td>' +
+        '<td class="mono"><strong>' + fmtNs(o.mean) + '</strong></td>' +
+        '<td class="mono">' + o.error.toFixed(3) + ' ns</td>' +
+        '<td class="mono">' + o.stddev.toFixed(3) + ' ns</td>' +
+        '<td class="mono">' + fmtNs(o.median) + '</td>' +
+        '<td><span class="badge ' + (o.ratio <= 0.50 ? "badge-win" : "badge-accent") + '">' + o.ratio.toFixed(2) + '</span></td>' +
+        '<td>' + latBadge + '</td>' +
+        '<td class="mono">' + (o.gen0 ? o.gen0.toFixed(4) : "-") + '</td>' +
+        '<td class="mono">-</td>' +
+        '<td class="mono"><strong>' + fmtBytes(o.allocated) + '</strong></td>' +
+        '<td><span class="badge ' + allocRatioClass + '">' + allocRatioText + '</span></td>' +
+        '<td>' + memDeltaBadge + '</td>' +
+        '</tr>'
+      );
+    });
+
+    tbody.innerHTML = rows.join("");
+  }
+
+  // Architectural Steps Accordion
+  function renderSteps() {
+    const root = $("stepList");
+    root.innerHTML = STEPS.map((s, idx) => {
+      const openClass = idx === 0 ? " open" : "";
+      const impactHtml = s.impacts.map((imp) => {
+        const cls = imp.kind === "zero" ? "badge-zero" : imp.kind === "accent" ? "badge-accent" : "badge-win";
+        return '<span class="badge ' + cls + '">' + escHtml(imp.text) + '</span>';
+      }).join("");
+
+      const filesHtml = s.files.map((f) => '<span class="file-chip">' + escHtml(f) + '</span>').join("");
+      const notesHtml = s.notes.map((n) => '<li>' + escHtml(n) + '</li>').join("");
+
+      return (
+        '<article class="step-card' + openClass + '">' +
+        '<button class="step-header" type="button" aria-expanded="' + (idx === 0 ? "true" : "false") + '">' +
+        '<span class="step-num">' + s.num + '</span>' +
+        '<div class="step-meta">' +
+        '<h3>' + escHtml(s.title) + '</h3>' +
+        '<p class="step-summary">' + escHtml(s.summary) + '</p>' +
+        '<div class="step-impacts">' + impactHtml + '</div>' +
+        '</div>' +
+        '<svg class="step-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>' +
+        '</button>' +
+        '<div class="step-body">' +
+        '<div class="step-files">' + filesHtml + '</div>' +
+        '<ul class="step-notes">' + notesHtml + '</ul>' +
+        '<div class="code-compare">' +
+        '<div class="code-pane pane-before">' +
+        '<div class="code-pane-head"><span>BEFORE</span><span>' + escHtml(s.beforeLabel) + '</span></div>' +
+        '<pre><code>' + highlightCSharp(s.beforeCode) + '</code></pre>' +
+        '</div>' +
+        '<div class="code-pane pane-after">' +
+        '<div class="code-pane-head"><span>AFTER</span><span>' + escHtml(s.afterLabel) + '</span></div>' +
+        '<pre><code>' + highlightCSharp(s.afterCode) + '</code></pre>' +
+        '</div>' +
+        '</div>' +
+        '</div>' +
+        '</article>'
+      );
+    }).join("");
+
+    root.querySelectorAll(".step-header").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const card = btn.closest(".step-card");
+        const isOpen = card.classList.toggle("open");
+        btn.setAttribute("aria-expanded", String(isOpen));
+      });
+    });
+  }
+
+  // Wire controls
+  document.querySelectorAll(".toggle-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".toggle-btn").forEach((b) => {
+        b.classList.remove("active");
+        b.setAttribute("aria-selected", "false");
+      });
+      btn.classList.add("active");
+      btn.setAttribute("aria-selected", "true");
+      renderComparisonChart(btn.getAttribute("data-metric"));
+    });
+  });
+
+  document.querySelectorAll(".pill-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".pill-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderTable(btn.getAttribute("data-filter"));
+    });
+  });
+
+  $("expandAllBtn").addEventListener("click", () => {
+    document.querySelectorAll(".step-card").forEach((c) => {
+      c.classList.add("open");
+      c.querySelector(".step-header").setAttribute("aria-expanded", "true");
+    });
+  });
+
+  $("collapseAllBtn").addEventListener("click", () => {
+    document.querySelectorAll(".step-card").forEach((c) => {
+      c.classList.remove("open");
+      c.querySelector(".step-header").setAttribute("aria-expanded", "false");
+    });
+  });
+
+  $("themeToggle").addEventListener("click", () => {
+    const html = document.documentElement;
+    const dark = html.getAttribute("data-theme") === "dark";
+    html.setAttribute("data-theme", dark ? "light" : "dark");
+    $("themeToggle").textContent = dark ? "Dark Mode" : "Light Mode";
+  });
+
+  $("copyMarkdownBtn").addEventListener("click", () => {
+    const lines = [
+      "| Method | Category | Mean | Error | StdDev | Ratio | Gen0 | Gen1 | Allocated | Alloc Ratio |",
+      "| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"
+    ];
+    CATEGORIES.forEach((c) => {
+      const b = c.baseline, o = c.optimized;
+      lines.push("| " + b.method + " | " + c.label + " | " + fmtNs(b.mean) + " | " + b.error.toFixed(3) + " ns | " + b.stddev.toFixed(3) + " ns | 1.00 | " + (b.gen0 ? b.gen0.toFixed(4) : "-") + " | " + (b.gen1 ? b.gen1.toFixed(4) : "-") + " | " + fmtBytes(b.allocated) + " | " + (b.allocated ? "1.00" : "NA") + " |");
+      lines.push("| " + o.method + " | " + c.label + " | " + fmtNs(o.mean) + " | " + o.error.toFixed(3) + " ns | " + o.stddev.toFixed(3) + " ns | " + o.ratio.toFixed(2) + " | " + (o.gen0 ? o.gen0.toFixed(4) : "-") + " | - | " + fmtBytes(o.allocated) + " | " + (o.allocRatio === null ? "NA" : o.allocRatio.toFixed(2)) + " |");
+    });
+    const text = lines.join("\n");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        $("copyMarkdownBtn").textContent = "Copied!";
+        setTimeout(() => { $("copyMarkdownBtn").textContent = "Copy Markdown Table"; }, 1800);
+      });
+    }
+  });
+
+  // Initial render
+  renderComparisonChart("latency");
+  renderTrajectoryChart();
+  renderAllocBreakdown();
+  renderTable("ALL");
+  renderSteps();
+})();
+</script>
+</body>
+</html>

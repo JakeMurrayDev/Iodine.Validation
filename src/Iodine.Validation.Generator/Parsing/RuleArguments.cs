@@ -15,6 +15,10 @@ internal sealed class RuleCallParts
 
     public string? ComparisonName { get; set; }
 
+    public List<string>? ParamsLiterals { get; set; }
+
+    public ITypeSymbol? ParamsElementType { get; set; }
+
     public void AddGuards(IEnumerable<string> guards)
     {
         foreach (string guard in guards)
@@ -171,6 +175,8 @@ internal static class RuleArguments
         string field = context.AddStaticArg(type + "[]", "new " + type + "[] { " + string.Join(", ", literals) + " }");
         parts.CallArguments.Add(field);
         parts.Args.Add(new RuleArgModel(Symbols.PascalCase(parameter.Name), field));
+        parts.ParamsLiterals = literals;
+        parts.ParamsElementType = elementType;
         return true;
     }
 

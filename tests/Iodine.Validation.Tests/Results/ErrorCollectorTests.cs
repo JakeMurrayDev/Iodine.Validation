@@ -173,4 +173,56 @@ public class ErrorCollectorTests
         result.Errors.Length.Should().Be(2);
         result.Value.Should().BeOfType<Valid>();
     }
+
+    [Fact]
+    public void ToResult_can_be_called_repeatedly_and_followed_by_more_adds()
+    {
+        var collector = new ErrorCollector();
+        collector.Add("A", TestRules.NotEmpty);
+
+        ValidationResult first = collector.ToResult();
+        ValidationResult second = collector.ToResult();
+
+        first.Errors.Length.Should().Be(1);
+        second.Errors.Length.Should().Be(1);
+        second.Errors[0].Path.Should().Be("A");
+
+        collector.Add("B", TestRules.NotEmpty);
+        ValidationResult third = collector.ToResult();
+
+        third.Errors.Length.Should().Be(2);
+        third.Errors[0].Path.Should().Be("A");
+        third.Errors[1].Path.Should().Be("B");
+    }
+
+    [Fact]
+    public void FromBitmask_handles_zero_single_multi_warnings_and_validation()
+    {
+        ValidationError[] templates =
+        [
+            new("A", TestRules.Weak),
+            new("B", TestRules.NotEmpty),
+            new("C", TestRules.Note),
+        ];
+
+        ErrorCollector.FromBitmask(0UL, templates).IsValid.Should().BeTrue();
+
+        ValidationResult warningOnly = ErrorCollector.FromBitmask(0b101UL, templates);
+        warningOnly.IsValid.Should().BeTrue();
+        warningOnly.Errors.Length.Should().Be(2);
+        warningOnly.Errors[0].Path.Should().Be("A");
+        warningOnly.Errors[1].Path.Should().Be("C");
+
+        ValidationResult singleWarning = ErrorCollector.FromBitmask(0b001UL, templates);
+        singleWarning.IsValid.Should().BeTrue();
+        singleWarning.Errors.Length.Should().Be(1);
+        singleWarning.Errors[0].Path.Should().Be("A");
+
+        ValidationResult mixed = ErrorCollector.FromBitmask(0b111UL, templates);
+        mixed.IsValid.Should().BeFalse();
+        mixed.Errors.Length.Should().Be(3);
+
+        FluentActions.Invoking(() => ErrorCollector.FromBitmask(1UL, null!)).Should().ThrowExactly<ArgumentNullException>();
+        FluentActions.Invoking(() => ErrorCollector.FromBitmask(1UL << 3, templates)).Should().ThrowExactly<ArgumentOutOfRangeException>();
+    }
 }

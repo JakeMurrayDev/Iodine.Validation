@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -24,7 +25,7 @@ internal static class EnumNameCheck
             return null;
         }
 
-        string caseSensitive = "";
+        bool isCaseSensitive = true;
         if (call.Arguments.Count == 2)
         {
             ExpressionSyntax flag = call.Arguments[1].Expression;
@@ -34,9 +35,25 @@ internal static class EnumNameCheck
                 return null;
             }
 
-            caseSensitive = ", " + (value ? "true" : "false");
+            isCaseSensitive = value;
         }
 
-        return "!" + target + "<" + enumType.ToDisplayString(Symbols.FullyQualified) + ">(" + Selectors.Value + caseSensitive + ")";
+        if (isCaseSensitive)
+        {
+            var names = new List<string>();
+            foreach (ISymbol member in enumType.GetMembers())
+            {
+                if (member is IFieldSymbol { HasConstantValue: true })
+                {
+                    names.Add(CodeWriter.Literal(member.Name));
+                }
+            }
+
+            return names.Count == 0
+                ? "(" + Selectors.Value + " is not null)"
+                : "(" + Selectors.Value + " is not (null or " + string.Join(" or ", names) + "))";
+        }
+
+        return "!" + target + "<" + enumType.ToDisplayString(Symbols.FullyQualified) + ">(" + Selectors.Value + ", false)";
     }
 }

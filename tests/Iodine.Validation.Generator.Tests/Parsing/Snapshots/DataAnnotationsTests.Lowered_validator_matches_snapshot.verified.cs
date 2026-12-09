@@ -92,9 +92,155 @@ partial class SignUpValidator : global::Iodine.Validation.IValidator<global::Sam
     public global::Iodine.Validation.ValidationResult Validate(in global::Sample.SignUp value, Sets sets = Sets.Default)
     {
         global::System.ArgumentNullException.ThrowIfNull(value);
-        var __collector = new global::Iodine.Validation.ErrorCollector();
-        ValidateInto(in value, ref __collector, null, sets);
-        return __collector.ToResult();
+        if ((sets & Sets.Default) == 0)
+        {
+            return default;
+        }
+        ref readonly global::Sample.SignUp __instance = ref value;
+        ulong __failed = 0UL;
+        {
+            var __value = __instance.Name;
+            if (!global::Iodine.Validation.PresenceRules.NotEmpty(__value))
+            {
+                __failed |= 1UL << 0;
+            }
+            else if (!global::Iodine.Validation.StringRules.Length(__value, 2, 50))
+            {
+                __failed |= 1UL << 1;
+            }
+        }
+        {
+            var __value = __instance.Email;
+            if (!global::Iodine.Validation.PresenceRules.NotNull(__value))
+            {
+                __failed |= 1UL << 2;
+            }
+            else if (!global::Iodine.Validation.StringRules.EmailAddress(__value))
+            {
+                __failed |= 1UL << 3;
+            }
+        }
+        {
+            var __value = __instance.ConfirmEmail;
+            if (!global::Iodine.Validation.ComparisonRules.Equal(__value, __instance.Email))
+            {
+                __failed |= 1UL << 4;
+            }
+        }
+        {
+            var __value = __instance.Age;
+            if (!global::Iodine.Validation.ComparisonRules.InclusiveBetween(__value, 18, 120))
+            {
+                __failed |= 1UL << 5;
+            }
+        }
+        {
+            var __value = __instance.Deposit;
+            if (!global::Iodine.Validation.ComparisonRules.InclusiveBetween(__value, 0.01M, 79228162514264337593543950335M))
+            {
+                __failed |= 1UL << 6;
+            }
+        }
+        {
+            var __value = __instance.Start;
+            if (!global::Iodine.Validation.ComparisonRules.InclusiveBetween(__value, __arg0, __arg1))
+            {
+                __failed |= 1UL << 7;
+            }
+        }
+        {
+            var __value = __instance.Score;
+            if (!global::Iodine.Validation.ComparisonRules.GreaterThan(__value, 0D))
+            {
+                __failed |= 1UL << 8;
+            }
+            else if (!global::Iodine.Validation.ComparisonRules.LessThanOrEqual(__value, 10D))
+            {
+                __failed |= 1UL << 9;
+            }
+        }
+        {
+            var __value = __instance.Tags;
+            if (!global::Iodine.Validation.CollectionRules.MinCount(__value, 1))
+            {
+                __failed |= 1UL << 10;
+            }
+            else if (!global::Iodine.Validation.CollectionRules.MaxCount(__value, 5))
+            {
+                __failed |= 1UL << 11;
+            }
+        }
+        {
+            var __value = __instance.Codes;
+            if (!global::Iodine.Validation.CollectionRules.Count(__value, 2, 3))
+            {
+                __failed |= 1UL << 12;
+            }
+        }
+        {
+            var __value = __instance.Currency;
+            if (__value is { Length: > 0 } && !global::Iodine.Validation.StringRules.Matches(__value, __arg2))
+            {
+                __failed |= 1UL << 13;
+            }
+        }
+        {
+            var __value = __instance.Site;
+            if (!global::Iodine.Validation.StringRules.Url(__value))
+            {
+                __failed |= 1UL << 14;
+            }
+        }
+        {
+            var __value = __instance.Mobile;
+            if (!global::Iodine.Validation.StringRules.Phone(__value))
+            {
+                __failed |= 1UL << 15;
+            }
+        }
+        {
+            var __value = __instance.Avatar;
+            if (!global::Iodine.Validation.StringRules.Base64String(__value))
+            {
+                __failed |= 1UL << 16;
+            }
+        }
+        {
+            var __value = __instance.Colour;
+            if (!global::Iodine.Validation.SetRules.In(__value, __arg3))
+            {
+                __failed |= 1UL << 17;
+            }
+        }
+        {
+            var __value = __instance.Slot;
+            if (!global::Iodine.Validation.SetRules.NotIn(__value, __arg4))
+            {
+                __failed |= 1UL << 18;
+            }
+        }
+        {
+            var __value = __instance.Plan;
+            if (!(__value is global::Sample.Plan.Free or global::Sample.Plan.Pro))
+            {
+                __failed |= 1UL << 19;
+            }
+        }
+        {
+            var __value = __instance.Referrer;
+            if (!global::Iodine.Validation.PresenceRules.NotNull(__value))
+            {
+                __failed |= 1UL << 20;
+            }
+        }
+        {
+            var __value = __instance.Name;
+            if ((__value == "admin"))
+            {
+                __failed |= 1UL << 21;
+            }
+        }
+        return __failed == 0UL ? default : global::Iodine.Validation.ErrorCollector.FromBitmask(__failed, __ruleErrors);
     }
 
     /// <inheritdoc/>
@@ -239,7 +385,7 @@ partial class SignUpValidator : global::Iodine.Validation.IValidator<global::Sam
         }
         {
             var __value = __instance.Name;
-            if (!global::Iodine.Validation.ComparisonRules.NotEqual(__value, "admin"))
+            if ((__value == "admin"))
             {
                 return false;
             }
@@ -428,11 +574,13 @@ partial class SignUpValidator : global::Iodine.Validation.IValidator<global::Sam
             }
             {
                 var __value = __instance.Name;
-                if (!global::Iodine.Validation.ComparisonRules.NotEqual(__value, "admin"))
+                if ((__value == "admin"))
                 {
                     __collector.Add("Name", __rule21);
                 }
             }
         }
     }
+
+    private static readonly global::Iodine.Validation.ValidationError[] __ruleErrors = new global::Iodine.Validation.ValidationError[] { new global::Iodine.Validation.ValidationError("Name", __rule0), new global::Iodine.Validation.ValidationError("Name", __rule1), new global::Iodine.Validation.ValidationError("Email", __rule2), new global::Iodine.Validation.ValidationError("Email", __rule3), new global::Iodine.Validation.ValidationError("ConfirmEmail", __rule4), new global::Iodine.Validation.ValidationError("Age", __rule5), new global::Iodine.Validation.ValidationError("Deposit", __rule6), new global::Iodine.Validation.ValidationError("Start", __rule7), new global::Iodine.Validation.ValidationError("Score", __rule8), new global::Iodine.Validation.ValidationError("Score", __rule9), new global::Iodine.Validation.ValidationError("Tags", __rule10), new global::Iodine.Validation.ValidationError("Tags", __rule11), new global::Iodine.Validation.ValidationError("Codes", __rule12), new global::Iodine.Validation.ValidationError("Currency", __rule13), new global::Iodine.Validation.ValidationError("Site", __rule14), new global::Iodine.Validation.ValidationError("Mobile", __rule15), new global::Iodine.Validation.ValidationError("Avatar", __rule16), new global::Iodine.Validation.ValidationError("Colour", __rule17), new global::Iodine.Validation.ValidationError("Slot", __rule18), new global::Iodine.Validation.ValidationError("Plan", __rule19), new global::Iodine.Validation.ValidationError("Referrer", __rule20), new global::Iodine.Validation.ValidationError("Name", __rule21) };
 }

@@ -8,18 +8,15 @@ namespace Iodine.Validation;
 public abstract class Issues
 {
     private readonly ValidationError[] _items;
-    private readonly int _count;
 
-    private protected Issues(ValidationError[] items, int count)
-    {
-        _items = items;
-        _count = count;
-    }
+    private protected Issues(ValidationError[] items) => _items = items;
 
     /// <summary>
     /// Gets every issue, of every severity.
     /// </summary>
-    public ReadOnlySpan<ValidationError> All => new(_items, 0, _count);
+    public ReadOnlySpan<ValidationError> All => new(_items);
+
+    internal string SinglePath => _items[0].Path;
 }
 
 /// <summary>
@@ -27,8 +24,8 @@ public abstract class Issues
 /// </summary>
 public sealed class Invalid : Issues
 {
-    internal Invalid(ValidationError[] items, int count)
-        : base(items, count)
+    internal Invalid(ValidationError[] items)
+        : base(items)
     {
     }
 
@@ -40,8 +37,8 @@ public sealed class Invalid : Issues
 
 internal sealed class WarningIssues : Issues
 {
-    internal WarningIssues(ValidationError[] items, int count)
-        : base(items, count)
+    internal WarningIssues(ValidationError[] items)
+        : base(items)
     {
         BoxedValid = new Valid(this);
     }

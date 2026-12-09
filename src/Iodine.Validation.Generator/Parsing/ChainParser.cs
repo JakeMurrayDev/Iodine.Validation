@@ -189,7 +189,7 @@ internal static class ChainParser
                     Keys(context.ModelTypeName + "_" + selector.KeyPath, context.ModelTypeName, code),
                     new EquatableArray<RuleArgModel>([.. draft.Args]),
                     draft.ComparisonName);
-                rules.Add(new RuleCallModel(RuleCallKind.Check, draft.FailureCondition, descriptor, null, IsAsync: draft.IsAsync));
+                rules.Add(new RuleCallModel(RuleCallKind.Check, draft.FailureCondition, descriptor, null, IsAsync: draft.IsAsync, InlineSafe: draft.InlineSafe));
             }
         }
 
@@ -283,13 +283,13 @@ internal static class ChainParser
 
         if (EnumCheck.IsBuiltIn(rule.Method) && EnumCheck.FailureCondition(valueType) is { } enumCondition)
         {
-            return Draft.Check(enumCondition, rule.Method.Name, rule.Code, rule.Message, []);
+            return Draft.Check(enumCondition, rule.Method.Name, rule.Code, rule.Message, [], inlineSafe: true);
         }
 
         if (EnumNameCheck.IsBuiltIn(rule.Method))
         {
             return EnumNameCheck.FailureCondition(context, call, rule.Target) is { } enumNameCondition
-                ? Draft.Check(enumNameCondition, rule.Method.Name, rule.Code, rule.Message, [])
+                ? Draft.Check(enumNameCondition, rule.Method.Name, rule.Code, rule.Message, [], inlineSafe: true)
                 : Draft.Dropped;
         }
 
@@ -307,13 +307,22 @@ internal static class ChainParser
             parts.CallArguments.Add(Selectors.CancellationToken);
         }
 
-        string invocation = rule.Target + "(" + string.Join(", ", parts.CallArguments) + ")";
-        string check = isAsync ? "!await " + invocation + ".ConfigureAwait(false)" : "!" + invocation;
+        string check;
+        if (!isAsync && InlineRules.TryInline(context, call, rule, valueType, parts) is { } inlined)
+        {
+            check = inlined;
+        }
+        else
+        {
+            string invocation = rule.Target + "(" + string.Join(", ", parts.CallArguments) + ")";
+            check = isAsync ? "!await " + invocation + ".ConfigureAwait(false)" : "!" + invocation;
+        }
+
         string failure = parts.Guards.Count == 0
             ? check
             : string.Join(" && ", parts.Guards.Select(static g => g + " is not null")) + " && " + check;
 
-        Draft draft = Draft.Check(failure, rule.Method.Name, rule.Code, rule.Message, parts.Args);
+        Draft draft = Draft.Check(failure, rule.Method.Name, rule.Code, rule.Message, parts.Args, inlineSafe: !isAsync && InlineRules.IsBuiltInRuleType(rule.Method));
         draft.ComparisonName = parts.ComparisonName;
         draft.IsAsync = isAsync;
         draft.Syntax = call;
@@ -331,7 +340,7 @@ internal static class ChainParser
 
         if (member.PresenceExpression is { } has)
         {
-            return Draft.Check(name == PresenceNotNull ? "!" + has : has, name, rule.Code, rule.Message, []);
+            return Draft.Check(name == PresenceNotNull ? "!" + has : has, name, rule.Code, rule.Message, [], inlineSafe: true);
         }
 
         if (name == PresenceNotNull && ProtoSymbols.IsAlwaysPresent(member.Member, context.Settings.ProtoNames))
@@ -509,12 +518,14 @@ internal static class ChainParser
 
         public bool IsAsync { get; set; }
 
+        public bool InlineSafe { get; private set; }
+
         public bool UsesInstance { get; set; }
 
         public FluentCall? Syntax { get; set; }
 
-        public static Draft Check(string failureCondition, string methodName, string? code, string? message, List<RuleArgModel> args) =>
-            new() { FailureCondition = failureCondition, MethodName = methodName, RuleCode = code, RuleMessage = message, Args = args };
+        public static Draft Check(string failureCondition, string methodName, string? code, string? message, List<RuleArgModel> args, bool inlineSafe = false) =>
+            new() { FailureCondition = failureCondition, MethodName = methodName, RuleCode = code, RuleMessage = message, Args = args, InlineSafe = inlineSafe };
 
         public CaseSwitchModel? Cases { get; set; }
 

@@ -61,7 +61,7 @@ partial class CustomerValidator : global::Iodine.Validation.IValidator<global::S
     {
         global::System.ArgumentNullException.ThrowIfNull(value);
         var __collector = new global::Iodine.Validation.ErrorCollector();
-        ValidateInto(in value, ref __collector, null, sets);
+        ValidateCore(in value, ref __collector, sets);
         return __collector.ToResult();
     }
 
@@ -110,33 +110,36 @@ partial class CustomerValidator : global::Iodine.Validation.IValidator<global::S
         }
         if (__instance.Lines is { } __items1)
         {
-            foreach (var __value in __items1)
+            var __span2 = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(__items1);
+            for (int __i = 0; __i < __span2.Length; __i++)
             {
+                var __value = __span2[__i];
                 if (__value is null)
                 {
                     return false;
                 }
-                if (__value is { } __child2 && !global::Sample.LineValidator.Instance.IsValid(__child2))
+                if (__value is { } __child3 && !global::Sample.LineValidator.Instance.IsValid(__child3))
                 {
                     return false;
                 }
             }
         }
-        if (__instance.Tags is { } __items3)
+        if (__instance.Tags is { } __items4)
         {
-            foreach (var __value in __items3)
+            for (int __i = 0; __i < __items4.Length; __i++)
             {
+                var __value = __items4[__i];
                 if (__value.Length > 3)
                 {
                     return false;
                 }
             }
         }
-        if (__instance.Scores is { } __items4)
+        if (__instance.Scores is { } __items5)
         {
-            for (int __i = 0; __i < __items4.Count; __i++)
+            for (int __i = 0; __i < __items5.Count; __i++)
             {
-                var __value = __items4[__i];
+                var __value = __items5[__i];
                 if (__value < 0)
                 {
                     return false;
@@ -266,61 +269,66 @@ partial class CustomerValidator : global::Iodine.Validation.IValidator<global::S
                 if (__value is { } __child0)
                 {
                     global::Sample.AddressValidator.Instance.ValidateInto(__child0, ref __collector, null, (((__sets & Sets.Default) != 0 ? global::Sample.AddressValidator.Sets.Default : default(global::Sample.AddressValidator.Sets)) | ((__sets & Sets.Create) != 0 ? global::Sample.AddressValidator.Sets.Default : default(global::Sample.AddressValidator.Sets)) | ((__sets & Sets.Update) != 0 ? global::Sample.AddressValidator.Sets.Default : default(global::Sample.AddressValidator.Sets))));
-                    __collector.PrefixPaths(__start0, "Address");
+                    if (__collector.Count != __start0)
+                    {
+                        __collector.PrefixPaths(__start0, "Address");
+                    }
                 }
             }
             if (__instance.Lines is { } __items1)
             {
-                int __i = 0;
-                foreach (var __value in __items1)
+                var __span2 = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(__items1);
+                for (int __i = 0; __i < __span2.Length; __i++)
                 {
+                    var __value = __span2[__i];
                     if (__value is null)
                     {
-                        __collector.Add(global::Iodine.Validation.ValidationPath.Index("Lines", __i), __rule6);
+                        __collector.Add(__IndexedPath(__indexedPath0, "Lines", __i, ""), __rule6);
                     }
                     else
                     {
-                        int __start2 = __collector.Count;
-                        if (__value is { } __child2)
+                        int __start3 = __collector.Count;
+                        if (__value is { } __child3)
                         {
-                            global::Sample.LineValidator.Instance.ValidateInto(__child2, ref __collector, null, (((__sets & Sets.Default) != 0 ? global::Sample.LineValidator.Sets.Default : default(global::Sample.LineValidator.Sets)) | ((__sets & Sets.Create) != 0 ? global::Sample.LineValidator.Sets.Create : default(global::Sample.LineValidator.Sets)) | ((__sets & Sets.Update) != 0 ? global::Sample.LineValidator.Sets.Default : default(global::Sample.LineValidator.Sets))));
-                            __collector.PrefixPaths(__start2, "Lines", __i);
+                            global::Sample.LineValidator.Instance.ValidateInto(__child3, ref __collector, null, (((__sets & Sets.Default) != 0 ? global::Sample.LineValidator.Sets.Default : default(global::Sample.LineValidator.Sets)) | ((__sets & Sets.Create) != 0 ? global::Sample.LineValidator.Sets.Create : default(global::Sample.LineValidator.Sets)) | ((__sets & Sets.Update) != 0 ? global::Sample.LineValidator.Sets.Default : default(global::Sample.LineValidator.Sets))));
+                            if (__collector.Count != __start3)
+                            {
+                                __collector.PrefixPaths(__start3, "Lines", __i);
+                            }
                         }
                     }
-                    __i++;
                 }
             }
-            if (__instance.Tags is { } __items3)
+            if (__instance.Tags is { } __items4)
             {
-                int __i = 0;
-                foreach (var __value in __items3)
-                {
-                    if (__value.Length > 3)
-                    {
-                        __collector.Add(global::Iodine.Validation.ValidationPath.Index("Tags", __i), __rule7);
-                    }
-                    __i++;
-                }
-            }
-            if (__instance.Scores is { } __items4)
-            {
-                for (int __i = 0; __i < __items4.Count; __i++)
+                for (int __i = 0; __i < __items4.Length; __i++)
                 {
                     var __value = __items4[__i];
-                    if (__value < 0)
+                    if (__value.Length > 3)
                     {
-                        __collector.Add(global::Iodine.Validation.ValidationPath.Index("Scores", __i), __rule8);
+                        __collector.Add(__IndexedPath(__indexedPath1, "Tags", __i, ""), __rule7);
                     }
                 }
             }
-            if (__instance.Notes is { } __items5)
+            if (__instance.Scores is { } __items5)
+            {
+                for (int __i = 0; __i < __items5.Count; __i++)
+                {
+                    var __value = __items5[__i];
+                    if (__value < 0)
+                    {
+                        __collector.Add(__IndexedPath(__indexedPath2, "Scores", __i, ""), __rule8);
+                    }
+                }
+            }
+            if (__instance.Notes is { } __items6)
             {
                 int __i = 0;
-                foreach (var __value in __items5)
+                foreach (var __value in __items6)
                 {
                     if (__value.Length == 0)
                     {
-                        __collector.Add(global::Iodine.Validation.ValidationPath.Index("Notes", __i), __rule9);
+                        __collector.Add(__IndexedPath(__indexedPath3, "Notes", __i, ""), __rule9);
                     }
                     __i++;
                 }
@@ -382,5 +390,21 @@ partial class CustomerValidator : global::Iodine.Validation.IValidator<global::S
         {
             __collector.Add("", __rule14);
         }
+    }
+
+    private static readonly string?[] __indexedPath0 = new string?[32];
+    private static readonly string?[] __indexedPath1 = new string?[32];
+    private static readonly string?[] __indexedPath2 = new string?[32];
+    private static readonly string?[] __indexedPath3 = new string?[32];
+
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static string __IndexedPath(string?[] __cache, string __collection, int __index, string __child) => (uint)__index < 32U ? (__cache[__index] ?? __CreateIndexedPath(__cache, __collection, __index, __child)) : global::Iodine.Validation.ValidationPath.Combine(global::Iodine.Validation.ValidationPath.Index(__collection, __index), __child);
+
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static string __CreateIndexedPath(string?[] __cache, string __collection, int __index, string __child)
+    {
+        string __path = global::Iodine.Validation.ValidationPath.Combine(global::Iodine.Validation.ValidationPath.Index(__collection, __index), __child);
+        global::System.Threading.Volatile.Write(ref __cache[__index], __path);
+        return __path;
     }
 }

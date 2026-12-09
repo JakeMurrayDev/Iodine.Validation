@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 namespace Iodine.Validation;
 
@@ -20,6 +21,7 @@ public static class SetRules
     /// <param name="value">The value to validate.</param>
     /// <param name="values">The allowed values.</param>
     /// <returns><see langword="true"/> if <paramref name="value"/> is <see langword="null"/> or equals one of <paramref name="values"/>; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Rule(Message = "{DisplayName} must be one of the allowed values.")]
     public static bool In<TValue>(TValue value, params TValue[] values)
     {
@@ -34,6 +36,7 @@ public static class SetRules
     /// <param name="value">The value to validate.</param>
     /// <param name="values">The disallowed values.</param>
     /// <returns><see langword="true"/> if <paramref name="value"/> is <see langword="null"/> or equals none of <paramref name="values"/>; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Rule(Message = "{DisplayName} must not be one of the disallowed values.")]
     public static bool NotIn<TValue>(TValue value, params TValue[] values)
     {
@@ -41,12 +44,28 @@ public static class SetRules
         return value is null || !Contains(value, values);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool Contains<TValue>(TValue value, TValue[] values)
     {
-        EqualityComparer<TValue> comparer = EqualityComparer<TValue>.Default;
-        foreach (TValue candidate in values)
+        if (typeof(TValue) == typeof(string))
         {
-            if (comparer.Equals(value, candidate))
+            string target = (string)(object)value!;
+            string[] candidates = (string[])(object)values;
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                if (string.Equals(target, candidates[i], StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        EqualityComparer<TValue> comparer = EqualityComparer<TValue>.Default;
+        for (int i = 0; i < values.Length; i++)
+        {
+            if (comparer.Equals(value, values[i]))
             {
                 return true;
             }

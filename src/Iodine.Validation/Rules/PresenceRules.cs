@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 namespace Iodine.Validation;
 
@@ -13,6 +14,7 @@ public static class PresenceRules
     /// <typeparam name="TValue">The type of the value.</typeparam>
     /// <param name="value">The value to validate.</param>
     /// <returns><see langword="true"/> if <paramref name="value"/> isn't <see langword="null"/>; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Rule(Message = "{DisplayName} must not be null.")]
     public static bool NotNull<TValue>(TValue? value) => value is not null;
 
@@ -22,6 +24,7 @@ public static class PresenceRules
     /// <typeparam name="TValue">The type of the value.</typeparam>
     /// <param name="value">The value to validate.</param>
     /// <returns><see langword="true"/> if <paramref name="value"/> is <see langword="null"/>; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Rule(Message = "{DisplayName} must be null.")]
     public static bool Null<TValue>(TValue? value) => value is null;
 
@@ -30,8 +33,22 @@ public static class PresenceRules
     /// </summary>
     /// <param name="value">The value to validate.</param>
     /// <returns><see langword="true"/> if <paramref name="value"/> contains a character other than white space; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Rule(Message = "{DisplayName} must not be empty.")]
-    public static bool NotEmpty(string? value) => !string.IsNullOrWhiteSpace(value);
+    public static bool NotEmpty(string? value)
+    {
+        if (value is null || value.Length == 0)
+        {
+            return false;
+        }
+
+        if ((uint)(value[0] - '!') <= ('~' - '!'))
+        {
+            return true;
+        }
+
+        return !string.IsNullOrWhiteSpace(value);
+    }
 
     /// <summary>
     /// Checks that a collection isn't <see langword="null"/> or empty.
@@ -52,6 +69,7 @@ public static class PresenceRules
     /// <typeparam name="TValue">The type of the value.</typeparam>
     /// <param name="value">The value to validate.</param>
     /// <returns><see langword="true"/> if <paramref name="value"/> isn't <see langword="default"/>; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Rule(Message = "{DisplayName} must not be empty.")]
     public static bool NotEmpty<TValue>(TValue value)
         where TValue : struct => !EqualityComparer<TValue>.Default.Equals(value, default);
@@ -62,6 +80,7 @@ public static class PresenceRules
     /// <typeparam name="TValue">The underlying type of the value.</typeparam>
     /// <param name="value">The value to validate.</param>
     /// <returns><see langword="true"/> if <paramref name="value"/> has a value other than <see langword="default"/>; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Rule(Message = "{DisplayName} must not be empty.")]
     public static bool NotEmpty<TValue>(TValue? value)
         where TValue : struct => value.HasValue && !EqualityComparer<TValue>.Default.Equals(value.GetValueOrDefault(), default);
@@ -71,8 +90,9 @@ public static class PresenceRules
     /// </summary>
     /// <param name="value">The value to validate.</param>
     /// <returns><see langword="true"/> if <paramref name="value"/> is <see langword="null"/>, empty, or white space; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Rule(Message = "{DisplayName} must be empty.")]
-    public static bool Empty(string? value) => string.IsNullOrWhiteSpace(value);
+    public static bool Empty(string? value) => !NotEmpty(value);
 
     /// <summary>
     /// Checks that a collection is <see langword="null"/> or empty.
@@ -93,6 +113,7 @@ public static class PresenceRules
     /// <typeparam name="TValue">The type of the value.</typeparam>
     /// <param name="value">The value to validate.</param>
     /// <returns><see langword="true"/> if <paramref name="value"/> is <see langword="default"/>; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Rule(Message = "{DisplayName} must be empty.")]
     public static bool Empty<TValue>(TValue value)
         where TValue : struct => EqualityComparer<TValue>.Default.Equals(value, default);
@@ -103,6 +124,7 @@ public static class PresenceRules
     /// <typeparam name="TValue">The underlying type of the value.</typeparam>
     /// <param name="value">The value to validate.</param>
     /// <returns><see langword="true"/> if <paramref name="value"/> is <see langword="null"/> or <see langword="default"/>; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Rule(Message = "{DisplayName} must be empty.")]
     public static bool Empty<TValue>(TValue? value)
         where TValue : struct => !value.HasValue || EqualityComparer<TValue>.Default.Equals(value.GetValueOrDefault(), default);

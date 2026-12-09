@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Text;
 
 namespace Iodine.Validation.Generator;
 
@@ -16,9 +17,12 @@ internal static class ValidatorEmitter
     private const string PendingCollector = ValueTask + "<" + Collector + ">";
     private const string Await = ".ConfigureAwait(false)";
 
-    public static string? Emit(ValidatorModel model) => Emit(model, AsyncShape.Solve([AsyncShape.Node(model)]));
+    public static string? Emit(ValidatorModel model) => Emit(model, AsyncShape.Solve([AsyncShape.Node(model)]), default);
 
-    public static string? Emit(ValidatorModel model, EquatableArray<string> asyncValidators)
+    public static string? Emit(ValidatorModel model, EquatableArray<string> asyncValidators) =>
+        Emit(model, asyncValidators, default);
+
+    public static string? Emit(ValidatorModel model, EquatableArray<string> asyncValidators, EquatableArray<ValidatorModel> inlineableValidators)
     {
         if (model.ModelType is null)
         {
@@ -49,11 +53,20 @@ internal static class ValidatorEmitter
         TypeDeclarationModel validator = types[types.Length - 1];
         var asyncSet = new HashSet<string>(asyncValidators.AsImmutableArray(), System.StringComparer.Ordinal);
         bool isAsync = asyncSet.Contains(model.FullyQualifiedName);
+        var inlineMap = new Dictionary<string, ValidatorModel>(System.StringComparer.Ordinal);
+        foreach (ValidatorModel candidate in inlineableValidators.AsImmutableArray())
+        {
+            if (candidate.FullyQualifiedName != model.FullyQualifiedName && !asyncSet.Contains(candidate.FullyQualifiedName))
+            {
+                inlineMap[candidate.FullyQualifiedName] = candidate;
+            }
+        }
+
         string interfaces = isAsync
             ? Runtime + "IAsyncValidator<" + model.ModelType + ">"
             : Runtime + "IValidator<" + model.ModelType + ">, " + Runtime + "IAsyncValidator<" + model.ModelType + ">";
         w.Open("partial " + validator.Keyword + " " + validator.Name + " : " + interfaces);
-        new Members(model, validator.Name, model.ModelType, isAsync, asyncSet).Write(w);
+        new Members(model, validator.Name, model.ModelType, isAsync, asyncSet, inlineMap).Write(w);
         w.Close();
 
         for (int i = types.Length - 2; i >= 0; i--)
@@ -62,6 +75,64 @@ internal static class ValidatorEmitter
         }
 
         return w.ToString();
+    }
+
+    public static bool CanInlineAsChild(ValidatorModel model)
+    {
+        if (model.ModelType is null
+            || model.IsGeneric
+            || !model.HasInstance
+            || model.StopOnFirstFailure
+            || model.ParallelExecution
+            || model.TypeChain.Length != 1
+            || model.Diagnostics.Length != 0)
+        {
+            return false;
+        }
+
+        return AreNodesInlineable(model.Nodes.AsImmutableArray(), allowRuleSet: true);
+    }
+
+    private static bool AreNodesInlineable(ImmutableArray<RuleNodeModel> nodes, bool allowRuleSet)
+    {
+        foreach (RuleNodeModel node in nodes)
+        {
+            if (node.Kind == RuleNodeKind.Chain && node.Chain is { } chain)
+            {
+                if (chain.IsForEach || chain.Condition is not null || chain.NullGuards.Length != 0)
+                {
+                    return false;
+                }
+
+                foreach (RuleCallModel rule in chain.Rules.AsImmutableArray())
+                {
+                    if (rule.Kind != RuleCallKind.Check
+                        || rule.IsAsync
+                        || !rule.InlineSafe
+                        || rule.FailureCondition is null
+                        || rule.Descriptor is null)
+                    {
+                        return false;
+                    }
+                }
+
+                continue;
+            }
+
+            if (allowRuleSet && node.Kind == RuleNodeKind.RuleSet && node.SetName is not null)
+            {
+                if (!AreNodesInlineable(node.Children.AsImmutableArray(), allowRuleSet: false))
+                {
+                    return false;
+                }
+
+                continue;
+            }
+
+            return false;
+        }
+
+        return true;
     }
 
     private enum Mode
@@ -94,11 +165,14 @@ internal static class ValidatorEmitter
         private readonly List<(string Name, DescriptorModel Descriptor)> _descriptorFields = [];
         private readonly bool _isAsync;
         private readonly HashSet<string> _asyncValidators;
+        private readonly Dictionary<string, ValidatorModel> _inlineChildren;
         private readonly List<AsyncMethod> _asyncMethods = [];
         private readonly HashSet<object> _assignedConditions = new(ReferenceComparer.Instance);
         private Dictionary<object, string> _conditionLocals = new(ReferenceComparer.Instance);
         private List<(ObjectRuleModel Rule, List<string> Guards)> _objectRules = [];
         private readonly List<CodeWriter> _caseMethods = [];
+        private readonly Dictionary<(string Collection, string Child), string> _indexedPathCaches = [];
+        private readonly List<string> _indexedPathFields = [];
         private List<string> _setPath = [];
         private Mode _mode;
         private Pass _pass;
@@ -110,13 +184,20 @@ internal static class ValidatorEmitter
         private int _validateCases;
         private int _isValidCases;
 
-        public Members(ValidatorModel model, string validatorName, string modelType, bool isAsync, HashSet<string> asyncValidators)
+        public Members(
+            ValidatorModel model,
+            string validatorName,
+            string modelType,
+            bool isAsync,
+            HashSet<string> asyncValidators,
+            Dictionary<string, ValidatorModel> inlineChildren)
         {
             _model = model;
             _validatorName = validatorName;
             _modelType = modelType;
             _isAsync = isAsync;
             _asyncValidators = asyncValidators;
+            _inlineChildren = inlineChildren;
             AssignDescriptors(model.Nodes.AsImmutableArray());
         }
 
@@ -134,10 +215,20 @@ internal static class ValidatorEmitter
                 WriteValidateCoreAsync(w);
                 WriteAsyncMethods(w);
                 WriteCaseMethods(w);
+                WriteIndexedPathHelpers(w);
                 return;
             }
 
-            WriteValidate(w);
+            bool bitmask = CanUseBitmask();
+            if (bitmask)
+            {
+                WriteValidateBitmask(w);
+            }
+            else
+            {
+                WriteValidate(w);
+            }
+
             WriteIsValid(w);
             WriteTryValidate(w);
             w.Line();
@@ -146,6 +237,169 @@ internal static class ValidatorEmitter
             WriteValidateInto(w);
             WriteValidateCore(w);
             WriteCaseMethods(w);
+            if (bitmask)
+            {
+                WriteBitmaskHelpers(w);
+            }
+
+            WriteIndexedPathHelpers(w);
+        }
+
+        private bool CanUseBitmask()
+        {
+            if (_isAsync
+                || _model.StopOnFirstFailure
+                || _model.SetNames.Length != 0
+                || _descriptorFields.Count == 0
+                || _descriptorFields.Count > 64)
+            {
+                return false;
+            }
+
+            foreach (RuleNodeModel node in _model.Nodes.AsImmutableArray())
+            {
+                if (node.Kind != RuleNodeKind.Chain || node.Chain is not { } chain || chain.IsForEach || chain.IncludeValue)
+                {
+                    return false;
+                }
+
+                foreach (RuleCallModel rule in chain.Rules.AsImmutableArray())
+                {
+                    if (rule.Kind != RuleCallKind.Check
+                        || rule.IsAsync
+                        || rule.FailureCondition is null
+                        || rule.Descriptor is null
+                        || rule.Descriptor.Severity != SeverityKind.Error)
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        private void WriteValidateBitmask(CodeWriter w)
+        {
+            w.Line();
+            w.Line("/// <summary>");
+            w.Line("/// Validates <paramref name=\"value\"/> and collects every issue.");
+            w.Line("/// </summary>");
+            w.Line("/// <param name=\"value\">The value to validate.</param>");
+            w.Line("/// <param name=\"sets\">The rule sets to apply. The default is <see cref=\"Sets.Default\"/>.</param>");
+            w.Line("/// <returns>The result of the validation.</returns>");
+            w.Open("public " + Result + " Validate(in " + _modelType + " value, Sets sets = Sets.Default)");
+            WriteThrowIfNull(w);
+            w.Open("if ((sets & Sets.Default) == 0)");
+            w.Line("return default;");
+            w.Close();
+            w.Line("ref readonly " + _modelType + " __instance = ref value;");
+            w.Line("ulong __failed = 0UL;");
+
+            int bit = 0;
+            foreach (RuleNodeModel node in _model.Nodes.AsImmutableArray())
+            {
+                ChainModel chain = node.Chain!;
+                var conditions = new List<string>();
+                string[] guards = [.. chain.NullGuards.AsImmutableArray().Select(static g => g + " is not null")];
+                conditions.AddRange(guards);
+                if (chain.Condition is not null)
+                {
+                    conditions.Add(chain.Condition);
+                    conditions.AddRange(guards);
+                }
+
+                if (conditions.Count == 0)
+                {
+                    w.Open();
+                }
+                else
+                {
+                    w.Open("if (" + All(conditions) + ")");
+                }
+
+                w.Line("var __value = " + chain.ValueExpression + ";");
+                ImmutableArray<RuleCallModel> rules = chain.Rules.AsImmutableArray();
+                WriteBitmaskRules(w, chain, rules, 0, ref bit, asElse: false);
+                w.Close();
+            }
+
+            w.Line("return __failed == 0UL ? default : " + Collector + ".FromBitmask(__failed, __ruleErrors);");
+            w.Close();
+        }
+
+        private void WriteBitmaskRules(CodeWriter w, ChainModel chain, ImmutableArray<RuleCallModel> rules, int start, ref int bit, bool asElse)
+        {
+            for (int i = start; i < rules.Length; i++)
+            {
+                RuleCallModel rule = rules[i];
+                bool hasRest = i < rules.Length - 1;
+                string condition = (asElse && i == start ? "else if (" : "if (") + rule.FailureCondition + ")";
+                w.Open(condition);
+                w.Line("__failed |= 1UL << " + bit.ToString(System.Globalization.CultureInfo.InvariantCulture) + ";");
+                w.Close();
+                bit++;
+
+                if (hasRest && StopsChain(chain, rule))
+                {
+                    WriteBitmaskRules(w, chain, rules, i + 1, ref bit, asElse: true);
+                    return;
+                }
+            }
+        }
+
+        private void WriteBitmaskHelpers(CodeWriter w)
+        {
+            var errors = new List<string>(_descriptorFields.Count);
+            foreach (RuleNodeModel node in _model.Nodes.AsImmutableArray())
+            {
+                ChainModel chain = node.Chain!;
+                foreach (RuleCallModel rule in chain.Rules.AsImmutableArray())
+                {
+                    errors.Add("new " + Runtime + "ValidationError(" + CodeWriter.Literal(chain.Path) + ", " + _descriptors[rule] + ")");
+                }
+            }
+
+            w.Line();
+            w.Line("private static readonly " + Runtime + "ValidationError[] __ruleErrors = new " + Runtime + "ValidationError[] { " + string.Join(", ", errors) + " };");
+        }
+
+        private void WriteIndexedPathHelpers(CodeWriter w)
+        {
+            if (_indexedPathFields.Count == 0)
+            {
+                return;
+            }
+
+            w.Line();
+            foreach (string field in _indexedPathFields)
+            {
+                w.Line("private static readonly string?[] " + field + " = new string?[32];");
+            }
+
+            w.Line();
+            w.Line("[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]");
+            w.Line("private static string __IndexedPath(string?[] __cache, string __collection, int __index, string __child) => (uint)__index < 32U ? (__cache[__index] ?? __CreateIndexedPath(__cache, __collection, __index, __child)) : global::Iodine.Validation.ValidationPath.Combine(global::Iodine.Validation.ValidationPath.Index(__collection, __index), __child);");
+            w.Line();
+            w.Line("[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]");
+            w.Open("private static string __CreateIndexedPath(string?[] __cache, string __collection, int __index, string __child)");
+            w.Line("string __path = global::Iodine.Validation.ValidationPath.Combine(global::Iodine.Validation.ValidationPath.Index(__collection, __index), __child);");
+            w.Line("global::System.Threading.Volatile.Write(ref __cache[__index], __path);");
+            w.Line("return __path;");
+            w.Close();
+        }
+
+        private string GetIndexedPathField(string collection, string child)
+        {
+            var key = (collection, child);
+            if (!_indexedPathCaches.TryGetValue(key, out string? field))
+            {
+                field = "__indexedPath" + _indexedPathFields.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                _indexedPathCaches[key] = field;
+                _indexedPathFields.Add(field);
+            }
+
+            return field;
         }
 
         private void WriteCaseMethods(CodeWriter w)
@@ -407,15 +661,16 @@ internal static class ValidatorEmitter
                 w.Line();
             }
 
+            string accessibility = CanInlineAsChild(_model) ? "internal" : "private";
             foreach (StaticArgModel arg in _model.StaticArgs.AsImmutableArray())
             {
-                w.Line("private static readonly " + arg.Type + " " + arg.FieldName + " = " + arg.Initializer + ";");
+                w.Line(accessibility + " static readonly " + arg.Type + " " + arg.FieldName + " = " + arg.Initializer + ";");
             }
 
             foreach ((string name, DescriptorModel d) in _descriptorFields)
             {
                 w.Line(
-                    "private static readonly " + Descriptor + " " + name + " = new " + Descriptor + "("
+                    accessibility + " static readonly " + Descriptor + " " + name + " = new " + Descriptor + "("
                     + CodeWriter.Literal(d.Code) + ", "
                     + CodeWriter.Literal(d.DisplayName) + ", "
                     + CodeWriter.Literal(d.PropertyName) + ", "
@@ -447,7 +702,7 @@ internal static class ValidatorEmitter
             w.Open("public " + Result + " Validate(in " + _modelType + " value, Sets sets = Sets.Default)");
             WriteThrowIfNull(w);
             w.Line("var __collector = new " + Collector + "();");
-            w.Line("ValidateInto(in value, ref __collector, null, sets);");
+            w.Line("ValidateCore(in value, ref __collector, sets);");
             w.Line("return __collector.ToResult();");
             w.Close();
         }
@@ -869,6 +1124,22 @@ internal static class ValidatorEmitter
                 w.Line("var __value = " + chain.ValueExpression + ";");
                 WriteRules(w, chain, rules, 0, path, PathKind.Plain);
             }
+            else if (chain.CollectionKind == CollectionKind.List && _mode != Mode.ValidateAsync)
+            {
+                string span = "__span" + _counter++;
+                w.Line("var " + span + " = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(" + items + ");");
+                w.Open("for (int __i = 0; __i < " + span + ".Length; __i++)");
+                w.Line("var __value = " + span + "[__i];");
+                WriteRules(w, chain, rules, 0, path, PathKind.Indexed);
+                w.Close();
+            }
+            else if (chain.CollectionKind == CollectionKind.Array)
+            {
+                w.Open("for (int __i = 0; __i < " + items + ".Length; __i++)");
+                w.Line("var __value = " + items + "[__i];");
+                WriteRules(w, chain, rules, 0, path, PathKind.Indexed);
+                w.Close();
+            }
             else if (chain.CollectionKind is CollectionKind.IndexedInterface or CollectionKind.Repeated)
             {
                 w.Open("for (int __i = 0; __i < " + items + ".Count; __i++)");
@@ -1037,7 +1308,7 @@ internal static class ValidatorEmitter
                 w.Open(condition);
                 string pathExpression = kind switch
                 {
-                    PathKind.Indexed => Runtime + "ValidationPath.Index(" + path + ", __i)",
+                    PathKind.Indexed => "__IndexedPath(" + GetIndexedPathField(chain.Path, "") + ", " + path + ", __i, \"\")",
                     PathKind.Keyed => KeyPath(path),
                     _ => path,
                 };
@@ -1071,6 +1342,14 @@ internal static class ValidatorEmitter
         private void WriteChild(CodeWriter w, ChainModel chain, List<RuleCallModel> rules, int index, string path, PathKind kind)
         {
             ChildModel child = rules[index].Child!;
+            if (_mode != Mode.ValidateAsync
+                && kind is PathKind.Plain or PathKind.Indexed
+                && _inlineChildren.TryGetValue(child.Key, out ValidatorModel? childModel))
+            {
+                WriteInlinedChild(w, chain, rules, index, child, childModel, kind);
+                return;
+            }
+
             int id = _counter++;
             if (_mode == Mode.IsValid)
             {
@@ -1116,8 +1395,11 @@ internal static class ValidatorEmitter
             }
             else
             {
+                w.Open("if (__collector.Count != " + start + ")");
                 w.Line("__collector.PrefixPaths(" + start + ", " + path + (kind == PathKind.Indexed ? ", __i" : "") + ");");
+                w.Close();
             }
+
             if (child.ValueCanBeNull)
             {
                 w.Close();
@@ -1130,6 +1412,305 @@ internal static class ValidatorEmitter
                 w.Close();
             }
         }
+
+        private void WriteInlinedChild(
+            CodeWriter w,
+            ChainModel parentChain,
+            List<RuleCallModel> parentRules,
+            int index,
+            ChildModel child,
+            ValidatorModel childModel,
+            PathKind kind)
+        {
+            int id = _counter++;
+            bool stops = _mode != Mode.IsValid && index < parentRules.Count - 1 && StopsChain(parentChain, parentRules[index]);
+            string errors = "__errors" + id;
+            if (stops)
+            {
+                w.Line("int " + errors + " = __collector.ErrorCount;");
+            }
+
+            string argument = "__value";
+            if (child.ValueCanBeNull)
+            {
+                argument = "__child" + id;
+                w.Open("if (__value is { } " + argument + ")");
+            }
+
+            int childRuleIndex = 0;
+            WriteInlinedChildNodes(w, childModel, child, childModel.Nodes.AsImmutableArray(), argument, parentChain.Path, kind, ref childRuleIndex);
+
+            if (child.ValueCanBeNull)
+            {
+                w.Close();
+            }
+
+            if (stops)
+            {
+                w.Open("if (__collector.ErrorCount == " + errors + ")");
+                WriteRules(w, parentChain, parentRules, index + 1, CodeWriter.Literal(parentChain.Path), kind);
+                w.Close();
+            }
+        }
+
+        private void WriteInlinedChildNodes(
+            CodeWriter w,
+            ValidatorModel childModel,
+            ChildModel child,
+            ImmutableArray<RuleNodeModel> nodes,
+            string childInstance,
+            string parentPath,
+            PathKind kind,
+            ref int childRuleIndex)
+        {
+            foreach (RuleNodeModel node in nodes)
+            {
+                if (node.Kind == RuleNodeKind.RuleSet && node.SetName is not null)
+                {
+                    int subCount = CountDescriptors(node.Children.AsImmutableArray());
+                    if (_mode == Mode.IsValid)
+                    {
+                        childRuleIndex += subCount;
+                        continue;
+                    }
+
+                    string? guard = ChildSetGuard(child, node.SetName);
+                    if (guard is null)
+                    {
+                        childRuleIndex += subCount;
+                        continue;
+                    }
+
+                    w.Open("if (" + guard + ")");
+                    WriteInlinedChildNodes(w, childModel, child, node.Children.AsImmutableArray(), childInstance, parentPath, kind, ref childRuleIndex);
+                    w.Close();
+                    continue;
+                }
+
+                if (node.Kind != RuleNodeKind.Chain || node.Chain is not { } childChain)
+                {
+                    continue;
+                }
+
+                ImmutableArray<RuleCallModel> childRules = childChain.Rules.AsImmutableArray();
+                int baseIndex = childRuleIndex;
+                childRuleIndex += childRules.Length;
+
+                string? defaultGuard = _mode == Mode.IsValid ? "" : ChildSetGuard(child, "Default");
+                if (defaultGuard is null)
+                {
+                    continue;
+                }
+
+                bool hasGuard = defaultGuard.Length != 0;
+                if (hasGuard)
+                {
+                    w.Open("if (" + defaultGuard + ")");
+                }
+
+                string local = "__cv" + _counter++;
+                string valueExpr = ReplaceIdentifier(childChain.ValueExpression, Selectors.Instance, childInstance);
+                List<(RuleCallModel Rule, int RuleIndex)> activeRules = [];
+                for (int i = 0; i < childRules.Length; i++)
+                {
+                    RuleCallModel rule = childRules[i];
+                    if (_mode != Mode.IsValid || rule.Descriptor!.Severity == SeverityKind.Error)
+                    {
+                        activeRules.Add((rule, baseIndex + i));
+                    }
+                }
+
+                if (activeRules.Count > 0)
+                {
+                    w.Line("var " + local + " = " + valueExpr + ";");
+                    WriteInlinedChildChainRules(w, childModel, childChain, activeRules, 0, local, childInstance, parentPath, kind, asElse: false);
+                }
+
+                if (hasGuard)
+                {
+                    w.Close();
+                }
+            }
+        }
+
+        private void WriteInlinedChildChainRules(
+            CodeWriter w,
+            ValidatorModel childModel,
+            ChainModel childChain,
+            List<(RuleCallModel Rule, int RuleIndex)> rules,
+            int start,
+            string local,
+            string childInstance,
+            string parentPath,
+            PathKind kind,
+            bool asElse)
+        {
+            for (int i = start; i < rules.Count; i++)
+            {
+                (RuleCallModel rule, int ruleIdx) = rules[i];
+                bool hasRest = i < rules.Count - 1;
+                string expr = RewriteChildCondition(rule.FailureCondition!, childModel, local, childInstance);
+                string condition = (asElse && i == start ? "else if (" : "if (") + expr + ")";
+
+                if (_mode == Mode.IsValid)
+                {
+                    w.Open(condition);
+                    w.Line("return false;");
+                    w.Close();
+                    continue;
+                }
+
+                w.Open(condition);
+                string pathExpression = kind == PathKind.Indexed
+                    ? "__IndexedPath(" + GetIndexedPathField(parentPath, childChain.Path) + ", " + CodeWriter.Literal(parentPath) + ", __i, " + CodeWriter.Literal(childChain.Path) + ")"
+                    : CodeWriter.Literal(CombineLiteralPath(parentPath, childChain.Path));
+                string descriptorRef = childModel.FullyQualifiedName + ".__rule" + ruleIdx.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                w.Line("__collector.Add(" + pathExpression + ", " + descriptorRef + (childChain.IncludeValue ? ", (object?)" + local : "") + ");");
+                w.Close();
+
+                if (hasRest && StopsChain(childChain, rule))
+                {
+                    RuleCallModel next = rules[i + 1].Rule;
+                    bool nextIsSingleIf = i + 1 == rules.Count - 1 || StopsChain(childChain, next);
+                    if (nextIsSingleIf)
+                    {
+                        WriteInlinedChildChainRules(w, childModel, childChain, rules, i + 1, local, childInstance, parentPath, kind, asElse: true);
+                    }
+                    else
+                    {
+                        w.Open("else");
+                        WriteInlinedChildChainRules(w, childModel, childChain, rules, i + 1, local, childInstance, parentPath, kind, asElse: false);
+                        w.Close();
+                    }
+
+                    return;
+                }
+            }
+        }
+
+        private string? ChildSetGuard(ChildModel child, string childSet)
+        {
+            ImmutableArray<string> parentSets = _model.SetNames.AsImmutableArray();
+            if (parentSets.IsEmpty)
+            {
+                return childSet == "Default" ? "" : null;
+            }
+
+            ImmutableArray<string> childSets = child.SetNames.AsImmutableArray();
+            if (childSet != "Default")
+            {
+                return parentSets.Contains(childSet) ? "(__sets & Sets." + childSet + ") != 0" : null;
+            }
+
+            var matching = new List<string> { "Sets.Default" };
+            foreach (string parentSet in parentSets)
+            {
+                if (!childSets.Contains(parentSet))
+                {
+                    matching.Add("Sets." + parentSet);
+                }
+            }
+
+            return "(__sets & (" + string.Join(" | ", matching) + ")) != 0";
+        }
+
+        private static int CountDescriptors(ImmutableArray<RuleNodeModel> nodes)
+        {
+            int count = 0;
+            foreach (RuleNodeModel node in nodes)
+            {
+                if (node.Chain is not null)
+                {
+                    count += node.Chain.Rules.Length;
+                }
+
+                count += CountDescriptors(node.Children.AsImmutableArray());
+            }
+
+            return count;
+        }
+
+        private static string RewriteChildCondition(string expression, ValidatorModel childModel, string valueLocal, string childInstance)
+        {
+            string rewritten = ReplaceIdentifier(expression, Selectors.Value, valueLocal);
+            rewritten = ReplaceIdentifier(rewritten, Selectors.Instance, childInstance);
+            foreach (StaticArgModel arg in childModel.StaticArgs.AsImmutableArray())
+            {
+                rewritten = ReplaceIdentifier(rewritten, arg.FieldName, childModel.FullyQualifiedName + "." + arg.FieldName);
+            }
+
+            return rewritten;
+        }
+
+        private static string CombineLiteralPath(string parent, string child)
+        {
+            if (parent.Length == 0)
+            {
+                return child;
+            }
+
+            if (child.Length == 0)
+            {
+                return parent;
+            }
+
+            return child[0] == '[' ? parent + child : parent + "." + child;
+        }
+
+        private static string ReplaceIdentifier(string source, string identifier, string replacement)
+        {
+            if (source.IndexOf(identifier, System.StringComparison.Ordinal) < 0)
+            {
+                return source;
+            }
+
+            var sb = new StringBuilder(source.Length + 16);
+            int i = 0;
+            while (i < source.Length)
+            {
+                char c = source[i];
+                if (c == '"' || c == '\'')
+                {
+                    char quote = c;
+                    sb.Append(c);
+                    i++;
+                    while (i < source.Length)
+                    {
+                        char sc = source[i];
+                        sb.Append(sc);
+                        i++;
+                        if (sc == '\\' && i < source.Length)
+                        {
+                            sb.Append(source[i]);
+                            i++;
+                        }
+                        else if (sc == quote)
+                        {
+                            break;
+                        }
+                    }
+
+                    continue;
+                }
+
+                if (i + identifier.Length <= source.Length
+                    && string.CompareOrdinal(source, i, identifier, 0, identifier.Length) == 0
+                    && (i == 0 || !IsIdentifierPart(source[i - 1]))
+                    && (i + identifier.Length == source.Length || !IsIdentifierPart(source[i + identifier.Length])))
+                {
+                    sb.Append(replacement);
+                    i += identifier.Length;
+                    continue;
+                }
+
+                sb.Append(c);
+                i++;
+            }
+
+            return sb.ToString();
+        }
+
+        private static bool IsIdentifierPart(char c) => char.IsLetterOrDigit(c) || c == '_';
 
         private bool WriteChainCases(CodeWriter w, ChainModel chain, List<RuleCallModel> rules, int index, string path, PathKind kind)
         {
@@ -1164,7 +1745,9 @@ internal static class ValidatorEmitter
             }
             else
             {
+                w.Open("if (__collector.Count != " + start + ")");
                 w.Line("__collector.PrefixPaths(" + start + ", " + path + (kind == PathKind.Indexed ? ", __i" : "") + ");");
+                w.Close();
             }
 
             if (stops)

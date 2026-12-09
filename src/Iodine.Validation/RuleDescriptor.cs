@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 
 namespace Iodine.Validation;
 
@@ -11,8 +12,15 @@ namespace Iodine.Validation;
 /// </remarks>
 public sealed class RuleDescriptor
 {
+    private const int IndexedCacheSize = 32;
+
     private readonly string[] _localizationKeys;
     private readonly RuleArg[] _args;
+    private Invalid? _singleInvalid;
+    private WarningIssues? _singleWarning;
+    private PrefixedPathCache? _prefixedPath0;
+    private PrefixedPathCache? _prefixedPath1;
+    private IndexedPathCache? _indexedPath;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RuleDescriptor"/> class.
@@ -96,4 +104,112 @@ public sealed class RuleDescriptor
     /// Gets the display name of the other member of a cross-property rule, or <see langword="null"/>.
     /// </summary>
     public string? ComparisonName { get; }
+
+    internal Invalid GetOrCreateSingleInvalid(in ValidationError error)
+    {
+        Invalid? cached = Volatile.Read(ref _singleInvalid);
+        if (cached is not null && ReferenceEquals(cached.SinglePath, error.Path))
+        {
+            return cached;
+        }
+
+        var created = new Invalid([error]);
+        if (cached is null)
+        {
+            Interlocked.CompareExchange(ref _singleInvalid, created, null);
+        }
+
+        return created;
+    }
+
+    internal WarningIssues GetOrCreateSingleWarning(in ValidationError error)
+    {
+        WarningIssues? cached = Volatile.Read(ref _singleWarning);
+        if (cached is not null && ReferenceEquals(cached.SinglePath, error.Path))
+        {
+            return cached;
+        }
+
+        var created = new WarningIssues([error]);
+        if (cached is null)
+        {
+            Interlocked.CompareExchange(ref _singleWarning, created, null);
+        }
+
+        return created;
+    }
+
+    internal string CombinePath(string segment, string child)
+    {
+        PrefixedPathCache? first = Volatile.Read(ref _prefixedPath0);
+        if (first is not null
+            && ReferenceEquals(first.Segment, segment)
+            && ReferenceEquals(first.Child, child))
+        {
+            return first.Combined;
+        }
+
+        PrefixedPathCache? second = Volatile.Read(ref _prefixedPath1);
+        if (second is not null
+            && ReferenceEquals(second.Segment, segment)
+            && ReferenceEquals(second.Child, child))
+        {
+            return second.Combined;
+        }
+
+        string combined = ValidationPath.Combine(segment, child);
+        if (first is null)
+        {
+            Interlocked.CompareExchange(ref _prefixedPath0, new PrefixedPathCache(segment, child, combined), null);
+        }
+        else if (second is null)
+        {
+            Interlocked.CompareExchange(ref _prefixedPath1, new PrefixedPathCache(segment, child, combined), null);
+        }
+
+        return combined;
+    }
+
+    internal string IndexPath(string collection, int index, string child)
+    {
+        if ((uint)index < IndexedCacheSize)
+        {
+            IndexedPathCache? cache = Volatile.Read(ref _indexedPath);
+            if (cache is null)
+            {
+                var created = new IndexedPathCache(collection, child);
+                cache = Interlocked.CompareExchange(ref _indexedPath, created, null) ?? created;
+            }
+
+            if (ReferenceEquals(cache.Collection, collection) && ReferenceEquals(cache.Child, child))
+            {
+                string?[] paths = cache.Paths;
+                string? existing = Volatile.Read(ref paths[index]);
+                if (existing is not null)
+                {
+                    return existing;
+                }
+
+                string formatted = ValidationPath.Index(collection, index, child);
+                Volatile.Write(ref paths[index], formatted);
+                return formatted;
+            }
+        }
+
+        return ValidationPath.Index(collection, index, child);
+    }
+
+    private sealed class PrefixedPathCache(string segment, string child, string combined)
+    {
+        internal readonly string Segment = segment;
+        internal readonly string Child = child;
+        internal readonly string Combined = combined;
+    }
+
+    private sealed class IndexedPathCache(string collection, string child)
+    {
+        internal readonly string Collection = collection;
+        internal readonly string Child = child;
+        internal readonly string?[] Paths = new string?[IndexedCacheSize];
+    }
 }

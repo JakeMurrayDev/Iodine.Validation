@@ -74,5 +74,5 @@ internal static class ProtoHarness
             .Select(p => MetadataReference.CreateFromFile(p));
 
     private static string ProtoDirectory([CallerFilePath] string file = "") =>
-        Path.Combine(Path.GetDirectoryName(file)!, "..", "obj", "protos");
+        Path.Combine(Path.GetDirectoryName(Snapshot.ResolveCallerPath(file))!, "..", "obj", "protos");
 }
