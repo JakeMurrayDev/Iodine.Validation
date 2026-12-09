@@ -17,6 +17,10 @@ internal static class ValidatorEmitter
     private const string PendingCollector = ValueTask + "<" + Collector + ">";
     private const string Await = ".ConfigureAwait(false)";
 
+    /// <summary>How many items a sequential async <c>RuleForEach</c> visits between checks of the caller's token. A power of two.</summary>
+    internal const int CancellationCheckInterval = 1024;
+    private static readonly string CancellationCheckMask = (CancellationCheckInterval - 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     public static string? Emit(ValidatorModel model) => Emit(model, AsyncShape.Solve([AsyncShape.Node(model)]), default);
 
     public static string? Emit(ValidatorModel model, EquatableArray<string> asyncValidators) =>
@@ -1136,6 +1140,7 @@ internal static class ValidatorEmitter
             else if (chain.CollectionKind == CollectionKind.Array)
             {
                 w.Open("for (int __i = 0; __i < " + items + ".Length; __i++)");
+                WriteCancellationCheck(w, "__i + 1");
                 w.Line("var __value = " + items + "[__i];");
                 WriteRules(w, chain, rules, 0, path, PathKind.Indexed);
                 w.Close();
@@ -1143,13 +1148,25 @@ internal static class ValidatorEmitter
             else if (chain.CollectionKind is CollectionKind.IndexedInterface or CollectionKind.Repeated)
             {
                 w.Open("for (int __i = 0; __i < " + items + ".Count; __i++)");
+                WriteCancellationCheck(w, "__i + 1");
                 w.Line("var __value = " + items + "[__i];");
                 WriteRules(w, chain, rules, 0, path, PathKind.Indexed);
                 w.Close();
             }
             else if (map)
             {
+                string seen = _mode == Mode.ValidateAsync ? "__seen" + _counter++ : "";
+                if (seen.Length != 0)
+                {
+                    w.Line("int " + seen + " = 0;");
+                }
+
                 w.Open("foreach (var __pair in " + items + ")");
+                if (seen.Length != 0)
+                {
+                    WriteCancellationCheck(w, "++" + seen);
+                }
+
                 w.Line("var __value = __pair" + (chain.CollectionKind == CollectionKind.MapValues ? ".Value" : "") + ";");
                 WriteRules(w, chain, rules, 0, path, PathKind.Keyed);
                 w.Close();
@@ -1164,6 +1181,7 @@ internal static class ValidatorEmitter
             {
                 w.Line("int __i = 0;");
                 w.Open("foreach (var __value in " + items + ")");
+                WriteCancellationCheck(w, "__i + 1");
                 WriteRules(w, chain, rules, 0, path, PathKind.Indexed);
                 w.Line("__i++;");
                 w.Close();
@@ -1171,6 +1189,18 @@ internal static class ValidatorEmitter
 
             w.Close();
             return true;
+        }
+
+        private void WriteCancellationCheck(CodeWriter w, string count)
+        {
+            if (_mode != Mode.ValidateAsync)
+            {
+                return;
+            }
+
+            w.Open("if (((" + count + ") & " + CancellationCheckMask + ") == 0)");
+            w.Line("__cancellationToken.ThrowIfCancellationRequested();");
+            w.Close();
         }
 
         private void WriteWindow(CodeWriter w, ChainModel chain, string items)
