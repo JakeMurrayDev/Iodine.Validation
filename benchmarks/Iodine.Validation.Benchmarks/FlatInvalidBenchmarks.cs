@@ -17,7 +17,16 @@ public class FlatInvalidBenchmarks
     private readonly DaCreateUser _dataAnnotationsValue = DaCreateUser.From(Inputs.InvalidUser());
 
     [GlobalSetup]
-    public void Setup() => Agreement.RequireErrorCounts(
+    public void Setup()
+    {
+        RequireAgreement();
+        Agreement.RequireSameFields(
+            nameof(FlatInvalidBenchmarks),
+            CreateUserValidator.Instance.Validate(_value).Errors.ToArray().Select(e => e.Path),
+            DataAnnotationsValidation.Validate(DataAnnotationsValidation.CreateUser, _dataAnnotationsValue).ValidationErrors?.Keys ?? []);
+    }
+
+    private void RequireAgreement() => Agreement.RequireErrorCounts(
         nameof(FlatInvalidBenchmarks),
         Inputs.InvalidUserErrorCount,
         ("hand-written", Scenarios.HandWritten.Validate(_value).ErrorCount),
