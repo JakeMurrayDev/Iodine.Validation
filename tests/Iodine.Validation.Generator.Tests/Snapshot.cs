@@ -15,6 +15,9 @@ namespace Iodine.Validation.Generator.Tests;
 internal static class Snapshot
 {
     private const string AcceptVariable = "IODINE_ACCEPT_SNAPSHOTS";
+    private const string DeterministicPrefix = "/_/";
+
+    private static readonly Lazy<string> RepoRoot = new(FindRepoRoot);
 
     /// <summary>Renders every generated source and diagnostic from a generator run, then matches it against the snapshot.</summary>
     public static void Match(
@@ -45,8 +48,9 @@ internal static class Snapshot
     /// <summary>Matches arbitrary text against the snapshot for the calling test.</summary>
     public static void Match(string actual, string testFile, string testName)
     {
-        string directory = Path.Combine(Path.GetDirectoryName(testFile)!, "Snapshots");
-        string stem = Path.Combine(directory, $"{Path.GetFileNameWithoutExtension(testFile)}.{testName}");
+        string resolvedTestFile = ResolveCallerPath(testFile);
+        string directory = Path.Combine(Path.GetDirectoryName(resolvedTestFile)!, "Snapshots");
+        string stem = Path.Combine(directory, $"{Path.GetFileNameWithoutExtension(resolvedTestFile)}.{testName}");
         string verifiedPath = stem + ".verified.cs";
         string receivedPath = stem + ".received.cs";
 
@@ -73,6 +77,31 @@ internal static class Snapshot
             File.Exists(verifiedPath)
                 ? $"Snapshot mismatch. Compare:\n  {verifiedPath}\n  {receivedPath}\nRe-run with {AcceptVariable}=1 to accept."
                 : $"No snapshot yet. Review {receivedPath}, then re-run with {AcceptVariable}=1 to accept.");
+    }
+
+    internal static string ResolveCallerPath(string callerFilePath)
+    {
+        string normalized = callerFilePath.Replace('\\', '/');
+        if (normalized.StartsWith(DeterministicPrefix, StringComparison.Ordinal))
+        {
+            string relative = normalized[DeterministicPrefix.Length..].Replace('/', Path.DirectorySeparatorChar);
+            return Path.Combine(RepoRoot.Value, relative);
+        }
+
+        return callerFilePath;
+    }
+
+    private static string FindRepoRoot()
+    {
+        for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "Iodine.Validation.slnx")))
+            {
+                return dir.FullName;
+            }
+        }
+
+        throw new InvalidOperationException("Could not find Iodine.Validation.slnx above " + AppContext.BaseDirectory);
     }
 
     private static string Normalize(string text) => text.Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd() + "\n";
