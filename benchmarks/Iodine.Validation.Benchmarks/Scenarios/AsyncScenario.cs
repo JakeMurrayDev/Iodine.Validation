@@ -42,3 +42,13 @@ public static class HandWrittenAsync
     public static async ValueTask<bool> IsValidAsync(CreateUser user, CancellationToken cancellationToken) =>
         HandWritten.IsValid(user) && await EmailDirectory.EmailIsFree(user.Email, cancellationToken).ConfigureAwait(false);
 }
+
+[Validator]
+public sealed partial class AsyncOrderValidator : Validator<Order>
+{
+    static void Rules(RuleSet<Order> r)
+    {
+        r.RuleFor(x => x.Email).EmailIsFree();
+        r.RuleForEach(x => x.Lines).SetValidator<OrderLineValidator>();
+    }
+}

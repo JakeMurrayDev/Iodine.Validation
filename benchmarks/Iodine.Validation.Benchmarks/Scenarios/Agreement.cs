@@ -30,4 +30,17 @@ public static class Agreement
 
         throw new InvalidOperationException(message.Append('.').ToString());
     }
+
+    public static void RequireSameFields(string scenario, IEnumerable<string> iodine, IEnumerable<string> dataAnnotations)
+    {
+        string[] left = [.. iodine.Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
+        string[] right = [.. dataAnnotations.Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
+        if (left.SequenceEqual(right, StringComparer.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        throw new InvalidOperationException(
+            scenario + ": Iodine flagged [" + string.Join(", ", left) + "] but DataAnnotations flagged [" + string.Join(", ", right) + "].");
+    }
 }
