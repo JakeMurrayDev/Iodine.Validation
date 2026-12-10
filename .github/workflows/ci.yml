@@ -81,6 +81,7 @@ jobs:
       - run: dotnet pack src/Iodine.Validation -c Release -o out/packages
       - run: dotnet pack src/Iodine.Validation.AspNetCore -c Release -o out/packages
       - run: dotnet pack src/Iodine.Validation.Testing -c Release -o out/packages
+      - run: dotnet pack src/Iodine.Validation.Grpc -c Release -o out/packages
       - uses: actions/upload-artifact@v4
         with:
           name: packages

@@ -11,7 +11,7 @@
 | `Iodine.Validation.AspNetCore` | `IValidatableInfoResolver` adapter for Microsoft.Extensions.Validation (Minimal APIs + Blazor); endpoint filter `.Validate<T>()`; `ToProblem()` returning `ValidationProblem` (400 default, 422 configurable). |
 | `Iodine.Validation.Testing` | Test assertions (ADR 0022). |
 | later: `Iodine.Validation.Mvc` | `IModelValidatorProvider` for MVC/Razor Pages. |
-| later: `Iodine.Validation.Grpc` | See ADR 0021. |
+| later: `Iodine.Validation.Grpc` | See ADR 0021, 0035. |
 
 The generator inspects compilation references:
 - `Microsoft.Extensions.DependencyInjection.Abstractions` ⇒ emit `AddIodineValidators()`.

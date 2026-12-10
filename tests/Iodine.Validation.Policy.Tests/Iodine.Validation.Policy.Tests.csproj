@@ -18,6 +18,7 @@
     <ProjectReference Include="..\..\src\Iodine.Validation\Iodine.Validation.csproj" />
     <ProjectReference Include="..\..\src\Iodine.Validation.AspNetCore\Iodine.Validation.AspNetCore.csproj" />
     <ProjectReference Include="..\..\src\Iodine.Validation.Testing\Iodine.Validation.Testing.csproj" />
+    <ProjectReference Include="..\..\src\Iodine.Validation.Grpc\Iodine.Validation.Grpc.csproj" />
     <ProjectReference Include="..\..\src\Iodine.Validation.Generator\Iodine.Validation.Generator.csproj" />
   </ItemGroup>
 </Project>
