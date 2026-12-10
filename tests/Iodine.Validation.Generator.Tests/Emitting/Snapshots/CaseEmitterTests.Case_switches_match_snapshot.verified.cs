@@ -60,6 +60,35 @@ partial class AnimalValidator : global::Iodine.Validation.IValidator<global::Sam
     }
 
     /// <summary>
+    /// Provides the paths of the issues the validator reports, following its path naming, so code can look issues up without building strings.
+    /// </summary>
+    /// <remarks>
+    /// Paths of a nested validator are in that validator's <c>Paths</c>; join them to a constant here with <c>.</c>, or to an element path with the <c>At</c> method of the collection.
+    /// </remarks>
+    public static class Paths
+    {
+        /// <summary>
+        /// The path <c>Name</c>.
+        /// </summary>
+        public const string Name = "Name";
+
+        /// <summary>
+        /// The path <c>Weeks</c>.
+        /// </summary>
+        public const string Weeks = "Weeks";
+
+        /// <summary>
+        /// The path <c>Barks</c>.
+        /// </summary>
+        public const string Barks = "Barks";
+
+        /// <summary>
+        /// The path <c>Lives</c>.
+        /// </summary>
+        public const string Lives = "Lives";
+    }
+
+    /// <summary>
     /// Gets the shared instance of the validator.
     /// </summary>
     public static AnimalValidator Instance { get; } = new();
@@ -280,6 +309,20 @@ partial class CardValidator : global::Iodine.Validation.IValidator<global::Sampl
     }
 
     /// <summary>
+    /// Provides the paths of the issues the validator reports, following its path naming, so code can look issues up without building strings.
+    /// </summary>
+    /// <remarks>
+    /// Paths of a nested validator are in that validator's <c>Paths</c>; join them to a constant here with <c>.</c>, or to an element path with the <c>At</c> method of the collection.
+    /// </remarks>
+    public static class Paths
+    {
+        /// <summary>
+        /// The path <c>Number</c>.
+        /// </summary>
+        public const string Number = "Number";
+    }
+
+    /// <summary>
     /// Gets the shared instance of the validator.
     /// </summary>
     public static CardValidator Instance { get; } = new();
@@ -404,6 +447,70 @@ partial class OwnerValidator : global::Iodine.Validation.IValidator<global::Samp
         /// The rules declared outside any rule set.
         /// </summary>
         Default = 1,
+    }
+
+    /// <summary>
+    /// Provides the paths of the issues the validator reports, following its path naming, so code can look issues up without building strings.
+    /// </summary>
+    /// <remarks>
+    /// Paths of a nested validator are in that validator's <c>Paths</c>; join them to a constant here with <c>.</c>, or to an element path with the <c>At</c> method of the collection.
+    /// </remarks>
+    public static class Paths
+    {
+        /// <summary>
+        /// The path <c>Payment</c>.
+        /// </summary>
+        public const string Payment = "Payment";
+
+        /// <summary>
+        /// The path <c>Payment.Amount</c>.
+        /// </summary>
+        public const string Payment_Amount = "Payment.Amount";
+
+        /// <summary>
+        /// The path <c>Shape</c>.
+        /// </summary>
+        public const string Shape = "Shape";
+
+        /// <summary>
+        /// The path <c>Shape.Radius</c>.
+        /// </summary>
+        public const string Shape_Radius = "Shape.Radius";
+
+        /// <summary>
+        /// The path <c>Pet</c>.
+        /// </summary>
+        public const string Pet = "Pet";
+
+        /// <summary>
+        /// The path <c>Pet.Weeks</c>.
+        /// </summary>
+        public const string Pet_Weeks = "Pet.Weeks";
+
+        /// <summary>
+        /// The path <c>Pets</c>.
+        /// </summary>
+        public const string Pets = "Pets";
+
+        /// <summary>
+        /// Builds the path of an element of <c>Pets</c>, such as <c>Pets[2]</c>. Allocates the path.
+        /// </summary>
+        /// <param name="index">The index of the element.</param>
+        /// <returns>The path of the element.</returns>
+        public static string PetsAt(int index) => global::Iodine.Validation.ValidationPath.Index("Pets", index);
+
+        /// <summary>
+        /// Builds a path inside an element of <c>Pets</c>, such as <c>Pets[2].Name</c>. Allocates the path.
+        /// </summary>
+        /// <param name="index">The index of the element.</param>
+        /// <param name="path">The path inside the element, such as a constant of the element validator's <c>Paths</c>.</param>
+        /// <returns>The path inside the element.</returns>
+        public static string PetsAt(int index, string path) => global::Iodine.Validation.ValidationPath.Combine(global::Iodine.Validation.ValidationPath.Index("Pets", index), path);
+
+        /// <summary>
+        /// The path <c>Name</c>.
+        /// </summary>
+        public const string Name = "Name";
     }
 
     /// <summary>

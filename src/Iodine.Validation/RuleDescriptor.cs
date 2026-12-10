@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Threading;
 
 namespace Iodine.Validation;
@@ -9,6 +10,8 @@ namespace Iodine.Validation;
 /// <remarks>
 /// Generated validators create one descriptor per rule call site when the validator type is initialized.
 /// Errors reference the descriptor, so validation formats no messages.
+/// The descriptor keeps the last message formatted from it, keyed by template and culture, so formatting the same message
+/// again allocates nothing; see <see cref="ValidationError.FormatMessage"/>.
 /// </remarks>
 public sealed class RuleDescriptor
 {
@@ -21,6 +24,7 @@ public sealed class RuleDescriptor
     private PrefixedPathCache? _prefixedPath0;
     private PrefixedPathCache? _prefixedPath1;
     private IndexedPathCache? _indexedPath;
+    private FormattedMessage? _message;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RuleDescriptor"/> class.
@@ -104,6 +108,46 @@ public sealed class RuleDescriptor
     /// Gets the display name of the other member of a cross-property rule, or <see langword="null"/>.
     /// </summary>
     public string? ComparisonName { get; }
+
+    internal string FormatMessage(in ValidationError error, string template, CultureInfo culture)
+    {
+        if (TryGetFormattedMessage(error, template, culture, out string cached))
+        {
+            return cached;
+        }
+
+        string message = MessageTemplate.Format(error, template, culture, out MessageDependency dependency);
+        if (dependency == MessageDependency.None || (dependency == MessageDependency.Culture && culture.IsReadOnly))
+        {
+            Volatile.Write(
+                ref _message,
+                new FormattedMessage(template, dependency == MessageDependency.None ? null : culture, MessageTemplate.ReadsAttemptedValue(template), message));
+        }
+
+        return message;
+    }
+
+    internal bool TryGetFormattedMessage(in ValidationError error, string template, CultureInfo culture, out string message)
+    {
+        if (!MessageTemplate.HasPlaceholders(template))
+        {
+            message = template;
+            return true;
+        }
+
+        FormattedMessage? cached = Volatile.Read(ref _message);
+        if (cached is not null
+            && (cached.Culture is null || ReferenceEquals(cached.Culture, culture))
+            && (error.AttemptedValue is null || !cached.ReadsAttemptedValue)
+            && (ReferenceEquals(cached.Template, template) || string.Equals(cached.Template, template, StringComparison.Ordinal)))
+        {
+            message = cached.Message;
+            return true;
+        }
+
+        message = string.Empty;
+        return false;
+    }
 
     internal Invalid GetOrCreateSingleInvalid(in ValidationError error)
     {
@@ -197,6 +241,14 @@ public sealed class RuleDescriptor
         }
 
         return ValidationPath.Index(collection, index, child);
+    }
+
+    private sealed class FormattedMessage(string template, CultureInfo? culture, bool readsAttemptedValue, string message)
+    {
+        internal readonly string Template = template;
+        internal readonly CultureInfo? Culture = culture;
+        internal readonly bool ReadsAttemptedValue = readsAttemptedValue;
+        internal readonly string Message = message;
     }
 
     private sealed class PrefixedPathCache(string segment, string child, string combined)

@@ -47,6 +47,16 @@ partial class CreateUserValidator : global::Iodine.Validation.IValidator<global:
     }
 
     /// <summary>
+    /// Provides the paths of the issues the validator reports, following its path naming, so code can look issues up without building strings.
+    /// </summary>
+    /// <remarks>
+    /// Paths of a nested validator are in that validator's <c>Paths</c>; join them to a constant here with <c>.</c>, or to an element path with the <c>At</c> method of the collection.
+    /// </remarks>
+    public static class Paths
+    {
+    }
+
+    /// <summary>
     /// Gets the shared instance of the validator.
     /// </summary>
     public static CreateUserValidator Instance { get; } = new();

@@ -1,23 +1,76 @@
 using System;
+using System.Buffers;
 using System.Globalization;
-using System.Text;
 
 namespace Iodine.Validation;
 
 internal static class MessageTemplate
 {
-    private const int MaxStackFormattedLength = 64;
+    private const int StackBufferLength = 256;
 
-    internal static string Format(in ValidationError error, string template, CultureInfo culture)
+    private const string PropertyValuePlaceholder = "{PropertyValue}";
+
+    private enum Placeholder
     {
-        int open = template.IndexOf('{');
-        if (open < 0)
+        Written,
+        Unknown,
+        TooSmall,
+    }
+
+    internal static bool HasPlaceholders(string template) => template.Contains('{');
+
+    internal static bool ReadsAttemptedValue(string template) => template.Contains(PropertyValuePlaceholder, StringComparison.Ordinal);
+
+    internal static string Format(in ValidationError error, string template, CultureInfo culture, out MessageDependency dependency)
+    {
+        dependency = MessageDependency.None;
+        if (!HasPlaceholders(template))
         {
             return template;
         }
 
-        var builder = new StringBuilder(template.Length + 32);
+        Span<char> buffer = stackalloc char[StackBufferLength];
+        if (TryFormat(error, template, culture, buffer, out int written, ref dependency))
+        {
+            return new string(buffer[..written]);
+        }
+
+        for (int length = Math.Max(StackBufferLength * 4, template.Length * 2); ; length *= 2)
+        {
+            char[] rented = ArrayPool<char>.Shared.Rent(length);
+            try
+            {
+                dependency = MessageDependency.None;
+                if (TryFormat(error, template, culture, rented, out written, ref dependency))
+                {
+                    return new string(rented, 0, written);
+                }
+            }
+            finally
+            {
+                ArrayPool<char>.Shared.Return(rented);
+            }
+        }
+    }
+
+    internal static bool TryFormat(in ValidationError error, string template, CultureInfo culture, Span<char> destination, out int charsWritten)
+    {
+        MessageDependency dependency = MessageDependency.None;
+        return TryFormat(error, template, culture, destination, out charsWritten, ref dependency);
+    }
+
+    private static bool TryFormat(
+        in ValidationError error,
+        string template,
+        CultureInfo culture,
+        Span<char> destination,
+        out int charsWritten,
+        ref MessageDependency dependency)
+    {
+        charsWritten = 0;
+        int written = 0;
         int position = 0;
+        int open = template.IndexOf('{');
 
         while (open >= 0)
         {
@@ -27,100 +80,153 @@ internal static class MessageTemplate
                 break;
             }
 
-            int innerOpen = template.LastIndexOf('{', close - 1, close - open);
-            open = innerOpen;
-
-            builder.Append(template, position, open - position);
-            ReadOnlySpan<char> name = template.AsSpan(open + 1, close - open - 1);
-            if (!TryAppendPlaceholder(builder, error, name, culture))
+            open = template.LastIndexOf('{', close - 1, close - open);
+            if (!TryCopy(template.AsSpan(position, open - position), destination, ref written))
             {
-                builder.Append(template, open, close - open + 1);
+                return false;
+            }
+
+            ReadOnlySpan<char> name = template.AsSpan(open + 1, close - open - 1);
+            switch (TryWritePlaceholder(error, name, culture, destination[written..], out int placeholderWritten, ref dependency))
+            {
+                case Placeholder.Written:
+                    written += placeholderWritten;
+                    break;
+
+                case Placeholder.Unknown:
+                    if (!TryCopy(template.AsSpan(open, close - open + 1), destination, ref written))
+                    {
+                        return false;
+                    }
+
+                    break;
+
+                default:
+                    return false;
             }
 
             position = close + 1;
             open = template.IndexOf('{', position);
         }
 
-        builder.Append(template, position, template.Length - position);
-        return builder.ToString();
+        if (!TryCopy(template.AsSpan(position), destination, ref written))
+        {
+            return false;
+        }
+
+        charsWritten = written;
+        return true;
     }
 
-    private static bool TryAppendPlaceholder(StringBuilder builder, in ValidationError error, ReadOnlySpan<char> name, CultureInfo culture)
+    internal static bool TryCopy(ReadOnlySpan<char> source, Span<char> destination, ref int written)
+    {
+        if (!source.TryCopyTo(destination[written..]))
+        {
+            return false;
+        }
+
+        written += source.Length;
+        return true;
+    }
+
+    private static Placeholder TryWritePlaceholder(
+        in ValidationError error,
+        ReadOnlySpan<char> name,
+        CultureInfo culture,
+        Span<char> destination,
+        out int written,
+        ref MessageDependency dependency)
     {
         RuleDescriptor rule = error.Rule;
+        written = 0;
 
         switch (name)
         {
             case "DisplayName":
-                builder.Append(rule.DisplayName);
-                return true;
+                return TryWriteText(rule.DisplayName, destination, out written);
 
             case "PropertyName":
-                builder.Append(rule.PropertyName);
-                return true;
+                return TryWriteText(rule.PropertyName, destination, out written);
 
             case "PropertyValue":
                 if (error.AttemptedValue is null)
                 {
-                    return false;
+                    return Placeholder.Unknown;
                 }
 
-                AppendValue(builder, error.AttemptedValue, culture);
-                return true;
+                dependency = MessageDependency.Error;
+                return TryWriteValue(error.AttemptedValue, culture, destination, out written, ref dependency);
 
             case "ComparisonName":
-                if (rule.ComparisonName is null)
-                {
-                    return false;
-                }
-
-                builder.Append(rule.ComparisonName);
-                return true;
+                return rule.ComparisonName is null
+                    ? Placeholder.Unknown
+                    : TryWriteText(rule.ComparisonName, destination, out written);
         }
 
         foreach (RuleArg arg in rule.Args)
         {
             if (name.SequenceEqual(arg.Name))
             {
-                AppendValue(builder, arg.Value, culture);
-                return true;
+                return TryWriteValue(arg.Value, culture, destination, out written, ref dependency);
             }
         }
 
-        return false;
+        return Placeholder.Unknown;
     }
 
-    private static void AppendValue(StringBuilder builder, object? value, CultureInfo culture)
+    private static Placeholder TryWriteValue(object? value, CultureInfo culture, Span<char> destination, out int written, ref MessageDependency dependency)
     {
+        if (value is not (null or string))
+        {
+            dependency = value is ValueType ? Max(dependency, MessageDependency.Culture) : MessageDependency.Error;
+        }
+
         switch (value)
         {
             case null:
-                return;
+                written = 0;
+                return Placeholder.Written;
 
             case string text:
-                builder.Append(text);
-                return;
+                return TryWriteText(text, destination, out written);
 
             case ISpanFormattable spanFormattable:
-                Span<char> buffer = stackalloc char[MaxStackFormattedLength];
-                if (spanFormattable.TryFormat(buffer, out int written, default, culture))
-                {
-                    builder.Append(buffer[..written]);
-                }
-                else
-                {
-                    builder.Append(spanFormattable.ToString(null, culture));
-                }
-
-                return;
+                return spanFormattable.TryFormat(destination, out written, default, culture)
+                    ? Placeholder.Written
+                    : TryWriteText(spanFormattable.ToString(null, culture), destination, out written);
 
             case IFormattable formattable:
-                builder.Append(formattable.ToString(null, culture));
-                return;
+                return TryWriteText(formattable.ToString(null, culture), destination, out written);
 
             default:
-                builder.Append(value.ToString());
-                return;
+                return TryWriteText(value.ToString(), destination, out written);
         }
     }
+
+    private static MessageDependency Max(MessageDependency left, MessageDependency right) => left > right ? left : right;
+
+    private static Placeholder TryWriteText(string? text, Span<char> destination, out int written)
+    {
+        written = 0;
+        if (text is null)
+        {
+            return Placeholder.Written;
+        }
+
+        if (!text.AsSpan().TryCopyTo(destination))
+        {
+            return Placeholder.TooSmall;
+        }
+
+        written = text.Length;
+        return Placeholder.Written;
+    }
+}
+
+/// <summary>What a formatted message depends on besides its rule and template, from least to most.</summary>
+internal enum MessageDependency
+{
+    None = 0,
+    Culture = 1,
+    Error = 2,
 }

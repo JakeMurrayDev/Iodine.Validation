@@ -211,6 +211,7 @@ internal static class ValidatorEmitter
         {
             _memberIndent = w.Indent;
             WriteSets(w);
+            PathsEmitter.Write(w, _model.Nodes.AsImmutableArray());
             WriteFields(w);
             if (_isAsync)
             {
@@ -1593,7 +1594,7 @@ internal static class ValidatorEmitter
                 w.Open(condition);
                 string pathExpression = kind == PathKind.Indexed
                     ? "__IndexedPath(" + GetIndexedPathField(parentPath, childChain.Path) + ", " + CodeWriter.Literal(parentPath) + ", __i, " + CodeWriter.Literal(childChain.Path) + ")"
-                    : CodeWriter.Literal(CombineLiteralPath(parentPath, childChain.Path));
+                    : CodeWriter.Literal(PathsEmitter.Combine(parentPath, childChain.Path));
                 string descriptorRef = childModel.FullyQualifiedName + ".__rule" + ruleIdx.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 w.Line("__collector.Add(" + pathExpression + ", " + descriptorRef + (childChain.IncludeValue ? ", (object?)" + local : "") + ");");
                 w.Close();
@@ -1670,21 +1671,6 @@ internal static class ValidatorEmitter
             }
 
             return rewritten;
-        }
-
-        private static string CombineLiteralPath(string parent, string child)
-        {
-            if (parent.Length == 0)
-            {
-                return child;
-            }
-
-            if (child.Length == 0)
-            {
-                return parent;
-            }
-
-            return child[0] == '[' ? parent + child : parent + "." + child;
         }
 
         private static string ReplaceIdentifier(string source, string identifier, string replacement)

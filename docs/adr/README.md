@@ -35,5 +35,9 @@
 | [0031](0031-aspnetcore-integration.md) | ASP.NET Core integration: M.E.V adapter, endpoint filter, problem shapes |
 | [0033](0033-benchmark-comparisons-and-regression-gate.md) | Benchmark comparisons and the regression gate |
 | [0034](0034-creditcard-and-isenumname-rules.md) | CreditCard and IsEnumName rules |
+| [0036](0036-equality-on-public-structs.md) | Equality on public structs |
+| [0037](0037-cached-messages-and-span-formatting.md) | Cached messages and span formatting |
+| [0038](0038-allocation-free-path-lookups.md) | Allocation-free lookups by path |
+| [0039](0039-generated-paths-and-withpath.md) | Generated path constants and `WithPath` |
 
 Format: Status, Date, Context (when needed), Decision, Alternatives considered, Consequences. Supersede rather than edit accepted ADRs once implementation begins.

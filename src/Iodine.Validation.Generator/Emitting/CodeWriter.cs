@@ -18,6 +18,9 @@ internal sealed class CodeWriter
 
     public static string Literal(string value) => SymbolDisplay.FormatLiteral(value, quote: true);
 
+    public static string Identifier(string name) =>
+        SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None ? name : "@" + name;
+
     public CodeWriter Line(string text)
     {
         _builder.Append(' ', _indent * IndentSize).Append(text).Append('\n');

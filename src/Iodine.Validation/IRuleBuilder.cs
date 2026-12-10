@@ -119,6 +119,21 @@ public interface IRuleBuilder<T, out TProperty>
     IRuleBuilder<T, TProperty> WithName(string displayName);
 
     /// <summary>
+    /// Sets the path that the chain's issues report, in place of the path of the selected member.
+    /// </summary>
+    /// <param name="path">
+    /// A constant path, such as <c>"Email"</c> for <c>RuleFor(x =&gt; x.Email.Value)</c>, used verbatim: the validator's
+    /// <see cref="PathNaming"/> is not applied to it.
+    /// </param>
+    /// <returns>The same builder.</returns>
+    /// <remarks>
+    /// The chain's display name becomes the last segment of <paramref name="path"/>, unless <see cref="WithName"/> or a
+    /// <c>[Display(Name = ...)]</c> on the selected member names it. Element indices, dictionary keys and nested validators
+    /// extend <paramref name="path"/> as they extend a member path, and the generated <c>Paths</c> class lists it.
+    /// </remarks>
+    IRuleBuilder<T, TProperty> WithPath(string path);
+
+    /// <summary>
     /// Sets whether the chain stops at its first failing rule.
     /// </summary>
     /// <param name="mode">A constant cascade mode.</param>

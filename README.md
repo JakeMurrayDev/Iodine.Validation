@@ -16,6 +16,36 @@ public sealed partial class CreateUserValidator : Validator<CreateUser>
 
 `Rules` is a compile-time specification: the generator reads it and emits the code you would have written by hand. It never runs.
 
+## Reading results
+
+Each validator gets a generated `Paths` class with a constant for every path it can report, under its path naming.
+Look issues up by path without allocating, and format a message once:
+
+```csharp
+ValidationResult result = CreateUserValidator.Instance.Validate(user);
+
+if (result.TryGetFirst(CreateUserValidator.Paths.Email, out ValidationError error))
+{
+    emailMessage = error.FormatMessage();   // cached on the rule; later calls allocate nothing
+}
+
+bool ageHasIssues = result.HasErrors(CreateUserValidator.Paths.Age);
+foreach (ref readonly ValidationError issue in result.ErrorsFor(OrderValidator.Paths.LinesAt(0, LineValidator.Paths.Sku)))
+{
+    // every issue at "Lines[0].Sku", of any severity
+}
+```
+
+`WithPath` reports a wrapped value at the path a form expects, and names the constant after it:
+
+```csharp
+r.RuleFor(x => x.Email.Value).NotEmpty().EmailAddress().WithPath("Email");   // path "Email", not "Email.Value"
+```
+
+Results, errors and the other public structs implement `IEquatable<T>`; a result compares by the identity of its issues.
+See ADRs [0036](docs/adr/0036-equality-on-public-structs.md), [0037](docs/adr/0037-cached-messages-and-span-formatting.md),
+[0038](docs/adr/0038-allocation-free-path-lookups.md) and [0039](docs/adr/0039-generated-paths-and-withpath.md).
+
 > Status: **pre-alpha scaffold**. The design is documented; implementation is in progress.
 
 ## Performance

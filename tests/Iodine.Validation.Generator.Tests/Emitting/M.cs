@@ -21,10 +21,10 @@ internal static class M
     public static RuleCallModel ChildCall(ChildModel child) => new(RuleCallKind.Child, null, null, child);
 
     public static ChainModel Chain(string value, string valueType, string path, params RuleCallModel[] rules) =>
-        new(value, default, valueType, false, CollectionKind.None, null, path, null, true, false, Arr(rules));
+        new(value, default, valueType, false, CollectionKind.None, null, path, null, true, false, Arr(rules), PathName: PathNames.FromPath(path));
 
     public static ChainModel ForEach(string collection, string collectionType, CollectionKind kind, string elementType, string path, params RuleCallModel[] rules) =>
-        new(collection, default, collectionType, true, kind, elementType, path, null, true, false, Arr(rules));
+        new(collection, default, collectionType, true, kind, elementType, path, null, true, false, Arr(rules), PathName: PathNames.FromPath(path));
 
     public static RuleNodeModel Node(ChainModel chain) => new(RuleNodeKind.Chain, chain, null, null, null, null, default);
 
