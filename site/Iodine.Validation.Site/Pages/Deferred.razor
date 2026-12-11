@@ -1,0 +1,9 @@
+@page "/deferred"
+@inject ContentStore Content
+
+<DocView Key="deferred" Load="() => Content.GetRepositoryDocAsync(RouteKey, FileName)" />
+
+@code {
+    private const string RouteKey = "deferred";
+    private const string FileName = "DEFERRED.md";
+}

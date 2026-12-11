@@ -22,6 +22,10 @@
     <Project Path="benchmarks/Iodine.Validation.Benchmarks/Iodine.Validation.Benchmarks.csproj" />
     <Project Path="benchmarks/Iodine.Validation.Benchmarks.Gate/Iodine.Validation.Benchmarks.Gate.csproj" />
   </Folder>
+  <Folder Name="/site/">
+    <Project Path="site/Iodine.Validation.Site/Iodine.Validation.Site.csproj" />
+    <Project Path="site/Iodine.Validation.Site.Export/Iodine.Validation.Site.Export.csproj" />
+  </Folder>
   <Folder Name="/docs/">
     <File Path="docs/CONTEXT.md" />
     <File Path="docs/DEFERRED.md" />
@@ -33,5 +37,6 @@
     <File Path="README.md" />
     <File Path="AGENTS.md" />
     <File Path=".github/workflows/ci.yml" />
+    <File Path=".github/workflows/pages.yml" />
   </Folder>
 </Solution>

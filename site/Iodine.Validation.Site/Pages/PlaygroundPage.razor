@@ -1,0 +1,178 @@
+@page "/playground"
+@using Iodine.Validation.Blazor
+
+<PageTitle>Playground · Iodine.Validation</PageTitle>
+
+<div class="playground-page">
+    <header class="playground-intro">
+        <p class="eyebrow">Live, in your browser</p>
+        <h1>Playground</h1>
+        <p class="subtitle">
+            The form below is an Iodine.Headless.Blazor <code>Form</code> validated by a generated Iodine validator, running
+            on .NET in WebAssembly. Nothing is sent to a server. Try a taken user name (<code>admin</code>, <code>root</code>
+            or <code>iodine</code>), a password without a digit, or a mismatched confirmation. Async rules run once the synchronous ones pass, so fix the other fields to see the user name checked.
+        </p>
+    </header>
+
+    <div class="playground">
+        <section class="playground-card" aria-labelledby="signup-title">
+            <div class="playground-card-head">
+                <h2 id="signup-title">Create an account</h2>
+                <TabsRoot TValue="ValidationMode" @bind-Value="_mode" class="Tabs-Root mode-tabs">
+                    <TabsList class="Tabs-List" aria-label="When to validate">
+                        <TabsTab Value="ValidationMode.OnSubmit" class="Tabs-Tab">On submit</TabsTab>
+                        <TabsTab Value="ValidationMode.OnBlur" class="Tabs-Tab">On blur</TabsTab>
+                        <TabsTab Value="ValidationMode.OnChange" class="Tabs-Tab">On change</TabsTab>
+                        <TabsIndicator class="Tabs-Indicator" />
+                    </TabsList>
+                </TabsRoot>
+            </div>
+
+            <Form @key="(_mode, _resetCount)" class="Form-Root signup-form" ValidationMode="_mode" OnFormSubmit="OnSubmit">
+                <Validator Model="_model" OnValidated="OnValidated" />
+
+                <FieldRoot Name="UserName" class="Form-Field">
+                    <FieldLabel class="Form-Label">User name</FieldLabel>
+                    <FieldControl @bind-Value="_model.UserName" class="Form-Input" placeholder="ada_l" autocomplete="username" />
+                    <FieldError class="Form-Error" />
+                    <FieldDescription class="Field-Description">3–20 lowercase letters, digits or underscores. Checked by an async rule.</FieldDescription>
+                </FieldRoot>
+
+                <FieldRoot Name="Email" class="Form-Field">
+                    <FieldLabel class="Form-Label">Email</FieldLabel>
+                    <FieldControl @bind-Value="_model.Email" class="Form-Input" type="email" placeholder="ada@example.com" autocomplete="email" />
+                    <FieldError class="Form-Error" />
+                </FieldRoot>
+
+                <div class="form-row">
+                    <FieldRoot Name="Password" class="Form-Field">
+                        <FieldLabel class="Form-Label">Password</FieldLabel>
+                        <FieldControl @bind-Value="_model.Password" class="Form-Input" type="password" autocomplete="new-password" />
+                        <FieldError class="Form-Error" />
+                        <FieldValidity Context="validity">
+                            @foreach (string warning in validity.Warnings)
+                            {
+                                <p class="Form-Warning">@warning</p>
+                            }
+                        </FieldValidity>
+                    </FieldRoot>
+
+                    <FieldRoot Name="ConfirmPassword" class="Form-Field">
+                        <FieldLabel class="Form-Label">Confirm password</FieldLabel>
+                        <FieldControl @bind-Value="_model.ConfirmPassword" class="Form-Input" type="password" autocomplete="new-password" />
+                        <FieldError class="Form-Error" />
+                    </FieldRoot>
+                </div>
+
+                <FieldRoot Name="Website" class="Form-Field">
+                    <FieldLabel class="Form-Label">Website <span class="optional">optional</span></FieldLabel>
+                    <FieldControl @bind-Value="_model.Website" class="Form-Input" type="url" placeholder="https://" />
+                    <FieldError class="Form-Error" />
+                </FieldRoot>
+
+                <FormErrorSummary class="Form-Error" />
+
+                <div class="form-actions">
+                    <Button type="submit" class="Form-Button">Create account</Button>
+                    <button type="button" class="ghost-button" @onclick="Reset">Reset</button>
+                </div>
+
+                @if (_submitted is not null)
+                {
+                    <p class="form-success" role="status">Valid. @_submitted would be signed up (nothing was sent anywhere).</p>
+                }
+            </Form>
+        </section>
+
+        <aside class="playground-side">
+            <section class="inspector" aria-labelledby="inspector-title">
+                <div class="inspector-head">
+                    <h2 id="inspector-title">ValidationResult</h2>
+                    @if (_runs > 0)
+                    {
+                        <span class="badge @(_issues.Count == 0 ? "badge-ok" : _issues.Any(static i => i.Severity == Severity.Error) ? "badge-error" : "badge-warn")">
+                            @(_issues.Count == 0 ? "IsValid: true" : _issues.Count + (_issues.Count == 1 ? " issue" : " issues"))
+                        </span>
+                    }
+                </div>
+                @if (_runs == 0)
+                {
+                    <p class="inspector-empty">Submit the form (or switch to <em>On change</em> and type) to see what the validator returns.</p>
+                }
+                else if (_issues.Count == 0)
+                {
+                    <p class="inspector-empty">No issues. A valid result holds no errors and allocated nothing.</p>
+                }
+                else
+                {
+                    <table class="inspector-table">
+                        <thead>
+                            <tr><th scope="col">Path</th><th scope="col">Code</th><th scope="col">Message</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (Issue issue in _issues)
+                            {
+                                <tr class="severity-@issue.Severity.ToString().ToLowerInvariant()">
+                                    <td><code>@(issue.Path.Length == 0 ? "(model)" : issue.Path)</code></td>
+                                    <td><code>@issue.Code</code></td>
+                                    <td>@issue.Message</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                <p class="inspector-foot">Validation runs: @_runs</p>
+            </section>
+
+            <TabsRoot TValue="string" DefaultValue="@("validator")" class="Tabs-Root code-tabs">
+                <TabsList class="Tabs-List" aria-label="Source">
+                    <TabsTab Value="@("validator")" class="Tabs-Tab">SignUpValidator.cs</TabsTab>
+                    <TabsTab Value="@("razor")" class="Tabs-Tab">SignUp.razor</TabsTab>
+                    <TabsIndicator class="Tabs-Indicator" />
+                </TabsList>
+                <TabsPanel Value="@("validator")" class="code-panel">
+                    @((MarkupString)CodeFigure.Render("csharp", null, PlaygroundSources.Validator))
+                </TabsPanel>
+                <TabsPanel Value="@("razor")" class="code-panel">
+                    @((MarkupString)CodeFigure.Render("razor", null, PlaygroundSources.Razor))
+                </TabsPanel>
+            </TabsRoot>
+        </aside>
+    </div>
+</div>
+
+@code {
+    private SignUp _model = new();
+    private ValidationMode _mode = ValidationMode.OnSubmit;
+    private List<Issue> _issues = [];
+    private int _runs;
+    private string? _submitted;
+
+    private void OnValidated(ValidationResult result)
+    {
+        _runs++;
+        _submitted = null;
+        List<Issue> issues = [];
+        foreach (ValidationError error in result.Errors)
+        {
+            issues.Add(new Issue(error.Path, error.Code, error.FormatMessage(), error.Severity));
+        }
+
+        _issues = issues;
+    }
+
+    private void OnSubmit(FormSubmitEventArgs args) => _submitted = _model.UserName;
+
+    private void Reset()
+    {
+        _model = new SignUp();
+        _issues = [];
+        _runs = 0;
+        _submitted = null;
+        _resetCount++;
+    }
+
+    private int _resetCount;
+
+    private sealed record Issue(string Path, string Code, string Message, Severity Severity);
+}

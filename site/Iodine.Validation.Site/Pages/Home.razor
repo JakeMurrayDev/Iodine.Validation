@@ -1,0 +1,137 @@
+@page "/"
+
+<PageTitle>Iodine.Validation · Source-generated validation for .NET</PageTitle>
+
+<div class="home">
+    <section class="hero">
+        <div class="hero-text">
+            <p class="eyebrow">0.1.0-alpha · .NET 10 and .NET 11 · MIT</p>
+            <h1>Validation that compiles to the code you would write by hand.</h1>
+            <p class="hero-lead">
+                Iodine.Validation reads your rules at build time and generates plain C#. No reflection, no expression trees,
+                ready for NativeAOT and trimming, and no allocation when the input is valid.
+            </p>
+            <div class="hero-actions">
+                <a class="button-primary" href="guides/getting-started">Get started</a>
+                <a class="button-secondary" href="playground">Try the playground</a>
+                <a class="button-link" href="@Content.Navigation.RepositoryUrl">GitHub →</a>
+            </div>
+        </div>
+
+        <div class="hero-code">
+            <TabsRoot TValue="string" DefaultValue="@("define")" class="Tabs-Root code-tabs">
+                <TabsList class="Tabs-List" aria-label="Example">
+                    <TabsTab Value="@("define")" class="Tabs-Tab">Define</TabsTab>
+                    <TabsTab Value="@("validate")" class="Tabs-Tab">Validate</TabsTab>
+                    <TabsTab Value="@("read")" class="Tabs-Tab">Read</TabsTab>
+                    <TabsTab Value="@("blazor")" class="Tabs-Tab">Blazor</TabsTab>
+                    <TabsIndicator class="Tabs-Indicator" />
+                </TabsList>
+                <TabsPanel Value="@("define")" class="code-panel">@((MarkupString)CodeFigure.Render("csharp", "CreateUserValidator.cs", HomeSamples.Define))</TabsPanel>
+                <TabsPanel Value="@("validate")" class="code-panel">@((MarkupString)CodeFigure.Render("csharp", "Program.cs", HomeSamples.Validate))</TabsPanel>
+                <TabsPanel Value="@("read")" class="code-panel">@((MarkupString)CodeFigure.Render("csharp", "Generated paths", HomeSamples.Read))</TabsPanel>
+                <TabsPanel Value="@("blazor")" class="code-panel">@((MarkupString)CodeFigure.Render("razor", "CreateUser.razor", HomeSamples.Blazor))</TabsPanel>
+            </TabsRoot>
+            <p class="hero-code-note"><code>Rules</code> is a specification. The generator reads it and emits the checks; it never runs.</p>
+        </div>
+    </section>
+
+    <section class="stats" aria-label="Benchmark highlights">
+        <div class="stat"><strong>3.86 ns</strong><span>to validate a valid flat object</span></div>
+        <div class="stat"><strong>0 B</strong><span>allocated on every valid path</span></div>
+        <div class="stat"><strong>≈30×</strong><span>faster than FluentValidation 12.1 on that object</span></div>
+        <div class="stat"><strong>10%</strong><span>CI fails a change that falls further behind hand-written code</span></div>
+    </section>
+
+    <section class="features" aria-labelledby="features-title">
+        <h2 id="features-title">What you get</h2>
+        <div class="feature-grid">
+            <a class="feature" href="guides/how-it-works">
+                <h3>A compile-time specification</h3>
+                <p>A fluent <code>Rules</code> method you already know how to write. The source generator turns it into straight-line checks in your assembly.</p>
+            </a>
+            <a class="feature" href="guides/performance">
+                <h3>Allocation-free on success</h3>
+                <p>Results and errors are structs. A valid object costs about as much as the <code>if</code> statements you would have written; unit tests and a CI gate keep it that way.</p>
+            </a>
+            <a class="feature" href="diagnostics">
+                <h3>Mistakes caught as you type</h3>
+                <p>The generator reports a rule it can't honour as a compiler diagnostic with an <code>IODINE</code> id and a page explaining the fix.</p>
+            </a>
+            <a class="feature" href="guides/aspnetcore">
+                <h3>Integrations that light up</h3>
+                <p>ASP.NET Core minimal APIs and problem details, Blazor forms (EditForm and Headless), gRPC interceptors, and test assertions.</p>
+            </a>
+            <a class="feature" href="guides/paths">
+                <h3>Typed paths, not strings</h3>
+                <p>Every validator gets a generated <code>Paths</code> class, so <code>result.HasErrors(OrderValidator.Paths.Email)</code> is checked by the compiler.</p>
+            </a>
+            <a class="feature" href="guides/async">
+                <h3>Async, sets and cases</h3>
+                <p>Async rules that complete synchronously without allocating, typed rule sets, and cases for unions and class hierarchies.</p>
+            </a>
+        </div>
+    </section>
+
+    <section class="bench" aria-labelledby="bench-title">
+        <h2 id="bench-title">Mean time and bytes allocated per call</h2>
+        <p class="section-lead">The same rules in every column. Apple M5 Pro, .NET 11.0.0, BenchmarkDotNet 0.16. <a href="benchmarks">Scenarios and full tables</a>.</p>
+        <div class="table-wrap">
+            <table class="doc-table bench-table">
+                <thead>
+                    <tr><th scope="col">Scenario</th><th scope="col">Hand-written</th><th scope="col" class="ours">Iodine</th><th scope="col">FluentValidation 12.1</th><th scope="col">DataAnnotations</th></tr>
+                </thead>
+                <tbody>
+                    <tr><th scope="row">Flat, valid</th><td>3.85 ns · 0 B</td><td class="ours">3.86 ns · 0 B</td><td>118.3 ns · 696 B</td><td>254.8 ns · 1,328 B</td></tr>
+                    <tr><th scope="row">Flat, invalid (4 errors)</th><td>22.74 ns · 216 B</td><td class="ours">19.60 ns · 152 B</td><td>1,572.7 ns · 8,936 B</td><td>626.7 ns · 2,912 B</td></tr>
+                    <tr><th scope="row">Nested + 5-item collection, valid</th><td>15.13 ns · 0 B</td><td class="ours">15.40 ns · 0 B</td><td>1,259.2 ns · 5,824 B</td><td>1,659.8 ns · 9,688 B</td></tr>
+                    <tr><th scope="row">Flat, async rule completing synchronously</th><td>7.10 ns · 0 B</td><td class="ours">15.41 ns · 0 B</td><td>211.7 ns · 768 B</td><td>–</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="try" aria-labelledby="try-title">
+        <div>
+            <h2 id="try-title">See it run in your browser</h2>
+            <p>The playground is a sign-up form built from Iodine.Headless.Blazor parts and validated by a generated Iodine validator, compiled to WebAssembly. Async rules, warnings and cross-field checks included.</p>
+        </div>
+        <a class="button-primary" href="playground">Open the playground</a>
+    </section>
+
+    <section class="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Questions</h2>
+        <AccordionRoot TValue="string" class="Accordion-Root">
+            @foreach ((string question, string answer) in Faq)
+            {
+                <AccordionItem class="Accordion-Item">
+                    <AccordionHeader class="Accordion-Header">
+                        <AccordionTrigger class="Accordion-Trigger">
+                            @question
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="square" stroke-linejoin="round" class="Accordion-Icon" style="display: block"><path d="M1.5 8h13M8 14.5v-13" /></svg>
+                        </AccordionTrigger>
+                    </AccordionHeader>
+                    <AccordionPanel class="Accordion-Panel">
+                        <div class="Accordion-Content">@((MarkupString)answer)</div>
+                    </AccordionPanel>
+                </AccordionItem>
+            }
+        </AccordionRoot>
+    </section>
+</div>
+
+@code {
+    private static readonly (string Question, string Answer)[] Faq =
+    [
+        ("Can I install it from NuGet?",
+            "Not yet. The library is at <code>0.1.0-alpha</code>, and the API may change before 1.0. Until it is published, reference the projects from source; see <a href=\"guides/getting-started\">Getting started</a>."),
+        ("Which .NET versions does it support?",
+            "The libraries target .NET 10 and .NET 11. Using a Headless <code>Form</code> with the Blazor <code>Validator</code> needs .NET 11; <code>EditForm</code> works on both."),
+        ("How is it different from FluentValidation?",
+            "The authoring style is similar, but the rules never run: they are a specification the source generator compiles into ordinary code. That is what makes it NativeAOT-compatible and allocation-free on success. Rules are fixed at compile time, so building rules at run time is not supported."),
+        ("Does it use reflection?",
+            "No. The runtime library bans reflection, <code>System.Linq.Expressions</code> and <code>Activator</code> at build time; anything that would need them is generated instead."),
+        ("What is this site built with?",
+            "A standalone Blazor WebAssembly app. The tabs, accordion, dialog, switch and form controls are <a href=\"" + Content.Navigation.HeadlessUrl + "\">Iodine.Headless.Blazor</a> components; the pages are Markdown rendered with Markdig in the browser."),
+    ];
+}

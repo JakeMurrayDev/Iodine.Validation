@@ -11,7 +11,7 @@ Run from the repository root (BenchmarkDotNet locates the project from the worki
 
 ```sh
 dotnet run -c Release --project benchmarks/Iodine.Validation.Benchmarks -- \
-  --filter '*FlatValidBenchmarks*' '*FlatInvalidBenchmarks*' '*NestedValidBenchmarks*' '*IsValidBenchmarks*' \
+  --filter '*FlatValidBenchmarks*' '*FlatInvalidBenchmarks*' '*NestedValidBenchmarks*' '*IsValidBenchmarks*' '*AsyncBenchmarks*' \
   --exporters json github
 ```
 
@@ -46,11 +46,12 @@ The code lives in `benchmarks/Iodine.Validation.Benchmarks/Scenarios/`.
 - `FlatInvalidBenchmarks` uses `CreateUser("", "nope", "short", 10)`: exactly one rule fails per property, 4 errors.
 - `IsValidBenchmarks` compares Iodine's short-circuiting `IsValid` with `Validate(...).IsValid` on valid input. The
   other libraries have no short-circuiting equivalent, so they are measured with `Validate` and an error check.
-- The async-completing-synchronously scenario from ADR 0019 is added with async validation (ADR 0018).
+- `AsyncBenchmarks` is the async-completing-synchronously scenario from ADR 0019, added with async validation (ADR 0018).
 
 ## Results
 
-Measured on an idle machine. `Ratio` is the mean over the hand-written row's mean.
+Measured on an idle machine. `Ratio` is the mean over the hand-written row's mean. Absolute numbers depend on the
+machine; the ratios are what carry over to other hardware.
 
 ```
 BenchmarkDotNet v0.16.0-preview.2, macOS 27.2.1 (26B131) [Darwin 27.2.0]
@@ -156,6 +157,8 @@ runs the same `if` chain and awaits the same check in one `async` method.
 - **Allocations:** any increase in bytes per operation fails at once.
 - **Noise:** a slowdown seen in one run is a *suspect* (exit code 3). CI reruns only the suspects and their references
   and compares both runs; a slowdown that doesn't reproduce passes.
+- **Missing benchmarks:** a benchmark in the baseline but absent from the run fails, so a rename can't silently ungate
+  it. New benchmarks are reported, and gated once they are added to the baseline.
 
 CI runs it in the benchmark job (nightly, manual dispatch with `benchmarks`, or a PR labelled `benchmarks`), writes the
 report to the job summary and uploads `baseline-candidate.json`. Locally:

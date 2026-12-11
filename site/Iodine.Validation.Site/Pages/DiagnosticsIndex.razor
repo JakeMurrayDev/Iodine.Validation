@@ -1,0 +1,8 @@
+@page "/diagnostics"
+@inject ContentStore Content
+
+<ListingView Title="Diagnostics"
+             Lead="The generator checks every validator while you type. Each diagnostic below is reported as a compiler error or warning with an IODINE id; its page explains the cause and how to fix it."
+             Load="Content.GetDiagnosticsAsync"
+             KeyFormat="Id"
+             MarkdownPath="diagnostics.md" />

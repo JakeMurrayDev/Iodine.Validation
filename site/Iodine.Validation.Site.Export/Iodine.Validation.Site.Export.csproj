@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Writes the documentation as Markdown for agents and other readers that don't run WebAssembly: a .md file at every
+    page's address (guides/rules.md), llms.txt (an index) and llms-full.txt (every page in one file). Links are rewritten
+    to the site's .md addresses. The build fails on a link to no page, or to a heading the page doesn't have.
+    The site's build runs it: dotnet Iodine.Validation.Site.Export.dll <repository root> <output folder>
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(AppTargetFramework)</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Markdig" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../Iodine.Validation.Site/Content/ContentRoutes.cs" Link="Shared/ContentRoutes.cs" />
+    <Compile Include="../Iodine.Validation.Site/Content/Navigation.cs" Link="Shared/Navigation.cs" />
+  </ItemGroup>
+</Project>
