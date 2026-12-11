@@ -116,7 +116,8 @@ internal sealed record ChainModel(
     bool IncludeValue,
     EquatableArray<RuleCallModel> Rules,
     bool EvenIfInvalid = false,
-    int MaxDegree = 0);
+    int MaxDegree = 0,
+    string PathName = "");
 
 internal sealed record ObjectRuleModel(
     string FailureCondition,

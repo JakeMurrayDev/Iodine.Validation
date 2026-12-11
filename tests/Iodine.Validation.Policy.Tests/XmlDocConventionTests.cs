@@ -1,21 +1,17 @@
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 
 namespace Iodine.Validation.Policy.Tests;
 
 public class XmlDocConventionTests
 {
-    private static readonly string[] ShippedAssemblies =
-        ["Iodine.Validation", "Iodine.Validation.AspNetCore", "Iodine.Validation.Testing"];
-
     [Fact]
     public void Public_api_follows_Microsoft_documentation_conventions()
     {
         var violations = new Violations();
 
-        foreach (ISymbol member in PublicMembers())
+        foreach (ISymbol member in ShippedApi.VisibleMembers)
         {
             string? xml = member.GetDocumentationCommentXml(cancellationToken: TestContext.Current.CancellationToken);
             if (string.IsNullOrWhiteSpace(xml))
@@ -111,46 +107,4 @@ public class XmlDocConventionTests
         element is null
             ? null
             : Regex.Replace(string.Concat(element.Nodes().Select(n => n.ToString())), @"\s+", " ").Trim();
-
-    private static IEnumerable<ISymbol> PublicMembers()
-    {
-        var shipped = ShippedAssemblies
-            .Select(name => Path.Combine(AppContext.BaseDirectory, name + ".dll"))
-            .Select(path => MetadataReference.CreateFromFile(path, documentation: new XmlFileDocumentationProvider(Path.ChangeExtension(path, ".xml"))))
-            .ToList();
-
-        IEnumerable<MetadataReference> platform = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
-            .Split(Path.PathSeparator)
-            .Where(p => !ShippedAssemblies.Contains(Path.GetFileNameWithoutExtension(p), StringComparer.Ordinal))
-            .Select(p => MetadataReference.CreateFromFile(p));
-
-        CSharpCompilation compilation = CSharpCompilation.Create("PolicyProbe", references: platform.Concat(shipped));
-
-        return shipped
-            .Select(r => (IAssemblySymbol)compilation.GetAssemblyOrModuleSymbol(r)!)
-            .SelectMany(a => Types(a.GlobalNamespace))
-            .SelectMany(t => t.GetMembers().Prepend(t))
-            .Where(IsVisible);
-    }
-
-    private static IEnumerable<INamedTypeSymbol> Types(INamespaceOrTypeSymbol container) =>
-        container.GetMembers().SelectMany(m => m switch
-        {
-            INamespaceSymbol ns => Types(ns),
-            INamedTypeSymbol type => Types(type).Prepend(type),
-            _ => [],
-        });
-
-    private static bool IsVisible(ISymbol symbol)
-    {
-        for (ISymbol? s = symbol; s is not null and not INamespaceSymbol; s = s.ContainingSymbol)
-        {
-            if (s.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Protected or Accessibility.ProtectedOrInternal))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
 }

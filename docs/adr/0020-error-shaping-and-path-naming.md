@@ -1,6 +1,6 @@
 # 0020. Error shaping, path naming, attempted values
 
-- Status: Accepted
+- Status: Accepted (amended by ADR 0038 for lookups by path; extended by ADR 0039 for generated path constants and `WithPath`)
 - Date: 2026-12-05
 
 ## Decision

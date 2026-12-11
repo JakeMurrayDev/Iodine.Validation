@@ -75,13 +75,17 @@ sealed partial class XValidator(deps)       bool IsValid(in T)
 
 **Case** — `Case<T>(...)`: per-case rules on a C# union (via `TryGetValue` when available) or a class hierarchy (via `is T`). Protobuf `oneof` has an equivalent enum-based form. (ADR 0014, 0021)
 
-**ValidationResult** — `readonly struct`; `null` issues ⇒ zero allocation. On .NET 11 it is a hand-written `[Union]` with cases **Valid** (may carry warnings) and **Invalid** (≥1 Error), with non-boxing `TryGetValue`. (ADR 0004, 0009)
+**ValidationResult** — `readonly struct`; `null` issues ⇒ zero allocation. On .NET 11 it is a hand-written `[Union]` with cases **Valid** (may carry warnings) and **Invalid** (≥1 Error), with non-boxing `TryGetValue`. Equal when both hold no issues or the same issues instance. `TryGetFirst`, `HasErrors` and `ErrorsFor` look issues of every severity up by exact path without allocating. (ADR 0004, 0009, 0036, 0038)
 
-**ValidationError** — A `readonly struct` of `Path`, `RuleDescriptor`, `Severity`, and optional `AttemptedValue`. Message formatted lazily via `FormatMessage`. (ADR 0007)
+**ValidationError** — A `readonly struct` of `Path`, `RuleDescriptor`, `Severity`, and optional `AttemptedValue`. Message formatted lazily via `FormatMessage` (cached per descriptor unless it reads an attempted value) or `TryFormatMessage` into a span. (ADR 0007, 0037)
 
 **Path** — Location of an error: `Address.City`, `Lines[2].Sku`, `Settings["key"]`; root is empty. Literal at compile time; only prefixes/indices are concatenated, on failure only. (ADR 0020)
 
-**Path naming** — Compile-time policy for path segments: `Member` (default), `CamelCase`, `Json` (`[JsonPropertyName]` + policy), `Proto`, `ProtoJson`. (ADR 0020, 0021)
+**Path naming** — Compile-time policy for path segments: `Member` (default), `CamelCase`, `Json` (`[JsonPropertyName]` + policy), `Proto`, `ProtoJson`. Not applied to a `WithPath` path. (ADR 0020, 0021, 0039)
+
+**Paths** — The nested `public static class Paths` generated on every validator: a `const string` per statically known path under its path naming (`SignUpValidator.Paths.Email`), plus `XAt(index)`/`XAt(key)` helpers for collection elements. Nested validators keep their own. (ADR 0039)
+
+**WithPath** — `.WithPath("Email")`: a constant path for a chain, used verbatim, typically to report a wrapped value (`x => x.Email.Value`) at the field's path. The display name defaults to its last segment. (ADR 0039)
 
 **Attempted value** — Opt-in (`.IncludeValue()`) capture of the failing value; captured only on failure. (ADR 0020)
 

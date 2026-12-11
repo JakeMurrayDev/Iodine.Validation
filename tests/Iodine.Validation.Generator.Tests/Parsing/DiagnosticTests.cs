@@ -318,6 +318,16 @@ public class DiagnosticTests
     }
 
     [Fact]
+    public void IODINE0044_paths_must_be_constants()
+    {
+        ParserHarness.Result result = RunRules("r.RuleFor(x => x.Name).Present().WithPath(Helpers.Text);");
+
+        result.AssertSingle("IODINE0044", "Helpers.Text");
+        result.Chain().Path.Should().Be("Name");
+        result.Chain().PathName.Should().Be("Name");
+    }
+
+    [Fact]
     public void IODINE0045_rule_modifiers_must_follow_a_rule()
     {
         ParserHarness.Result result = RunRules("r.RuleFor(x => x.Name).WithMessage(\"Required.\").Present();");

@@ -1,6 +1,6 @@
 # 0015. `Validated<T>` proof type
 
-- Status: Accepted
+- Status: Accepted (amended by ADR 0036 for equality)
 - Date: 2026-12-05
 
 ## Context

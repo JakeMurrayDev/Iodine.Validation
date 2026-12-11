@@ -194,7 +194,7 @@ internal static class DataAnnotations
             }
 
             return new ChainModel(
-                Selectors.Instance + "." + _property.Name,
+                Selectors.Instance + "." + CodeWriter.Identifier(_property.Name),
                 default,
                 _type.ToDisplayString(Symbols.FullyQualifiedNullable),
                 false,
@@ -204,7 +204,8 @@ internal static class DataAnnotations
                 null,
                 true,
                 _context.Settings.IncludeValues,
-                new EquatableArray<RuleCallModel>(rules.ToImmutable()));
+                new EquatableArray<RuleCallModel>(rules.ToImmutable()),
+                PathName: _property.Name);
         }
 
         private static string? DisplayName(ImmutableArray<AttributeData> attributes)
@@ -597,7 +598,7 @@ internal static class DataAnnotations
             }
 
             string otherDisplay = Symbols.NamedString(Symbols.Attribute(other, Symbols.Display), "Name") ?? other.Name;
-            List<Lowered> lowered = Call("ComparisonRules", "Equal", null, ("ComparisonValue", Selectors.Instance + "." + other.Name));
+            List<Lowered> lowered = Call("ComparisonRules", "Equal", null, ("ComparisonValue", Selectors.Instance + "." + CodeWriter.Identifier(other.Name)));
             foreach (Lowered rule in lowered)
             {
                 rule.Args[0] = new RuleArgModel("ComparisonValue", Literals.String(other.Name));
