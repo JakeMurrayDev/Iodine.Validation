@@ -9,7 +9,10 @@ namespace Iodine.Validation;
 /// <summary>
 /// Helpers that generated <see cref="IValidationPathResolver{T}"/> implementations call. Not intended for direct use.
 /// </summary>
-/// <remarks>Path resolution runs only after validation failed, so these helpers favor simplicity over allocation.</remarks>
+/// <remarks>
+/// Path resolution runs only after validation failed, but a form resolves every issue on every change, so lookups in
+/// lists, arrays and string-keyed dictionaries don't allocate.
+/// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class ValidationPathResolution
 {
@@ -175,20 +178,158 @@ public static class ValidationPathResolution
     /// <param name="segment">The key segment, brackets included, as <see cref="TryReadKey"/> reads it.</param>
     /// <param name="value">The entry's value.</param>
     /// <returns><see langword="true"/> when an entry's key formats to <paramref name="segment"/>.</returns>
+    /// <remarks>
+    /// A <see cref="Dictionary{TKey, TValue}"/> with string keys is searched by key, through its span lookup. Other entries
+    /// are compared one by one with the segment, in place: string keys don't allocate, and other keys are formatted on the stack.
+    /// </remarks>
     public static bool TryGetEntry<TKey, TValue>(IEnumerable<KeyValuePair<TKey, TValue>> entries, ReadOnlySpan<char> segment, out TValue value)
         where TKey : notnull
     {
         ArgumentNullException.ThrowIfNull(entries);
+        value = default!;
+        if (segment.Length < 2 || segment[0] != '[' || segment[^1] != ']')
+        {
+            return false;
+        }
+
+        ReadOnlySpan<char> text = segment[1..^1];
+        if (typeof(TKey) == typeof(string)
+            && entries is Dictionary<string, TValue> byString
+            && byString.TryGetAlternateLookup(out Dictionary<string, TValue>.AlternateLookup<ReadOnlySpan<char>> lookup))
+        {
+            return TryGetByString(lookup, text, out value);
+        }
+
+        if (entries is Dictionary<TKey, TValue> dictionary)
+        {
+            foreach (KeyValuePair<TKey, TValue> entry in dictionary)
+            {
+                if (KeyEquals(text, entry.Key))
+                {
+                    value = entry.Value;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         foreach (KeyValuePair<TKey, TValue> entry in entries)
         {
-            if (segment.SequenceEqual(ValidationPath.Key(string.Empty, entry.Key)))
+            if (KeyEquals(text, entry.Key))
             {
                 value = entry.Value;
                 return true;
             }
         }
 
-        value = default!;
         return false;
+    }
+
+    private static bool TryGetByString<TValue>(Dictionary<string, TValue>.AlternateLookup<ReadOnlySpan<char>> lookup, ReadOnlySpan<char> text, out TValue value)
+    {
+        value = default!;
+        if (text.Length < 2 || text[0] != '"' || text[^1] != '"')
+        {
+            return false;
+        }
+
+        ReadOnlySpan<char> quoted = text[1..^1];
+        if (quoted.IndexOfAny('"', '\\') < 0)
+        {
+            return lookup.TryGetValue(quoted, out value!);
+        }
+
+        Span<char> key = quoted.Length <= 256 ? stackalloc char[256] : new char[quoted.Length];
+        int length = 0;
+        for (int i = 0; i < quoted.Length; i++)
+        {
+            char c = quoted[i];
+            if (c == '"')
+            {
+                return false;
+            }
+
+            if (c == '\\')
+            {
+                if (++i == quoted.Length || quoted[i] is not ('"' or '\\'))
+                {
+                    return false;
+                }
+
+                c = quoted[i];
+            }
+
+            key[length++] = c;
+        }
+
+        return lookup.TryGetValue(key[..length], out value!);
+    }
+
+    /// <summary>
+    /// Compares the text inside a key segment's brackets with a key as <see cref="ValidationPath.Key{TKey}(string, TKey)"/>
+    /// writes it, without building a path string.
+    /// </summary>
+    /// <remarks>
+    /// Keys are formatted as <see cref="ValidationPath.Key{TKey}(string, TKey)"/> formats them: <see cref="ISpanFormattable"/>
+    /// first, in the invariant culture. The interpolated string handler does that without boxing value types once the JIT
+    /// has optimized it, which a cast to <see cref="ISpanFormattable"/> would not.
+    /// </remarks>
+    private static bool KeyEquals<TKey>(ReadOnlySpan<char> text, TKey key)
+        where TKey : notnull
+    {
+        if (key is string s)
+        {
+            return QuotedEquals(text, s);
+        }
+
+        Span<char> formatted = stackalloc char[64];
+        var handler = new MemoryExtensions.TryWriteInterpolatedStringHandler(0, 1, formatted, CultureInfo.InvariantCulture, out _);
+        handler.AppendFormatted(key);
+        if (formatted.TryWrite(CultureInfo.InvariantCulture, ref handler, out int written))
+        {
+            return text.SequenceEqual(formatted[..written]);
+        }
+
+        string fallback = key switch
+        {
+            IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
+            _ => key.ToString() ?? string.Empty,
+        };
+
+        return text.SequenceEqual(fallback);
+    }
+
+    private static bool QuotedEquals(ReadOnlySpan<char> text, string key)
+    {
+        if (text.Length < 2 || text[0] != '"' || text[^1] != '"')
+        {
+            return false;
+        }
+
+        ReadOnlySpan<char> quoted = text[1..^1];
+        if (key.AsSpan().IndexOfAny('"', '\\') < 0)
+        {
+            return quoted.SequenceEqual(key);
+        }
+
+        int position = 0;
+        foreach (char c in key)
+        {
+            if (c is '"' or '\\')
+            {
+                if (position == quoted.Length || quoted[position++] != '\\')
+                {
+                    return false;
+                }
+            }
+
+            if (position == quoted.Length || quoted[position++] != c)
+            {
+                return false;
+            }
+        }
+
+        return position == quoted.Length;
     }
 }
