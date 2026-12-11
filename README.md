@@ -79,6 +79,7 @@ Zero allocation on the valid path is asserted by unit tests; CI fails a change t
 
 ## Docs
 
+- **[Documentation site](https://jakemurraydev.github.io/Iodine.Validation/)**: guides, a live playground, every diagnostic and decision record
 - [Context & glossary](docs/CONTEXT.md)
 - [Architecture decisions](docs/adr/README.md)
 - [Deferred / out of scope](docs/DEFERRED.md)

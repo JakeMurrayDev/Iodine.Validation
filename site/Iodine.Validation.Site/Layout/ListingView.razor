@@ -1,0 +1,65 @@
+<PageTitle>@Title · Iodine.Validation</PageTitle>
+<div class="doc-grid">
+    <article class="doc">
+        <h1>@Title</h1>
+        <p class="subtitle">@Lead</p>
+        <div class="listing-filter">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
+            <input type="search" placeholder="Filter" aria-label="Filter @Title.ToLowerInvariant()" value="@_filter" @oninput="e => _filter = e.Value as string ?? string.Empty" />
+        </div>
+        @if (_items is null)
+        {
+            <div class="doc-loading" aria-busy="true"><span></span><span></span><span></span></div>
+        }
+        else
+        {
+            <ul class="listing">
+                @foreach (DocListing item in Filtered)
+                {
+                    <li>
+                        <a href="@item.Route">
+                            <span class="listing-key">@Display(item)</span>
+                            <span class="listing-title">@StripKey(item.Title)</span>
+                            @if (KeyFormat == "Number" && item.Summary.Length > 0)
+                            {
+                                <span class="listing-summary">@item.Summary</span>
+                            }
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+    </article>
+</div>
+
+@code {
+    private IReadOnlyList<DocListing>? _items;
+    private string _filter = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Lead { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public Func<Task<IReadOnlyList<DocListing>>> Load { get; set; } = default!;
+
+    [Parameter]
+    public string KeyFormat { get; set; } = "Id";
+
+    private IEnumerable<DocListing> Filtered => _items!.Where(i =>
+        _filter.Length == 0
+        || i.Title.Contains(_filter, StringComparison.OrdinalIgnoreCase)
+        || i.Key.Contains(_filter, StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync() => _items = await Load();
+
+    private string Display(DocListing item) => KeyFormat == "Number" ? item.Key[..4] : item.Key;
+
+    private static string StripKey(string title)
+    {
+        int separator = title.IndexOfAny(['.', ':']);
+        return separator is > 0 and < 12 ? title[(separator + 1)..].Trim() : title;
+    }
+}

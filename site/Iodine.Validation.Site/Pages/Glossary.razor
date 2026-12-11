@@ -1,0 +1,9 @@
+@page "/glossary"
+@inject ContentStore Content
+
+<DocView Key="glossary" Load="() => Content.GetRepositoryDocAsync(RouteKey, FileName)" />
+
+@code {
+    private const string RouteKey = "glossary";
+    private const string FileName = "CONTEXT.md";
+}

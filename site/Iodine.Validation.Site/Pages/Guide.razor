@@ -1,0 +1,9 @@
+@page "/guides/{Slug}"
+@inject ContentStore Content
+
+<DocView Key="@Slug" Load="() => Content.GetGuideAsync(Slug)" />
+
+@code {
+    [Parameter]
+    public string Slug { get; set; } = string.Empty;
+}

@@ -1,0 +1,71 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+  <!--
+    The documentation site: a standalone Blazor WebAssembly app, published as plain files for GitHub Pages.
+    Pages are Markdown (site/content, docs/adr, docs/diagnostics) rendered with Markdig in the browser; the chrome and the
+    live demos are Iodine.Headless.Blazor components, and the demos validate with Iodine.Validation running in WebAssembly.
+    Publish with the base path the site is served under:
+      dotnet publish site/Iodine.Validation.Site -c Release -o artifacts/site -p:SiteBasePath=/Iodine.Validation/
+  -->
+  <PropertyGroup>
+    <TargetFramework>$(AppTargetFramework)</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <NoDefaultLaunchSettingsFile>true</NoDefaultLaunchSettingsFile>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <StaticWebAssetSpaFallbackEnabled>true</StaticWebAssetSpaFallbackEnabled>
+    <BlazorWebAssemblyLoadAllGlobalizationData>false</BlazorWebAssemblyLoadAllGlobalizationData>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SiteBasePath Condition="'$(SiteBasePath)' == ''">/</SiteBasePath>
+    <SiteContentDir>$(MSBuildProjectDirectory)/wwwroot/content/</SiteContentDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Gateway" PrivateAssets="all" />
+    <PackageReference Include="Iodine.Headless.Blazor" />
+    <PackageReference Include="Markdig" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Iodine.Validation\Iodine.Validation.csproj" />
+    <ProjectReference Include="..\..\src\Iodine.Validation.Blazor\Iodine.Validation.Blazor.csproj" />
+    <ProjectReference Include="..\..\src\Iodine.Validation.Generator\Iodine.Validation.Generator.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!--
+    The pages: the guides, the decision records and the diagnostics, copied under wwwroot/content (ignored by git) with
+    an index of each folder, so the app can fetch them as static files.
+  -->
+  <Target Name="SiteCopyContent" BeforeTargets="ResolveProjectStaticWebAssets;AssignTargetPaths" Condition="'$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_SiteGuide Include="$(MSBuildProjectDirectory)/../content/guides/*.md" />
+      <_SiteAdr Include="$(MSBuildProjectDirectory)/../../docs/adr/0*.md" />
+      <_SiteDiagnostic Include="$(MSBuildProjectDirectory)/../../docs/diagnostics/IODINE*.md" />
+      <_SiteDoc Include="$(MSBuildProjectDirectory)/../../docs/CONTEXT.md;$(MSBuildProjectDirectory)/../../docs/DEFERRED.md;$(MSBuildProjectDirectory)/../../docs/benchmarks.md" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_SiteGuide)" DestinationFolder="$(SiteContentDir)guides" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_SiteAdr)" DestinationFolder="$(SiteContentDir)adr" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_SiteDiagnostic)" DestinationFolder="$(SiteContentDir)diagnostics" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_SiteDoc)" DestinationFolder="$(SiteContentDir)docs" SkipUnchangedFiles="true" />
+    <WriteLinesToFile File="$(SiteContentDir)adr/index.txt" Lines="@(_SiteAdr->'%(Filename)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(SiteContentDir)diagnostics/index.txt" Lines="@(_SiteDiagnostic->'%(Filename)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Content Include="wwwroot/content/**/*" Exclude="@(Content)" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    GitHub Pages: the base path in index.html, a 404.html that is the app itself (so a deep link boots the app, whose
+    router shows the page), and .nojekyll (so _framework is served).
+  -->
+  <Target Name="SitePrepareForPages" AfterTargets="Publish">
+    <PropertyGroup>
+      <_SiteOut>$(PublishDir)wwwroot/</_SiteOut>
+      <_SiteIndex>$([System.IO.File]::ReadAllText('$(_SiteOut)index.html').Replace('&lt;base href="/" /&gt;', '&lt;base href="$(SiteBasePath)" /&gt;'))</_SiteIndex>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_SiteOut)index.html" Lines="$([MSBuild]::Escape($(_SiteIndex)))" Overwrite="true" />
+    <Copy SourceFiles="$(_SiteOut)index.html" DestinationFiles="$(_SiteOut)404.html" />
+    <Touch Files="$(_SiteOut).nojekyll" AlwaysCreate="true" />
+  </Target>
+</Project>

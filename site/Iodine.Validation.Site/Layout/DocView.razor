@@ -1,0 +1,118 @@
+@inject IJSRuntime JS
+
+@if (_page is null)
+{
+    @if (_missing)
+    {
+        <PageTitle>Not found · Iodine.Validation</PageTitle>
+        <article class="doc">
+            <h1>Page not found</h1>
+            <p class="subtitle">There is no page at this address. Try the <a href="guides/introduction">introduction</a>, or search with <kbd>⌘K</kbd>.</p>
+        </article>
+    }
+    else
+    {
+        <div class="doc-loading" aria-busy="true"><span></span><span></span><span></span></div>
+    }
+}
+else
+{
+    <PageTitle>@_page.Title · Iodine.Validation</PageTitle>
+    <div class="doc-grid">
+        <article class="doc">
+            @if (Eyebrow is not null)
+            {
+                <p class="eyebrow">@Eyebrow</p>
+            }
+            <h1>@_page.Title</h1>
+            @((MarkupString)_page.Html)
+            @AfterContent
+            <footer class="doc-footer">
+                <a class="edit-link" href="@(Content.Navigation.RepositoryUrl + "/blob/master/" + _page.SourcePath)">View this page's source on GitHub</a>
+                @if (_previous is not null || _next is not null)
+                {
+                    <nav class="pager" aria-label="Pages">
+                        @if (_previous is not null)
+                        {
+                            <a class="pager-prev" href="@_previous.Route"><span>Previous</span>@_previous.Title</a>
+                        }
+                        @if (_next is not null)
+                        {
+                            <a class="pager-next" href="@_next.Route"><span>Next</span>@_next.Title</a>
+                        }
+                    </nav>
+                }
+            </footer>
+        </article>
+        @if (_page.Toc.Count > 1)
+        {
+            <nav class="toc" aria-label="On this page">
+                <h2>On this page</h2>
+                <ul>
+                    @foreach (TocEntry entry in _page.Toc)
+                    {
+                        <li class="toc-level-@entry.Level"><a href="@(_page.Route + "#" + entry.Id)">@entry.Text</a></li>
+                    }
+                </ul>
+            </nav>
+        }
+    </div>
+}
+
+@code {
+    private DocPage? _page;
+    private bool _missing;
+    private string? _loadedKey;
+    private bool _scrollPending;
+    private NavItem? _previous;
+    private NavItem? _next;
+
+    [Parameter, EditorRequired]
+    public string Key { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public Func<Task<DocPage?>> Load { get; set; } = default!;
+
+    [Parameter]
+    public string? Eyebrow { get; set; }
+
+    [Parameter]
+    public RenderFragment? AfterContent { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedKey == Key)
+        {
+            return;
+        }
+
+        _loadedKey = Key;
+        _page = null;
+        _missing = false;
+        DocPage? page = await Load();
+        if (_loadedKey != Key)
+        {
+            return;
+        }
+
+        _page = page;
+        _missing = page is null;
+        (_previous, _next) = page is null ? (null, null) : Content.Navigation.Neighbours(page.Route);
+        _scrollPending = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_scrollPending && _page is not null)
+        {
+            _scrollPending = false;
+            try
+            {
+                await JS.InvokeVoidAsync("iodineSite.scrollToHash");
+            }
+            catch (JSException)
+            {
+            }
+        }
+    }
+}

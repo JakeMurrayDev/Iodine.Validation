@@ -1,0 +1,99 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<div class="site-shell @(IsHome ? "is-home" : null)">
+    <a class="skip-link" href="@(CurrentRoute)#content">Skip to content</a>
+    <header class="site-header">
+        <div class="site-header-inner">
+            <a class="brand" href="./" aria-label="Iodine.Validation home">
+                <Logo />
+            </a>
+            <a class="brand-name" href="./">Iodine<span>.Validation</span></a>
+            <button type="button" class="search-button" @onclick="OpenSearch" aria-label="Search the documentation">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
+                <span>Search</span>
+                <kbd>⌘K</kbd>
+            </button>
+            <nav class="header-links" aria-label="External">
+                <a href="@Content.Navigation.HeadlessUrl">Headless.Blazor</a>
+                <a href="@Content.Navigation.RepositoryUrl">GitHub</a>
+                <ThemeSwitch />
+            </nav>
+        </div>
+    </header>
+
+    <div class="site-body">
+        @if (!IsHome)
+        {
+            <CollapsibleRoot class="mobile-nav" @bind-Open="_menuOpen">
+                <CollapsibleTrigger class="mobile-nav-trigger">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+                    Menu
+                </CollapsibleTrigger>
+                <CollapsiblePanel class="mobile-nav-panel">
+                    <SideNav Current="@CurrentRoute" />
+                </CollapsiblePanel>
+            </CollapsibleRoot>
+            <aside class="side-nav">
+                <SideNav Current="@CurrentRoute" />
+            </aside>
+        }
+        <main id="content" class="content">
+            @Body
+        </main>
+    </div>
+
+    <footer class="site-footer">
+        <p>
+            Iodine.Validation is MIT licensed. This site is a Blazor WebAssembly app: its controls are
+            <a href="@Content.Navigation.HeadlessUrl">Iodine.Headless.Blazor</a> components, and its playground runs the
+            library in your browser. Text set in Geist and Geist Mono (SIL Open Font Licence).
+        </p>
+    </footer>
+</div>
+
+<SearchDialog @ref="_search" />
+
+@code {
+    private bool _menuOpen;
+    private SearchDialog? _search;
+    private DotNetObjectReference<MainLayout>? _self;
+
+    private string CurrentRoute => Nav.ToBaseRelativePath(Nav.Uri).Split('#', '?')[0].Trim('/');
+
+    private bool IsHome => CurrentRoute.Length == 0;
+
+    protected override void OnInitialized() => Nav.LocationChanged += OnLocationChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            try
+            {
+                await JS.InvokeVoidAsync("iodineSite.registerSearchShortcut", _self);
+            }
+            catch (JSException)
+            {
+            }
+        }
+    }
+
+    [JSInvokable]
+    public Task OpenSearch() => _search?.ShowAsync() ?? Task.CompletedTask;
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        _menuOpen = false;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+        _self?.Dispose();
+    }
+}

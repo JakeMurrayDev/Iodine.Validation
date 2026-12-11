@@ -1,0 +1,845 @@
+/* A segmented tab list whose raised indicator glides to the active tab, over a quiet panel card. */
+
+.Tabs-Root {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 20rem;
+}
+
+.Tabs-List {
+  box-sizing: border-box;
+  position: relative;
+  /* The indicator sits at z-index -1: isolation keeps it above the list's own fill. */
+  isolation: isolate;
+  display: flex;
+  padding: 0.25rem;
+  border: 1px solid #e9e4ef;
+  /* Concentric with the tabs: their 0.5rem, plus the padding and the border. */
+  border-radius: 0.8125rem;
+  corner-shape: squircle;
+  background-color: #f2f0f5;
+
+  [data-theme='dark'] & {
+    border-color: #3d3349;
+    background-color: #201a29;
+  }
+}
+
+.Tabs-Tab {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  height: 2rem;
+  padding: 0 0.75rem;
+  margin: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  corner-shape: squircle;
+  outline: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  white-space: nowrap;
+  color: #6b6377;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: color 150ms ease-out;
+
+  [data-theme='dark'] & {
+    color: #a39cae;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      color: #1c1623;
+
+      [data-theme='dark'] & {
+        color: #e6e3ea;
+      }
+    }
+  }
+
+  &[data-active] {
+    color: #1c1623;
+
+    [data-theme='dark'] & {
+      color: #e6e3ea;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid #7d6f98;
+    outline-offset: -1px;
+  }
+}
+
+/* The indicator takes the active tab's box from the variables, so it lines up with the tab exactly. */
+.Tabs-Indicator {
+  box-sizing: border-box;
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  translate: var(--active-tab-left) var(--active-tab-top);
+  width: var(--active-tab-width);
+  height: var(--active-tab-height);
+  border-radius: 0.5rem;
+  corner-shape: squircle;
+  background-color: #fff;
+  box-shadow:
+    0 1px 2px rgb(24 20 29 / 18%),
+    0 2px 8px -2px rgb(24 20 29 / 18%);
+  transition:
+    translate 250ms cubic-bezier(0.3, 1.15, 0.5, 1),
+    width 250ms cubic-bezier(0.3, 1.15, 0.5, 1);
+
+  [data-theme='dark'] & {
+    background-color: #3d3349;
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 40%),
+      inset 0 1px 0 rgb(255 255 255 / 6%);
+  }
+}
+
+.Tabs-PanelViewport {
+  box-sizing: border-box;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-height: 8rem;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  border: 1px solid #e9e4ef;
+  border-radius: 0.75rem;
+  corner-shape: squircle;
+  background-color: #fff;
+
+  [data-theme='dark'] & {
+    border-color: #3d3349;
+    background-color: #201a29;
+  }
+}
+
+.Tabs-Panel {
+  box-sizing: border-box;
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 1rem;
+  border-radius: calc(0.75rem - 1px);
+  corner-shape: squircle;
+  outline: 0;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-align: center;
+  color: #6b6377;
+
+  [data-theme='dark'] & {
+    color: #a39cae;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #7d6f98;
+    outline-offset: -2px;
+    z-index: 1;
+  }
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.Tabs-Paragraph {
+  margin: 0;
+}
+/*
+ * Shared by every Dialog demo: a button edged in graphite and violet, a dimmed backdrop, and a frosted popup in the middle
+ * of the screen that grows in and fades away. The popup also shrinks and steps down while a nested dialog is open on top.
+ */
+
+.Dialog-Container {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.Dialog-Button {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  height: 2.25rem;
+  padding: 0 1rem;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  corner-shape: squircle;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(120deg, #282231, #4d4363 60%, #7d6f98) border-box;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  color: #1c1623;
+  box-shadow: 0 2px 6px -2px rgb(24 20 29 / 18%);
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  transition:
+    transform 150ms ease-out,
+    box-shadow 200ms ease-out;
+
+  [data-theme='dark'] & {
+    background:
+      linear-gradient(#201a29, #201a29) padding-box,
+      linear-gradient(120deg, #4d4363, #7d6f98 60%, #9b8fb3) border-box;
+    color: #e6e3ea;
+    box-shadow: 0 2px 8px -2px rgb(0 0 0 / 50%);
+  }
+
+  @media (hover: hover) {
+    &:hover:not([data-disabled], :disabled) {
+      box-shadow: 0 8px 20px -8px rgb(24 20 29 / 30%);
+    }
+  }
+
+  &:active:not([data-disabled], :disabled) {
+    transform: scale(0.98);
+  }
+
+  &[data-popup-open] {
+    box-shadow:
+      0 0 0 4px rgb(77 67 99 / 14%),
+      0 8px 20px -8px rgb(24 20 29 / 30%);
+  }
+
+  &[data-disabled],
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #7d6f98;
+    outline-offset: 3px;
+  }
+}
+
+/*
+ * The portal is moved to the end of the page; a stacking layer of its own keeps the dialog
+ * above the page's sticky parts.
+ */
+.Dialog-Portal {
+  position: relative;
+  z-index: 60;
+}
+
+.Dialog-Backdrop {
+  position: fixed;
+  inset: 0;
+  min-height: 100dvh;
+  background-color: rgb(24 20 29 / 28%);
+  transition: opacity 200ms ease-out;
+
+  /* iOS 26+: cover the whole visible viewport. */
+  @supports (-webkit-touch-callout: none) {
+    position: absolute;
+  }
+
+  [data-theme='dark'] & {
+    background-color: rgb(0 0 0 / 55%);
+  }
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+  }
+}
+
+.Dialog-Popup {
+  box-sizing: border-box;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 24rem;
+  max-width: calc(100vw - 3rem);
+  margin-top: -2rem;
+  padding: 1.25rem;
+  outline: none;
+  border: 1px solid rgb(77 67 99 / 22%);
+  border-radius: 1rem;
+  corner-shape: squircle;
+  background:
+    radial-gradient(120% 80% at 0% 0%, rgb(125 111 152 / 7%), transparent 60%),
+    rgb(255 255 255 / 94%);
+  backdrop-filter: blur(14px) saturate(1.5);
+  color: #1c1623;
+  box-shadow:
+    0 24px 48px -16px rgb(24 20 29 / 35%),
+    inset 0 1px 0 rgb(255 255 255 / 70%);
+  /* --nested-dialogs counts the dialogs open on top of this one: each steps it down and shrinks it a little. */
+  translate: -50% calc(-50% + 1rem * var(--nested-dialogs));
+  scale: calc(1 - 0.04 * var(--nested-dialogs));
+  transition:
+    opacity 150ms ease-out,
+    scale 200ms cubic-bezier(0.3, 1.15, 0.5, 1),
+    translate 200ms cubic-bezier(0.3, 1.15, 0.5, 1);
+
+  [data-theme='dark'] & {
+    border-color: rgb(155 143 179 / 22%);
+    background:
+      radial-gradient(120% 80% at 0% 0%, rgb(155 143 179 / 7%), transparent 60%),
+      rgb(32 26 41 / 94%);
+    color: #e6e3ea;
+    box-shadow:
+      0 24px 48px -12px rgb(0 0 0 / 70%),
+      inset 0 1px 0 rgb(255 255 255 / 6%);
+  }
+
+  /* A veil over the dialog while a nested one is open in front of it. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-color: rgb(24 20 29 / 6%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease-out;
+  }
+
+  &[data-nested-dialog-open]::after {
+    opacity: 1;
+  }
+
+  &[data-starting-style] {
+    opacity: 0;
+    scale: 0.96;
+  }
+
+  &[data-ending-style] {
+    opacity: 0;
+    scale: 0.98;
+    transition-duration: 120ms;
+    transition-timing-function: ease-in;
+  }
+}
+
+.Dialog-Intro {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.Dialog-Title {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  color: #1c1623;
+
+  [data-theme='dark'] & {
+    color: #f2f0f5;
+  }
+}
+
+.Dialog-Description {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: #6b6377;
+
+  [data-theme='dark'] & {
+    color: #a39cae;
+  }
+}
+
+.Dialog-Actions {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: 0.75rem;
+}
+/* A squircle input that takes a violet outline when focused and a red edge when the field is invalid. */
+
+.Field-Root {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 0.25rem;
+  width: 100%;
+  max-width: 16rem;
+}
+
+.Field-Label {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  color: #1c1623;
+
+  [data-theme='dark'] & {
+    color: #e6e3ea;
+  }
+}
+
+.Field-Input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 2.25rem;
+  padding: 0 0.75rem;
+  margin: 0;
+  border: 1px solid #d3cbdd;
+  border-radius: 0.5rem;
+  corner-shape: squircle;
+  background-color: #fff;
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+  color: #1c1623;
+  box-shadow: 0 1px 2px rgb(24 20 29 / 6%);
+  transition: border-color 150ms ease-out;
+
+  @media (any-pointer: coarse) {
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+
+  [data-theme='dark'] & {
+    border-color: #3d3349;
+    background-color: #201a29;
+    color: #e6e3ea;
+  }
+
+  &::placeholder {
+    color: #a39cae;
+  }
+
+  [data-theme='dark'] &::placeholder {
+    color: #6b6377;
+  }
+
+  &:focus {
+    outline: 2px solid #7d6f98;
+    outline-offset: -1px;
+  }
+
+  /* data-invalid comes from the field once it has validated, so the edge turns red only after a submission or a change. */
+  &[data-invalid] {
+    border-color: oklch(50.5% 0.213 27.518deg);
+
+    [data-theme='dark'] & {
+      border-color: oklch(70.4% 0.191 22.216deg);
+    }
+  }
+}
+
+.Field-Error {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: oklch(50.5% 0.213 27.518deg);
+
+  [data-theme='dark'] & {
+    color: oklch(70.4% 0.191 22.216deg);
+  }
+}
+
+.Field-Description {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: #6b6377;
+
+  [data-theme='dark'] & {
+    color: #a39cae;
+  }
+}
+/* Squircle inputs with a red edge while their field is invalid, and a submit button filled with graphite and violet. */
+
+.Form-Root {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: 16rem;
+}
+
+.Form-Field {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 0.25rem;
+}
+
+.Form-Label {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  color: #1c1623;
+
+  [data-theme='dark'] & {
+    color: #e6e3ea;
+  }
+}
+
+.Form-Input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 2.25rem;
+  padding: 0 0.75rem;
+  margin: 0;
+  border: 1px solid #d3cbdd;
+  border-radius: 0.5rem;
+  corner-shape: squircle;
+  background-color: #fff;
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+  color: #1c1623;
+  box-shadow: 0 1px 2px rgb(24 20 29 / 6%);
+  transition: border-color 150ms ease-out;
+
+  @media (any-pointer: coarse) {
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+
+  [data-theme='dark'] & {
+    border-color: #3d3349;
+    background-color: #201a29;
+    color: #e6e3ea;
+  }
+
+  &::placeholder {
+    color: #a39cae;
+  }
+
+  [data-theme='dark'] &::placeholder {
+    color: #6b6377;
+  }
+
+  &:focus {
+    outline: 2px solid #7d6f98;
+    outline-offset: -1px;
+  }
+
+  &[data-invalid] {
+    border-color: oklch(50.5% 0.213 27.518deg);
+
+    [data-theme='dark'] & {
+      border-color: oklch(70.4% 0.191 22.216deg);
+    }
+  }
+}
+
+.Form-Error {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: oklch(50.5% 0.213 27.518deg);
+
+  [data-theme='dark'] & {
+    color: oklch(70.4% 0.191 22.216deg);
+  }
+}
+
+.Form-Button {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 2.25rem;
+  padding: 0 1rem;
+  margin: 0;
+  border: none;
+  border-radius: 0.75rem;
+  corner-shape: squircle;
+  background: linear-gradient(120deg, #282231, #4d4363 60%, #7d6f98);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  color: #faf9fb;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 12%),
+    0 2px 6px -2px rgb(24 20 29 / 30%);
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  transition:
+    transform 150ms ease-out,
+    box-shadow 200ms ease-out,
+    opacity 200ms ease-out;
+
+  [data-theme='dark'] & {
+    background: linear-gradient(120deg, #4d4363, #7d6f98);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 10%),
+      0 2px 8px -2px rgb(0 0 0 / 50%);
+  }
+
+  @media (hover: hover) {
+    &:hover:not([data-disabled]) {
+      box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 12%),
+        0 8px 20px -8px rgb(24 20 29 / 35%);
+
+      [data-theme='dark'] & {
+        box-shadow:
+          inset 0 1px 0 rgb(255 255 255 / 10%),
+          0 8px 20px -8px rgb(0 0 0 / 60%);
+      }
+    }
+  }
+
+  &:active:not([data-disabled]) {
+    transform: scale(0.98);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #7d6f98;
+    outline-offset: 2px;
+  }
+
+  /* While the submission is pending the button is disabled but stays focusable, so it fades and keeps its outline. */
+  &[data-disabled] {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+/* A squircle card of questions, each trigger a quiet row whose plus turns into a cross as its answer slides open. */
+
+.Accordion-Root {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 22rem;
+  overflow: hidden;
+  border: 1px solid #d3cbdd;
+  border-radius: 0.75rem;
+  corner-shape: squircle;
+  background-color: #fff;
+  color: #1c1623;
+  box-shadow: 0 1px 2px rgb(24 20 29 / 6%);
+
+  [data-theme='dark'] & {
+    border-color: #3d3349;
+    background-color: #201a29;
+    color: #e6e3ea;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 30%);
+  }
+}
+
+.Accordion-Item {
+  & + & {
+    border-top: 1px solid #e9e4ef;
+
+    [data-theme='dark'] & {
+      border-top-color: #2a2333;
+    }
+  }
+}
+
+.Accordion-Header {
+  margin: 0;
+}
+
+.Accordion-Trigger {
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  background-color: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  text-align: left;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: background-color 150ms ease-out;
+
+  @media (hover: hover) {
+    &:hover:not([data-disabled]) {
+      background-color: #faf9fb;
+
+      [data-theme='dark'] & {
+        background-color: #2a2333;
+      }
+    }
+  }
+
+  &:focus-visible {
+    position: relative;
+    z-index: 1;
+    outline: 2px solid #7d6f98;
+    outline-offset: -2px;
+  }
+}
+
+.Accordion-Icon {
+  flex-shrink: 0;
+  color: #6b6377;
+  transition: transform 200ms cubic-bezier(0.3, 1.15, 0.5, 1);
+
+  [data-theme='dark'] & {
+    color: #a39cae;
+  }
+
+  [data-panel-open] > & {
+    transform: rotate(45deg);
+  }
+}
+
+/* The panel's height follows --accordion-panel-height, and starts and ends at zero, so it slides open and shut. */
+.Accordion-Panel {
+  box-sizing: border-box;
+  height: var(--accordion-panel-height);
+  overflow: hidden;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: #6b6377;
+  transition: height 200ms ease-out;
+
+  [data-theme='dark'] & {
+    color: #a39cae;
+  }
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    height: 0;
+  }
+}
+
+.Accordion-Content {
+  padding: 0 1rem 0.875rem;
+}
+/* A pill track that fills with graphite and violet when on, and a thumb that glides across and stretches a little while pressed. */
+
+.Switch-Label {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  color: #1c1623;
+
+  [data-theme='dark'] & {
+    color: #e6e3ea;
+  }
+}
+
+.Switch-Root {
+  box-sizing: border-box;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  /* 1px border and 0.125rem padding leave a 2.375rem by 1.125rem box: the thumb's height, and 1.25rem of travel. */
+  width: 2.75rem;
+  height: 1.5rem;
+  padding: 0.125rem;
+  border: 1px solid #d3cbdd;
+  border-radius: 999px;
+  background-color: #e9e4ef;
+  box-shadow: inset 0 1px 2px rgb(28 22 35 / 12%);
+  cursor: pointer;
+  transition:
+    border-color 250ms ease,
+    box-shadow 250ms ease-out;
+
+  [data-theme='dark'] & {
+    border-color: #3d3349;
+    background-color: #2a2333;
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 40%);
+  }
+
+  /* The vapour fill fades in rather than switching, as a gradient cannot be transitioned. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(120deg, #282231, #4d4363 60%, #7d6f98);
+    opacity: 0;
+    transition: opacity 250ms ease;
+  }
+
+  &[data-checked] {
+    border-color: transparent;
+    box-shadow: 0 6px 16px -6px rgb(24 20 29 / 30%);
+
+    &::before {
+      opacity: 1;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid #7d6f98;
+    outline-offset: 3px;
+  }
+
+  /* Nesting cannot reach into ::before (& never stands for a pseudo-element), so the dark fill sits here. */
+  [data-theme='dark'] &::before {
+    background: linear-gradient(120deg, #4d4363, #7d6f98);
+  }
+}
+
+.Switch-Thumb {
+  flex-shrink: 0;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 999px;
+  background-color: #fff;
+  box-shadow:
+    0 1px 2px rgb(28 22 35 / 20%),
+    0 2px 6px rgb(28 22 35 / 12%);
+  transition:
+    translate 250ms cubic-bezier(0.3, 1.15, 0.5, 1),
+    width 200ms ease-out;
+
+  [data-theme='dark'] & {
+    background-color: #f2f0f5;
+  }
+
+  &[data-checked] {
+    translate: 1.25rem 0;
+  }
+
+  .Switch-Root:active & {
+    width: 1.25rem;
+
+    &[data-checked] {
+      translate: 1.125rem 0;
+    }
+  }
+}

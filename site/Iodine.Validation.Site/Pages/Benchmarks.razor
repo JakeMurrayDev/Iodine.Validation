@@ -1,0 +1,9 @@
+@page "/benchmarks"
+@inject ContentStore Content
+
+<DocView Key="benchmarks" Load="() => Content.GetRepositoryDocAsync(RouteKey, FileName)" />
+
+@code {
+    private const string RouteKey = "benchmarks";
+    private const string FileName = "benchmarks.md";
+}

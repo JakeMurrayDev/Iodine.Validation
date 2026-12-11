@@ -1,0 +1,9 @@
+@page "/diagnostics/{Id}"
+@inject ContentStore Content
+
+<DocView Key="@Id" Load="() => Content.GetDiagnosticAsync(Id.ToUpperInvariant())" Eyebrow="Analyzer diagnostic" />
+
+@code {
+    [Parameter]
+    public string Id { get; set; } = string.Empty;
+}

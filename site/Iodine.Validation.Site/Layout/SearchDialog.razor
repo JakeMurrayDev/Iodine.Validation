@@ -1,0 +1,97 @@
+@inject ContentStore Content
+@inject NavigationManager Nav
+
+<DialogRoot TPayload="NoPayload" @bind-Open="_open">
+    <DialogPortal class="Dialog-Portal">
+        <DialogBackdrop class="Dialog-Backdrop" />
+        <DialogPopup class="Dialog-Popup search-popup" InitialFocus="@("#site-search-input")">
+            <DialogTitle class="visually-hidden">Search the documentation</DialogTitle>
+            <div class="search-field">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
+                <input id="site-search-input" type="search" placeholder="Search guides, rules, diagnostics, decisions…"
+                       autocomplete="off" spellcheck="false" aria-controls="site-search-results"
+                       aria-activedescendant="@(_results.Count > 0 ? "site-search-" + _active : null)"
+                       value="@_query" @oninput="OnInput" @onkeydown="OnKeyDown" />
+                <kbd>Esc</kbd>
+            </div>
+            <ul id="site-search-results" class="search-results" role="listbox" aria-label="Results">
+                @if (_index is null)
+                {
+                    <li class="search-empty">Loading the index…</li>
+                }
+                else if (_query.Length > 0 && _results.Count == 0)
+                {
+                    <li class="search-empty">Nothing matches “@_query”.</li>
+                }
+                @for (int i = 0; i < _results.Count; i++)
+                {
+                    int index = i;
+                    SearchHit hit = _results[i];
+                    <li id="@("site-search-" + i)" role="option" aria-selected="@(i == _active ? "true" : "false")"
+                        class="search-hit" @onclick="() => Go(hit)" @onmousemove="() => _active = index">
+                        <span class="search-hit-kind">@hit.Kind</span>
+                        <span class="search-hit-title">@hit.Title</span>
+                        <span class="search-hit-snippet">@hit.Snippet</span>
+                    </li>
+                }
+            </ul>
+        </DialogPopup>
+    </DialogPortal>
+</DialogRoot>
+
+@code {
+    private bool _open;
+    private string _query = string.Empty;
+    private int _active;
+    private IReadOnlyList<DocPage>? _index;
+    private List<SearchHit> _results = [];
+
+    public async Task ShowAsync()
+    {
+        _open = true;
+        StateHasChanged();
+        _index ??= await Content.GetSearchIndexAsync();
+        Search();
+        StateHasChanged();
+    }
+
+    private void OnInput(ChangeEventArgs args)
+    {
+        _query = args.Value as string ?? string.Empty;
+        Search();
+    }
+
+    private void OnKeyDown(KeyboardEventArgs args)
+    {
+        if (_results.Count == 0)
+        {
+            return;
+        }
+
+        switch (args.Key)
+        {
+            case "ArrowDown":
+                _active = (_active + 1) % _results.Count;
+                break;
+            case "ArrowUp":
+                _active = (_active - 1 + _results.Count) % _results.Count;
+                break;
+            case "Enter":
+                Go(_results[_active]);
+                break;
+        }
+    }
+
+    private void Go(SearchHit hit)
+    {
+        _open = false;
+        _query = string.Empty;
+        Nav.NavigateTo(hit.Route);
+    }
+
+    private void Search()
+    {
+        _active = 0;
+        _results = _index is null ? [] : SearchHit.Find(_index, _query);
+    }
+}

@@ -1,0 +1,9 @@
+@page "/adr/{Slug}"
+@inject ContentStore Content
+
+<DocView Key="@Slug" Load="() => Content.GetAdrAsync(Slug)" Eyebrow="Design decision" />
+
+@code {
+    [Parameter]
+    public string Slug { get; set; } = string.Empty;
+}

@@ -1,0 +1,25 @@
+<nav aria-label="Documentation">
+    @foreach (NavSection section in Content.Navigation.Sections)
+    {
+        <div class="side-nav-section">
+            <h2 class="side-nav-heading">@section.Title</h2>
+            <ul>
+                @foreach (NavItem item in section.Items)
+                {
+                    <li>
+                        <a href="@item.Route" aria-current="@(IsCurrent(item) ? "page" : null)">@item.Title</a>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+</nav>
+
+@code {
+    [Parameter]
+    public string Current { get; set; } = string.Empty;
+
+    private bool IsCurrent(NavItem item) =>
+        item.Route == Current
+        || (item.Route is "adr" or "diagnostics" && Current.StartsWith(item.Route + "/", StringComparison.Ordinal));
+}
