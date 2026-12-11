@@ -30,7 +30,7 @@ Add the namespace to `_Imports.razor`:
 
 ## With `EditForm`
 
-Put `<Validator>` inside an `EditForm`. The model type comes from the form's model, or you can name it with `TModel`:
+Put `<Validator>` inside an `EditForm` and name the model type with `TModel`, or pass `Model`. The type can't be inferred from the form's model, so a bare `<Validator />` doesn't compile:
 
 ```razor
 <EditForm Model="order" OnValidSubmit="Save">
@@ -127,7 +127,7 @@ Message formatting is cached per rule, and lookups by path don't allocate, so re
 
 - Inputs must be bound to members of reference types, because Blazor's `FieldIdentifier` needs an object. Issues on struct elements go to the summary.
 - The component is named `Validator`, like the core's `Validator<T>` base class. In Razor markup that's not a problem. A C# file that imports both `Iodine.Validation` and `Iodine.Validation.Blazor` must qualify one of them.
-- If the component is outside an `EditForm` or `Form`, or no validator is registered for the model, it throws.
+- If the component is outside an `EditForm` or `Form`, it throws. It also throws when no validator is registered for the model and you haven't set `Validate`.
 - Choose a validator [path naming](/guides/paths) freely; the resolver maps camelCase, JSON and `WithPath` paths back to C# members.
 
 ## Related decision records

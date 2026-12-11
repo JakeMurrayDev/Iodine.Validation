@@ -55,7 +55,7 @@ r.RuleForEachValue(x => x.Warehouses).SetValidator<WarehouseValidator>();
 
 Entries are named by key: `labels["gift"]`, `warehouses[7]`.
 
-A map is enumerated only when it isn't empty. **A non-empty `MapField` allocates one enumerator per validation**, because `MapField` has no allocation-free way to walk its entries. This is the one documented exception to zero allocation on valid input.
+A map is enumerated only when it isn't empty. **A non-empty `MapField` allocates one enumerator per validation**, because `MapField` has no allocation-free way to walk its entries. It is one of the [documented exceptions](/guides/performance#documented-exceptions) to zero allocation on valid input.
 
 ## Presence
 

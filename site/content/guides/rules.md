@@ -48,7 +48,7 @@ r.RuleFor(x => x.Name).NotEmpty();
 r.RuleFor(x => x.Name).MaximumLength(20).WithSeverity(Severity.Warning);
 ```
 
-Most rules let `null` pass. Only `NotNull`, `NotEmpty` and `Null`/`Empty` look at presence, so add `NotNull()` or `NotEmpty()` when a value is required.
+Most rules let `null` pass; the exceptions are `NotNull`, `NotEmpty`, `Equal` and `NotEqual` (see [Built-in rules](/guides/built-in-rules)). Add `NotNull()` or `NotEmpty()` when a value is required.
 
 ## Selectors
 
@@ -105,7 +105,7 @@ All modifier arguments must be constants ([IODINE0044](/diagnostics/IODINE0044))
 r.Must(x => x.Lines.Count < 100).WithMessage("Too many lines.");
 ```
 
-An object-level rule reports at the root path, `""`. It is skipped when a property rule already produced an error, so it never sees half-valid data. Add `.EvenIfPropertiesInvalid()` to run it anyway.
+An object-level rule reports at the root path, `""`, and is [skipped when a property already has an error](/guides/conditions#object-level-rules-are-skipped-on-invalid-properties).
 
 ## The Rules contract
 
@@ -114,7 +114,7 @@ Since `Rules` is read as syntax, it may contain only:
 - expression statements that call methods on `r`, or on the parameter of a block such as `When`, `RuleSet`, `Case` or `Parallel`;
 - member-access selectors;
 - constant, static or selector arguments;
-- lambdas that use only their own parameters, constants, static members and members of the validator.
+- lambdas that use only their own parameters, constants and static members.
 
 Locals, `if`, loops, `try` and calls to helper methods are compile errors ([IODINE0010](/diagnostics/IODINE0010), [IODINE0011](/diagnostics/IODINE0011)). A lambda that captures `r` or a local is [IODINE0041](/diagnostics/IODINE0041). To reuse rules, use [`Include`](/guides/collections-and-nesting). To branch, use [`When`](/guides/conditions) or [rule sets](/guides/rule-sets).
 

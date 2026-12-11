@@ -4,7 +4,7 @@ Severity: Error
 
 ## Cause
 
-The argument of `Must`, `When` or `Unless` isn't a lambda or a method group, or the method group doesn't resolve to a method that returns `bool` with the right parameters. Method groups must name a static method, or a method of the validator itself. `Must` on a chain accepts `(value)` or `(instance, value)`; object-level `Must`, `When` and `Unless` accept `(instance)`.
+The argument of `Must`, `When` or `Unless` isn't a lambda or a method group, or the method group doesn't resolve to a method that returns `bool` with the right parameters. Method groups must name a static method, on the validator or another class; `Rules` is static, so an instance method of the validator doesn't compile (CS0120, ADR 0027). `Must` on a chain accepts `(value)` or `(instance, value)`; object-level `Must`, `When` and `Unless` accept `(instance)`.
 
 ## Example
 

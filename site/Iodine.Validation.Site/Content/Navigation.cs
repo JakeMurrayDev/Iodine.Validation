@@ -47,7 +47,7 @@ public static class Navigation
         ]),
         new("Reference",
         [
-            new("Performance", "guides/performance"),
+            new("Performance guarantees", "guides/performance"),
             new("Benchmarks", "benchmarks"),
             new("Diagnostics", "diagnostics"),
             new("Design decisions", "adr"),

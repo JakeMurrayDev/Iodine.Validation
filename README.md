@@ -46,7 +46,7 @@ Results, errors and the other public structs implement `IEquatable<T>`; a result
 See ADRs [0036](docs/adr/0036-equality-on-public-structs.md), [0037](docs/adr/0037-cached-messages-and-span-formatting.md),
 [0038](docs/adr/0038-allocation-free-path-lookups.md) and [0039](docs/adr/0039-generated-paths-and-withpath.md).
 
-> Status: **pre-alpha scaffold**. The design is documented; implementation is in progress.
+> Status: **0.1.0-alpha**, not yet on NuGet; reference the projects from source. The API may change before 1.0.
 
 ## Performance
 

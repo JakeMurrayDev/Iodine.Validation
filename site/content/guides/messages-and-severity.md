@@ -60,7 +60,13 @@ foreach (ValidationError error in result.Errors)
 
 `FormatMessage(formatter, culture)` takes an optional `IValidationMessageFormatter` and an optional `CultureInfo`. Without a culture, it uses the invariant culture. The ASP.NET Core, Blazor and gRPC integrations pass the current UI culture for you.
 
-The last message formatted from each rule is cached on its descriptor, so formatting the same message again on every render allocates nothing. A message that reads `{PropertyValue}` is formatted each time, since the value differs per error.
+Each rule's descriptor keeps the last message formatted from it, so formatting the same message again, on every render for example, allocates nothing. The cached message is reused for the same template:
+
+- A message whose values are all strings, such as `{DisplayName} must not be empty.`, is reused for any culture.
+- One that formats a number or another value type is reused only for the same culture instance, and only when that culture is read-only, such as `CultureInfo.InvariantCulture` or one from `CultureInfo.GetCultureInfo`.
+- One that reads `{PropertyValue}`, or formats a rule argument of a reference type other than `string`, is formatted each time.
+
+Each rule keeps one message, so alternating templates or cultures replace it.
 
 To format into your own buffer without allocating, use `TryFormatMessage`:
 
@@ -140,7 +146,7 @@ Severity also affects execution:
 
 - `IsValid(in T)` doesn't evaluate warning and info rules at all.
 - A failing warning doesn't stop its chain, close the async gate, or cause object-level rules to be skipped. Only errors do.
-- `ToProblem()` in ASP.NET Core, the gRPC integration and Blazor's `EditForm` report errors only by default. See each integration for how to include warnings.
+- `ToProblem()` in ASP.NET Core, the gRPC integration and Blazor's `EditForm` report errors only. ASP.NET Core can include warnings ([`IncludeWarnings`](/guides/aspnetcore)); Blazor passes them to [`OnValidated`](/guides/blazor); gRPC drops them.
 
 ## Attempted values
 

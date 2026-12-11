@@ -3,7 +3,7 @@
 | # | Decision |
 |---|---|
 | [0001](0001-rules-are-a-compile-time-spec.md) | Rules are a compile-time specification that never runs |
-| [0002](0002-custom-checks-without-delegates.md) | Custom checks: method groups and inlined lambdas, no delegates |
+| [0002](0002-custom-checks-without-delegates.md) | Custom checks: method groups and inlined lambdas, no delegates (instance methods ruled out by static `Rules`, see 0027) |
 | [0003](0003-sync-first-async-before-release.md) | Sync first; async before release |
 | [0004](0004-validation-result-struct-and-union.md) | ValidationResult: zero-allocation struct, non-boxing union on .NET 11 |
 | [0005](0005-sealed-instance-validators-and-di.md) | Sealed instance validators with compile-time DI registration (lifetime superseded by 0025) |

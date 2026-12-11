@@ -109,7 +109,7 @@ A `ValidationResult` holds a single nullable reference to its issues. When there
 
 On invalid input, validation allocates the result's issues array, plus path strings for nested or indexed paths, plus boxed attempted values if you opted in.
 
-A few rules have documented exceptions, such as `Url`, which parses a `Uri`. They are listed in [Performance](/guides/performance).
+A few rules have documented exceptions, such as `Url`, which parses a `Uri`. They are listed in [Performance guarantees](/guides/performance#documented-exceptions).
 
 ## NativeAOT and trimming
 

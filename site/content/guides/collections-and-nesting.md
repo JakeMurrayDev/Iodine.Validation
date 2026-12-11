@@ -132,7 +132,7 @@ Recursive types work: a validator can apply itself to a child of the same type. 
 
 ## Rule sets and async in nested validators
 
-[Rule sets](/guides/rule-sets) pass to child and included validators by name. A child that has no set of that name runs its `Default` rules.
+[Rule sets pass to child and included validators by name](/guides/rule-sets#rule-sets-in-nested-validators).
 
 A validator that nests or includes an [async](/guides/async) validator becomes async itself.
 

@@ -26,13 +26,12 @@ User code                                  Generator output (same partial class)
 [Validator]                                 ValidationResult Validate(in T, Sets = Default)
 sealed partial class XValidator(deps)       bool IsValid(in T)
   : Validator<T>                            bool TryValidate(in T, out Validated<T>, out ValidationResult)
-{                                           internal void ValidateInto(in T, ref ErrorCollector, string? prefix)
+{                                           public void ValidateInto(in T, ref ErrorCollector, string? prefix, Sets)
   static void Rules(RuleSet<T> r) {...}     static readonly RuleDescriptor _rN ...   (one per rule call site)
-  bool CustomCheck(...) => ...;             [Flags] enum Sets { Default, ... }
+  static bool CustomCheck(...) => ...;      [Flags] enum Sets { Default, ... }
 }                                           static Instance (if no ctor deps)
                                             ValidateAsync / IsValidAsync / TryValidateAsync (if async)
                                             + AddIodineValidators() (if M.E.DI referenced)
-                                            + IValidateOptions<T> (if ForOptions and M.E.Options referenced)
 ```
 
 `Rules` is read as syntax by an incremental generator and is **never executed**. Everything inside it lowers to straight-line code: direct member reads, direct static/instance calls, plain `if`/`switch`, span-based loops.
@@ -101,7 +100,7 @@ sealed partial class XValidator(deps)       bool IsValid(in T)
 
 **Protobuf lowering** — Generated messages detected by shape: `RepeatedField` iterated by index, `Has*` presence for `NotNull()`, maps validated by key (`labels["gift"]`), proto field names in paths. (ADR 0021, 0030)
 
-**Integration lighting** — The generator emits DI, Options, and protobuf-aware code only when the corresponding assemblies are referenced. (ADR 0012, 0021)
+**Integration lighting** — The generator emits DI and protobuf-aware code only when the corresponding assemblies are referenced. (ADR 0012, 0021)
 
 **Async gate** — An async rule runs only while no Error from a synchronous rule has been collected, anywhere in the shared collector; `EvenIfInvalid()` opens it for one chain. (ADR 0027)
 

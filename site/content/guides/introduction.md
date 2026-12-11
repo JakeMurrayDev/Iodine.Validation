@@ -66,7 +66,7 @@ Read [How it works](/guides/how-it-works) for the details.
 
 ## Performance at a glance
 
-On the benchmark machine, validating a flat model with seven rules takes about 3.9 ns and allocates nothing, the same as a hand-written `if` chain. FluentValidation 12 takes about 118 ns and allocates 696 bytes for the same rules. See [Performance](/guides/performance) for the full tables and how the numbers are enforced.
+On the benchmark machine, validating a flat model with seven rules takes about 3.9 ns and allocates nothing, the same as a hand-written `if` chain. FluentValidation 12 takes about 118 ns and allocates 696 bytes for the same rules. See [Benchmarks](/benchmarks) for the full tables and [Performance guarantees](/guides/performance) for how they are enforced.
 
 ## Status
 

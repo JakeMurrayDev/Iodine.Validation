@@ -28,7 +28,7 @@ Each issue is a `ValidationError` struct:
 | `Severity` | `Error`, `Warning` or `Info`. |
 | `Rule` | The `RuleDescriptor`: code, display name, property name, template, arguments and localization keys. |
 | `AttemptedValue` | The failing value, if you opted in with `IncludeValue()`. Otherwise `null`. |
-| `FormatMessage(formatter?, culture?)` | Formats the message. Cached after the first call. |
+| `FormatMessage(formatter?, culture?)` | Formats the message. Repeat calls usually reuse a cached message; see [Formatting messages](/guides/messages-and-severity#formatting-messages). |
 | `TryFormatMessage(span, out written, formatter?, culture?)` | Formats into your buffer without allocating. |
 
 See [Messages and severity](/guides/messages-and-severity) for templates and localization.

@@ -80,7 +80,7 @@ A chain `Must` can also take the whole instance as a first parameter:
 r.RuleFor(x => x.Discount).Must((order, discount) => discount <= order.Total);
 ```
 
-The lambda may use only its own parameters, constants, static members and members of the validator. Capturing `r` or a block parameter is [IODINE0041](/diagnostics/IODINE0041). The body must be an expression, not a block ([IODINE0040](/diagnostics/IODINE0040)).
+The lambda may use only its own parameters, constants and static members. Capturing `r` or a block parameter is [IODINE0041](/diagnostics/IODINE0041). The body must be an expression, not a block ([IODINE0040](/diagnostics/IODINE0040)).
 
 ### Method groups
 
@@ -113,7 +113,7 @@ r.RuleFor(x => x.Total).Must(t => t % 2 == 0).WithCode("Even").WithMessage("{Dis
 r.Must(x => x.Start <= x.End).WithMessage("The start date must not be after the end date.");
 ```
 
-It runs only when no property rule produced an error, unless you add `.EvenIfPropertiesInvalid()`. Object-level checks are synchronous ([IODINE0117](/diagnostics/IODINE0117)).
+Like every object-level rule, it is [skipped when a property already has an error](/guides/conditions#object-level-rules-are-skipped-on-invalid-properties). Object-level checks are synchronous ([IODINE0117](/diagnostics/IODINE0117)).
 
 ## Choosing between them
 

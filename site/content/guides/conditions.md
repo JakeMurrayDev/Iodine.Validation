@@ -57,12 +57,7 @@ r.RuleFor(x => x.Quantity).InclusiveBetween(x => x.MinQuantity, x => x.MaxQuanti
 
 The other value is read directly. If its selector passes through a `null`, the chain is skipped.
 
-For anything a comparison can't express, use `Must` with two parameters, or an object-level rule:
-
-```csharp
-r.RuleFor(x => x.Discount).Must((order, discount) => discount <= order.Total);
-r.Must(x => x.Lines.Count < 100).WithMessage("Too many lines.");
-```
+For anything a comparison can't express, use [`Must` with the instance as its first parameter](/guides/custom-rules#lambdas), or an [object-level rule](#object-level-rules-are-skipped-on-invalid-properties).
 
 ## Within a chain: stop at the first failure
 

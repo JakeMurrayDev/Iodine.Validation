@@ -4,7 +4,7 @@ The built-in catalog covers presence, comparisons, strings, enumerations, number
 
 Each rule below is a builder method you chain after `RuleFor` or `RuleForEach`. The error code is the rule's name, such as `MaximumLength`. The default message is shown with its placeholders; see [Messages and severity](/guides/messages-and-severity) to change it.
 
-Unless a row says otherwise, a `null` value **passes**. Add `NotNull()` or `NotEmpty()` first when a value is required.
+A `null` value **passes** every rule except `NotNull`, `NotEmpty`, `Equal` and `NotEqual`. Add `NotNull()` or `NotEmpty()` first when a value is required.
 
 ## Presence
 
@@ -38,7 +38,7 @@ Each comparison takes either a constant (or static member) or a selector for ano
 | `InclusiveBetween(from, to)` | Between the bounds, including both. | `{DisplayName} must be between {From} and {To}.` |
 | `ExclusiveBetween(from, to)` | Between the bounds, excluding both. | `{DisplayName} must be between {From} and {To} (exclusive).` |
 
-On a nullable value such as `int?`, a `null` value passes. When both sides are nullable members, the rule passes if either is `null`.
+For the ordering rules (`LessThan` through `ExclusiveBetween`), a `null` value passes on a nullable type such as `int?`, and when both sides are nullable members the rule passes if either is `null`. `Equal` and `NotEqual` compare `null` like any other value: `null` is not equal to `"abc"`, and `null` equals `null`.
 
 ```csharp
 r.RuleFor(x => x.Quantity).GreaterThan(0);
