@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <!-- <Validator> in Blazor's EditForm and in Iodine.Headless.Blazor's Form, rendered with bUnit (ADR 0040). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Both targets of the package: EditForm on each, Headless's Form only on net11.0. -->
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <Compile Remove="HeadlessFormTests.cs" />
+    <Content Remove="FormScenario.razor" />
+    <None Include="FormScenario.razor" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <Using Include="Xunit" />
+    <PackageReference Include="AwesomeAssertions" />
+    <Using Include="AwesomeAssertions" />
+    <PackageReference Include="bunit" />
+    <Using Include="Bunit" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Iodine.Validation\Iodine.Validation.csproj" />
+    <ProjectReference Include="..\..\src\Iodine.Validation.Blazor\Iodine.Validation.Blazor.csproj" />
+    <ProjectReference Include="..\..\src\Iodine.Validation.Generator\Iodine.Validation.Generator.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,16 @@
+#nullable enable
+Iodine.Validation.Grpc.IodineGrpcValidationOptions
+Iodine.Validation.Grpc.IodineGrpcValidationOptions.Culture.get -> System.Globalization.CultureInfo?
+Iodine.Validation.Grpc.IodineGrpcValidationOptions.Culture.set -> void
+Iodine.Validation.Grpc.IodineGrpcValidationOptions.IodineGrpcValidationOptions() -> void
+Iodine.Validation.Grpc.IodineGrpcValidationOptions.Message.get -> string?
+Iodine.Validation.Grpc.IodineGrpcValidationOptions.Message.set -> void
+Iodine.Validation.Grpc.IodineGrpcValidationOptions.RequireValidator.get -> bool
+Iodine.Validation.Grpc.IodineGrpcValidationOptions.RequireValidator.set -> void
+Iodine.Validation.ValidationResultGrpcExtensions
+Microsoft.Extensions.DependencyInjection.IodineGrpcServerBuilderExtensions
+const Iodine.Validation.ValidationResultGrpcExtensions.DefaultMessage = "The request is invalid." -> string!
+static Iodine.Validation.ValidationResultGrpcExtensions.ToBadRequest(this Iodine.Validation.ValidationResult result, Iodine.Validation.IValidationMessageFormatter? formatter = null, System.Globalization.CultureInfo? culture = null) -> Google.Rpc.BadRequest!
+static Iodine.Validation.ValidationResultGrpcExtensions.ToRpcException(this Iodine.Validation.ValidationResult result, string? message = null, Iodine.Validation.IValidationMessageFormatter? formatter = null, System.Globalization.CultureInfo? culture = null) -> Grpc.Core.RpcException!
+static Iodine.Validation.ValidationResultGrpcExtensions.ToRpcStatus(this Iodine.Validation.ValidationResult result, string? message = null, Iodine.Validation.IValidationMessageFormatter? formatter = null, System.Globalization.CultureInfo? culture = null) -> Google.Rpc.Status!
+static Microsoft.Extensions.DependencyInjection.IodineGrpcServerBuilderExtensions.AddIodineValidation(this Grpc.AspNetCore.Server.IGrpcServerBuilder! builder, System.Action<Iodine.Validation.Grpc.IodineGrpcValidationOptions!>? configure = null) -> Grpc.AspNetCore.Server.IGrpcServerBuilder!

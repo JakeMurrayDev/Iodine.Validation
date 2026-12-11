@@ -1,0 +1,31 @@
+@using Iodine.Headless.Blazor
+@* An Iodine.Headless.Blazor Form with a Validator, fields bound to members, rows bound in a loop, and the summary. *@
+<Form @ref="Form">
+    <Validator Model="Model" />
+    <FieldRoot>
+        <FieldControl @bind-Value="Model.Name" data-testid="name" />
+        <FieldError data-testid="name-error" />
+        <FieldValidity Context="validity">
+            <span data-testid="name-warnings">@string.Join("|", validity.Warnings)</span>
+        </FieldValidity>
+    </FieldRoot>
+    <FieldRoot>
+        <FieldControl @bind-Value="Model.Email" data-testid="email" />
+        <FieldError data-testid="email-error" />
+    </FieldRoot>
+    @foreach (Line line in Model.Lines)
+    {
+        <FieldRoot @key="line">
+            <FieldControl @bind-Value="line.Sku" data-testid="@("sku-" + Model.Lines.IndexOf(line))" />
+            <FieldError data-testid="@("sku-error-" + Model.Lines.IndexOf(line))" />
+        </FieldRoot>
+    }
+    <FormErrorSummary data-testid="summary" />
+</Form>
+
+@code {
+    [Parameter, EditorRequired]
+    public Order Model { get; set; } = default!;
+
+    public Form? Form { get; private set; }
+}

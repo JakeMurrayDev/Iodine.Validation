@@ -40,7 +40,7 @@ using global::Iodine.Validation;
 
 namespace Sample;
 
-partial class AnimalValidator : global::Iodine.Validation.IValidator<global::Sample.Animal>, global::Iodine.Validation.IAsyncValidator<global::Sample.Animal>
+partial class AnimalValidator : global::Iodine.Validation.IValidator<global::Sample.Animal>, global::Iodine.Validation.IAsyncValidator<global::Sample.Animal>, global::Iodine.Validation.IValidationPathResolver<global::Sample.Animal>
 {
     /// <summary>
     /// Specifies the rule sets of the validator. Combine them to apply several at once.
@@ -283,6 +283,66 @@ partial class AnimalValidator : global::Iodine.Validation.IValidator<global::Sam
             }
         }
     }
+
+    bool global::Iodine.Validation.IValidationPathResolver<global::Sample.Animal>.TryResolvePath(in global::Sample.Animal __instance, global::System.ReadOnlySpan<char> __path, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out object? __owner, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? __member)
+    {
+        if (__path.IsEmpty && (object?)__instance is { } __root)
+        {
+            __owner = __root;
+            __member = "";
+            return true;
+        }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Name") && (object?)__instance is { } __o0) { __owner = __o0; __member = "Name"; return true; }
+        if (__instance is global::Sample.Puppy __c2 && __ResolvePathCase0(in __c2, __path, out __owner, out __member))
+        {
+            return true;
+        }
+        if (__instance is global::Sample.Dog __c4 && __ResolvePathCase1(in __c4, __path, out __owner, out __member))
+        {
+            return true;
+        }
+        if (__instance is global::Sample.Cat __c6 && __ResolvePathCase2(in __c6, __path, out __owner, out __member))
+        {
+            return true;
+        }
+        return global::Iodine.Validation.ValidationPathResolution.Fail(out __owner, out __member);
+    }
+
+    private bool __ResolvePathCase0(in global::Sample.Puppy __instance, global::System.ReadOnlySpan<char> __path, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out object? __owner, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? __member)
+    {
+        if (__path.IsEmpty && (object?)__instance is { } __root)
+        {
+            __owner = __root;
+            __member = "";
+            return true;
+        }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Weeks") && (object?)__instance is { } __o1) { __owner = __o1; __member = "Weeks"; return true; }
+        return global::Iodine.Validation.ValidationPathResolution.Fail(out __owner, out __member);
+    }
+
+    private bool __ResolvePathCase1(in global::Sample.Dog __instance, global::System.ReadOnlySpan<char> __path, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out object? __owner, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? __member)
+    {
+        if (__path.IsEmpty && (object?)__instance is { } __root)
+        {
+            __owner = __root;
+            __member = "";
+            return true;
+        }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Barks") && (object?)__instance is { } __o3) { __owner = __o3; __member = "Barks"; return true; }
+        return global::Iodine.Validation.ValidationPathResolution.Fail(out __owner, out __member);
+    }
+
+    private bool __ResolvePathCase2(in global::Sample.Cat __instance, global::System.ReadOnlySpan<char> __path, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out object? __owner, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? __member)
+    {
+        if (__path.IsEmpty && (object?)__instance is { } __root)
+        {
+            __owner = __root;
+            __member = "";
+            return true;
+        }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Lives") && (object?)__instance is { } __o5) { __owner = __o5; __member = "Lives"; return true; }
+        return global::Iodine.Validation.ValidationPathResolution.Fail(out __owner, out __member);
+    }
 }
 
 //------ Sample.CardValidator.g.cs ------
@@ -294,7 +354,7 @@ using global::Iodine.Validation;
 
 namespace Sample;
 
-partial class CardValidator : global::Iodine.Validation.IValidator<global::Sample.Card>, global::Iodine.Validation.IAsyncValidator<global::Sample.Card>
+partial class CardValidator : global::Iodine.Validation.IValidator<global::Sample.Card>, global::Iodine.Validation.IAsyncValidator<global::Sample.Card>, global::Iodine.Validation.IValidationPathResolver<global::Sample.Card>
 {
     /// <summary>
     /// Specifies the rule sets of the validator. Combine them to apply several at once.
@@ -424,6 +484,18 @@ partial class CardValidator : global::Iodine.Validation.IValidator<global::Sampl
     }
 
     private static readonly global::Iodine.Validation.ValidationError[] __ruleErrors = new global::Iodine.Validation.ValidationError[] { new global::Iodine.Validation.ValidationError("Number", __rule0) };
+
+    bool global::Iodine.Validation.IValidationPathResolver<global::Sample.Card>.TryResolvePath(in global::Sample.Card __instance, global::System.ReadOnlySpan<char> __path, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out object? __owner, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? __member)
+    {
+        if (__path.IsEmpty && (object?)__instance is { } __root)
+        {
+            __owner = __root;
+            __member = "";
+            return true;
+        }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Number") && (object?)__instance is { } __o0) { __owner = __o0; __member = "Number"; return true; }
+        return global::Iodine.Validation.ValidationPathResolution.Fail(out __owner, out __member);
+    }
 }
 
 //------ Sample.OwnerValidator.g.cs ------
@@ -435,7 +507,7 @@ using global::Iodine.Validation;
 
 namespace Sample;
 
-partial class OwnerValidator : global::Iodine.Validation.IValidator<global::Sample.Owner>, global::Iodine.Validation.IAsyncValidator<global::Sample.Owner>
+partial class OwnerValidator : global::Iodine.Validation.IValidator<global::Sample.Owner>, global::Iodine.Validation.IAsyncValidator<global::Sample.Owner>, global::Iodine.Validation.IValidationPathResolver<global::Sample.Owner>
 {
     /// <summary>
     /// Specifies the rule sets of the validator. Combine them to apply several at once.
@@ -903,5 +975,170 @@ partial class OwnerValidator : global::Iodine.Validation.IValidator<global::Samp
         {
             return;
         }
+    }
+
+    bool global::Iodine.Validation.IValidationPathResolver<global::Sample.Owner>.TryResolvePath(in global::Sample.Owner __instance, global::System.ReadOnlySpan<char> __path, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out object? __owner, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? __member)
+    {
+        if (__path.IsEmpty && (object?)__instance is { } __root)
+        {
+            __owner = __root;
+            __member = "";
+            return true;
+        }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Payment") && (object?)__instance is { } __o0) { __owner = __o0; __member = "Payment"; return true; }
+        if (global::System.MemoryExtensions.StartsWith(__path, "Payment.") && __instance.Payment is { } __v1)
+        {
+            if (__v1.Value is global::Sample.Card __c2 && __ResolvePathCase0(in __c2, __path.Slice(8), out __owner, out __member))
+            {
+                return true;
+            }
+            if (__v1.Value is global::Sample.Cash __c4 && __ResolvePathCase1(in __c4, __path.Slice(8), out __owner, out __member))
+            {
+                return true;
+            }
+        }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Shape") && (object?)__instance is { } __o5) { __owner = __o5; __member = "Shape"; return true; }
+        if (global::System.MemoryExtensions.StartsWith(__path, "Shape.") && __instance.Shape is { } __v6)
+        {
+            if (__v6 is { } __u7)
+            {
+                if (__u7.TryGetValue(out global::Sample.Circle __c9) && __ResolvePathCase2(in __c9, __path.Slice(6), out __owner, out __member))
+                {
+                    return true;
+                }
+                if (__u7.TryGetValue(out global::Sample.Square __c10) && __ResolvePathCase3(in __c10, __path.Slice(6), out __owner, out __member))
+                {
+                    return true;
+                }
+            }
+        }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Pet") && (object?)__instance is { } __o11) { __owner = __o11; __member = "Pet"; return true; }
+        if (global::System.MemoryExtensions.StartsWith(__path, "Pet.") && __instance.Pet is { } __v12)
+        {
+            if (__v12 is global::Sample.Dog __c15 && __ResolvePathCase4(in __c15, __path.Slice(4), out __owner, out __member))
+            {
+                return true;
+            }
+            if (__v12 is global::Sample.Cat __c16 && __ResolvePathCase6(in __c16, __path.Slice(4), out __owner, out __member))
+            {
+                return true;
+            }
+        }
+        if (global::System.MemoryExtensions.StartsWith(__path, "Pets[") && __instance.Pets is { } __items17)
+        {
+            if (global::Iodine.Validation.ValidationPathResolution.TryReadIndex(__path.Slice(4), out int __index20, out global::System.ReadOnlySpan<char> __after18))
+            {
+                if (__after18.IsEmpty && (object?)__instance is { } __o21) { __owner = __o21; __member = "Pets"; return true; }
+                if (__after18.Length > 1 && __after18[0] == '.' && global::Iodine.Validation.ValidationPathResolution.TryGetElement(__items17, __index20, out var __e22) && __e22 is { } __v23)
+                {
+                    if (__v23 is global::Sample.Cat __c25 && __ResolvePathCase7(in __c25, __after18.Slice(1), out __owner, out __member))
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Name") && (object?)__instance is { } __o26) { __owner = __o26; __member = "Name"; return true; }
+        return global::Iodine.Validation.ValidationPathResolution.Fail(out __owner, out __member);
+    }
+
+    private bool __ResolvePathCase0(in global::Sample.Card __instance, global::System.ReadOnlySpan<char> __path, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out object? __owner, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? __member)
+    {
+        if (__path.IsEmpty && (object?)__instance is { } __root)
+        {
+            __owner = __root;
+            __member = "";
+            return true;
+        }
+        if (global::Iodine.Validation.ValidationPathResolution.Resolve(global::Sample.CardValidator.Instance, __instance, __path, out __owner, out __member))
+        {
+            return true;
+        }
+        return global::Iodine.Validation.ValidationPathResolution.Fail(out __owner, out __member);
+    }
+
+    private bool __ResolvePathCase1(in global::Sample.Cash __instance, global::System.ReadOnlySpan<char> __path, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out object? __owner, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? __member)
+    {
+        if (__path.IsEmpty && (object?)__instance is { } __root)
+        {
+            __owner = __root;
+            __member = "";
+            return true;
+        }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Amount") && (object?)__instance is { } __o3) { __owner = __o3; __member = "Amount"; return true; }
+        return global::Iodine.Validation.ValidationPathResolution.Fail(out __owner, out __member);
+    }
+
+    private bool __ResolvePathCase2(in global::Sample.Circle __instance, global::System.ReadOnlySpan<char> __path, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out object? __owner, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? __member)
+    {
+        if (__path.IsEmpty && (object?)__instance is { } __root)
+        {
+            __owner = __root;
+            __member = "";
+            return true;
+        }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Radius") && (object?)__instance is { } __o8) { __owner = __o8; __member = "Radius"; return true; }
+        return global::Iodine.Validation.ValidationPathResolution.Fail(out __owner, out __member);
+    }
+
+    private bool __ResolvePathCase3(in global::Sample.Square __instance, global::System.ReadOnlySpan<char> __path, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out object? __owner, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? __member)
+    {
+        if (__path.IsEmpty && (object?)__instance is { } __root)
+        {
+            __owner = __root;
+            __member = "";
+            return true;
+        }
+        return global::Iodine.Validation.ValidationPathResolution.Fail(out __owner, out __member);
+    }
+
+    private bool __ResolvePathCase5(in global::Sample.Puppy __instance, global::System.ReadOnlySpan<char> __path, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out object? __owner, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? __member)
+    {
+        if (__path.IsEmpty && (object?)__instance is { } __root)
+        {
+            __owner = __root;
+            __member = "";
+            return true;
+        }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Weeks") && (object?)__instance is { } __o13) { __owner = __o13; __member = "Weeks"; return true; }
+        return global::Iodine.Validation.ValidationPathResolution.Fail(out __owner, out __member);
+    }
+
+    private bool __ResolvePathCase4(in global::Sample.Dog __instance, global::System.ReadOnlySpan<char> __path, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out object? __owner, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? __member)
+    {
+        if (__path.IsEmpty && (object?)__instance is { } __root)
+        {
+            __owner = __root;
+            __member = "";
+            return true;
+        }
+        if (__instance is global::Sample.Puppy __c14 && __ResolvePathCase5(in __c14, __path, out __owner, out __member))
+        {
+            return true;
+        }
+        return global::Iodine.Validation.ValidationPathResolution.Fail(out __owner, out __member);
+    }
+
+    private bool __ResolvePathCase6(in global::Sample.Cat __instance, global::System.ReadOnlySpan<char> __path, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out object? __owner, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? __member)
+    {
+        if (__path.IsEmpty && (object?)__instance is { } __root)
+        {
+            __owner = __root;
+            __member = "";
+            return true;
+        }
+        return global::Iodine.Validation.ValidationPathResolution.Fail(out __owner, out __member);
+    }
+
+    private bool __ResolvePathCase7(in global::Sample.Cat __instance, global::System.ReadOnlySpan<char> __path, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out object? __owner, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? __member)
+    {
+        if (__path.IsEmpty && (object?)__instance is { } __root)
+        {
+            __owner = __root;
+            __member = "";
+            return true;
+        }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Lives") && (object?)__instance is { } __o24) { __owner = __o24; __member = "Lives"; return true; }
+        return global::Iodine.Validation.ValidationPathResolution.Fail(out __owner, out __member);
     }
 }

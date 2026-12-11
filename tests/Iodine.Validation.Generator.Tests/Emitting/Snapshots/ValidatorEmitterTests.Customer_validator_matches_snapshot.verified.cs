@@ -4,7 +4,7 @@ using Iodine.Validation;
 
 namespace Sample;
 
-partial class CustomerValidator : global::Iodine.Validation.IValidator<global::Sample.Customer>, global::Iodine.Validation.IAsyncValidator<global::Sample.Customer>
+partial class CustomerValidator : global::Iodine.Validation.IValidator<global::Sample.Customer>, global::Iodine.Validation.IAsyncValidator<global::Sample.Customer>, global::Iodine.Validation.IValidationPathResolver<global::Sample.Customer>
 {
     /// <summary>
     /// Specifies the rule sets of the validator. Combine them to apply several at once.
@@ -520,5 +520,70 @@ partial class CustomerValidator : global::Iodine.Validation.IValidator<global::S
         string __path = global::Iodine.Validation.ValidationPath.Combine(global::Iodine.Validation.ValidationPath.Index(__collection, __index), __child);
         global::System.Threading.Volatile.Write(ref __cache[__index], __path);
         return __path;
+    }
+
+    bool global::Iodine.Validation.IValidationPathResolver<global::Sample.Customer>.TryResolvePath(in global::Sample.Customer __instance, global::System.ReadOnlySpan<char> __path, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out object? __owner, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? __member)
+    {
+        if (__path.IsEmpty && (object?)__instance is { } __root)
+        {
+            __owner = __root;
+            __member = "";
+            return true;
+        }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Name") && (object?)__instance is { } __o0) { __owner = __o0; __member = "Name"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Age") && (object?)__instance is { } __o1) { __owner = __o1; __member = "Age"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Address.City") && __instance.Address is not null && (object?)__instance.Address is { } __o2) { __owner = __o2; __member = "City"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Address") && (object?)__instance is { } __o3) { __owner = __o3; __member = "Address"; return true; }
+        if (global::System.MemoryExtensions.StartsWith(__path, "Address.") && __instance.Address is { } __v4)
+        {
+            if (global::Iodine.Validation.ValidationPathResolution.Resolve(global::Sample.AddressValidator.Instance, __v4, __path.Slice(8), out __owner, out __member))
+            {
+                return true;
+            }
+        }
+        if (global::System.MemoryExtensions.StartsWith(__path, "Lines[") && __instance.Lines is { } __items5)
+        {
+            if (global::Iodine.Validation.ValidationPathResolution.TryReadIndex(__path.Slice(5), out int __index8, out global::System.ReadOnlySpan<char> __after6))
+            {
+                if (__after6.IsEmpty && (object?)__instance is { } __o9) { __owner = __o9; __member = "Lines"; return true; }
+                if (__after6.Length > 1 && __after6[0] == '.' && global::Iodine.Validation.ValidationPathResolution.TryGetElement(__items5, __index8, out var __e10) && __e10 is { } __v11)
+                {
+                    if (global::Iodine.Validation.ValidationPathResolution.Resolve(global::Sample.LineValidator.Instance, __v11, __after6.Slice(1), out __owner, out __member))
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+        if (global::System.MemoryExtensions.StartsWith(__path, "Tags[") && __instance.Tags is { } __items12)
+        {
+            if (global::Iodine.Validation.ValidationPathResolution.TryReadIndex(__path.Slice(4), out int __index15, out global::System.ReadOnlySpan<char> __after13))
+            {
+                if (__after13.IsEmpty && (object?)__instance is { } __o16) { __owner = __o16; __member = "Tags"; return true; }
+            }
+        }
+        if (global::System.MemoryExtensions.StartsWith(__path, "Scores[") && __instance.Scores is { } __items17)
+        {
+            if (global::Iodine.Validation.ValidationPathResolution.TryReadIndex(__path.Slice(6), out int __index20, out global::System.ReadOnlySpan<char> __after18))
+            {
+                if (__after18.IsEmpty && (object?)__instance is { } __o21) { __owner = __o21; __member = "Scores"; return true; }
+            }
+        }
+        if (global::System.MemoryExtensions.StartsWith(__path, "Notes[") && __instance.Notes is { } __items22)
+        {
+            if (global::Iodine.Validation.ValidationPathResolution.TryReadIndex(__path.Slice(5), out int __index25, out global::System.ReadOnlySpan<char> __after23))
+            {
+                if (__after23.IsEmpty && (object?)__instance is { } __o26) { __owner = __o26; __member = "Notes"; return true; }
+            }
+        }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Vat") && (object?)__instance is { } __o27) { __owner = __o27; __member = "Vat"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Age") && (object?)__instance is { } __o28) { __owner = __o28; __member = "Age"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Name") && (object?)__instance is { } __o29) { __owner = __o29; __member = "Name"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Age") && (object?)__instance is { } __o30) { __owner = __o30; __member = "Age"; return true; }
+        if (global::Iodine.Validation.ValidationPathResolution.Resolve(global::Sample.NamedValidator.Instance, __instance, __path, out __owner, out __member))
+        {
+            return true;
+        }
+        return global::Iodine.Validation.ValidationPathResolution.Fail(out __owner, out __member);
     }
 }

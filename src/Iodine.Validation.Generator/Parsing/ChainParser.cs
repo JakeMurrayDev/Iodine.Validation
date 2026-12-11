@@ -218,7 +218,9 @@ internal static class ChainParser
             new EquatableArray<RuleCallModel>(rules.ToImmutable()),
             evenIfInvalid is not null,
             maxDegree,
-            path is null ? PathNames.FromMembers(selector.MemberPath) : PathNames.FromPath(path));
+            path is null ? PathNames.FromMembers(selector.MemberPath) : PathNames.FromPath(path),
+            selector.OwnerExpression,
+            selector.Member.Name);
 
         return new RuleNodeModel(RuleNodeKind.Chain, chain, null, null, null, null, default);
     }

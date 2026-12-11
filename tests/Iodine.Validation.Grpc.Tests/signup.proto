@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package iodine.grpc.tests;
+
+option csharp_namespace = "Iodine.Validation.Grpc.Tests";
+
+message Signup {
+  string user_name = 1;
+  string email_address = 2;
+  repeated Tag tags = 3;
+}
+
+message Tag {
+  string tag_name = 1;
+}
+
+message Unchecked {
+  string text = 1;
+}
+
+message Reply {
+  int32 count = 1;
+}
+
+service Signups {
+  rpc Register (Signup) returns (Reply);
+  rpc Watch (Signup) returns (stream Reply);
+  rpc Upload (stream Signup) returns (Reply);
+  rpc Chat (stream Signup) returns (stream Reply);
+  rpc Echo (Unchecked) returns (Reply);
+}

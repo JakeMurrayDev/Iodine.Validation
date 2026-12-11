@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <!--
+    <Validator> for Blazor forms (ADR 0040): EditForm on every target; Iodine.Headless.Blazor's Form on net11.0, through its
+    external-validator host (Headless ADR 19). References Components, not the ASP.NET Core framework, so it runs on WebAssembly.
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>$(LibraryTargetFrameworks)</TargetFrameworks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <Description>Blazor integration for Iodine.Validation: a &lt;Validator&gt; component for EditForm and Iodine.Headless.Blazor's Form.</Description>
+    <PackageTags>$(PackageTags);blazor;forms</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Forms" />
+    <ProjectReference Include="..\Iodine.Validation\Iodine.Validation.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' != 'net10.0'">
+    <PackageReference Include="Iodine.Headless.Blazor" />
+  </ItemGroup>
+</Project>

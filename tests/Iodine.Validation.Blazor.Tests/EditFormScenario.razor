@@ -1,0 +1,26 @@
+@* An EditForm with a Validator, the controls bound to members, and rows bound in a loop. Notes has no control. *@
+<EditForm EditContext="Context">
+    <Validator TModel="Order" Validate="Validate" OnValidated="Validated" />
+    <InputText @bind-Value="Model.Name" />
+    <InputText @bind-Value="Model.Email" />
+    @foreach (Line line in Model.Lines)
+    {
+        <InputText @key="line" @bind-Value="line.Sku" />
+    }
+    <ValidationSummary />
+</EditForm>
+
+@code {
+    [Parameter, EditorRequired]
+    public EditContext Context { get; set; } = default!;
+
+    [Parameter]
+    public Func<Order, CancellationToken, ValueTask<Iodine.Validation.ValidationResult>>? Validate { get; set; }
+
+    [Parameter]
+    public Action<Iodine.Validation.ValidationResult>? OnResult { get; set; }
+
+    private Order Model => (Order)Context.Model;
+
+    private void Validated(Iodine.Validation.ValidationResult result) => OnResult?.Invoke(result);
+}

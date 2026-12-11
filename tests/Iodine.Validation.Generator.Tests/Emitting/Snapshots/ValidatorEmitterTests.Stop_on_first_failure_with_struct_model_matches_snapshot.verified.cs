@@ -4,7 +4,7 @@ using Iodine.Validation;
 
 namespace Other;
 
-partial class PointValidator : global::Iodine.Validation.IValidator<global::Other.Point>, global::Iodine.Validation.IAsyncValidator<global::Other.Point>
+partial class PointValidator : global::Iodine.Validation.IValidator<global::Other.Point>, global::Iodine.Validation.IAsyncValidator<global::Other.Point>, global::Iodine.Validation.IValidationPathResolver<global::Other.Point>
 {
     /// <summary>
     /// Specifies the rule sets of the validator. Combine them to apply several at once.
@@ -157,5 +157,18 @@ partial class PointValidator : global::Iodine.Validation.IValidator<global::Othe
             __collector.Add("", __rule2, (object?)__instance);
             return;
         }
+    }
+
+    bool global::Iodine.Validation.IValidationPathResolver<global::Other.Point>.TryResolvePath(in global::Other.Point __instance, global::System.ReadOnlySpan<char> __path, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out object? __owner, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? __member)
+    {
+        if (__path.IsEmpty && (object?)__instance is { } __root)
+        {
+            __owner = __root;
+            __member = "";
+            return true;
+        }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "X") && (object?)__instance is { } __o0) { __owner = __o0; __member = "X"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Y") && (object?)__instance is { } __o1) { __owner = __o1; __member = "Y"; return true; }
+        return global::Iodine.Validation.ValidationPathResolution.Fail(out __owner, out __member);
     }
 }

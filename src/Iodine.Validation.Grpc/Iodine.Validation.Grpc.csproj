@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- gRPC rich errors (google.rpc.BadRequest), RpcException and a server interceptor (ADR 0021, 0035). -->
+  <PropertyGroup>
+    <TargetFrameworks>$(LibraryTargetFrameworks)</TargetFrameworks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <Description>gRPC integration for Iodine.Validation: google.rpc.BadRequest, RpcException and a validating server interceptor.</Description>
+    <PackageTags>$(PackageTags);grpc;protobuf</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Google.Api.CommonProtos" />
+    <PackageReference Include="Grpc.StatusProto" />
+    <PackageReference Include="Grpc.AspNetCore.Server" />
+    <ProjectReference Include="..\Iodine.Validation\Iodine.Validation.csproj" />
+  </ItemGroup>
+</Project>

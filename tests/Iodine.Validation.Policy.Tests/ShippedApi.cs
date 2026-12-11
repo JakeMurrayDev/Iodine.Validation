@@ -9,7 +9,7 @@ namespace Iodine.Validation.Policy.Tests;
 internal static class ShippedApi
 {
     private static readonly string[] Assemblies =
-        ["Iodine.Validation", "Iodine.Validation.AspNetCore", "Iodine.Validation.Testing"];
+        ["Iodine.Validation", "Iodine.Validation.AspNetCore", "Iodine.Validation.Testing", "Iodine.Validation.Grpc", "Iodine.Validation.Blazor"];
 
     private static readonly Lazy<IReadOnlyList<INamedTypeSymbol>> s_types = new(LoadTypes);
 
