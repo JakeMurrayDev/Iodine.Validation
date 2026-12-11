@@ -36,5 +36,6 @@
 | [0033](0033-benchmark-comparisons-and-regression-gate.md) | Benchmark comparisons and the regression gate |
 | [0034](0034-creditcard-and-isenumname-rules.md) | CreditCard and IsEnumName rules |
 | [0035](0035-grpc-integration.md) | gRPC integration: BadRequest details, RpcException, validating interceptor |
+| [0036](0036-blazor-integration.md) | Blazor integration: generated path resolution, `<Validator>` for EditForm and Headless `Form` |
 
 Format: Status, Date, Context (when needed), Decision, Alternatives considered, Consequences. Supersede rather than edit accepted ADRs once implementation begins.

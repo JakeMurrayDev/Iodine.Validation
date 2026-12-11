@@ -62,7 +62,7 @@ using global::Iodine.Validation.Tests.Protos.Legacy;
 
 namespace Sample;
 
-partial class LineValidator : global::Iodine.Validation.IValidator<global::Iodine.Validation.Tests.Protos.OrderLine>, global::Iodine.Validation.IAsyncValidator<global::Iodine.Validation.Tests.Protos.OrderLine>
+partial class LineValidator : global::Iodine.Validation.IValidator<global::Iodine.Validation.Tests.Protos.OrderLine>, global::Iodine.Validation.IAsyncValidator<global::Iodine.Validation.Tests.Protos.OrderLine>, global::Iodine.Validation.IValidationPathResolver<global::Iodine.Validation.Tests.Protos.OrderLine>
 {
     /// <summary>
     /// Specifies the rule sets of the validator. Combine them to apply several at once.
@@ -178,6 +178,18 @@ partial class LineValidator : global::Iodine.Validation.IValidator<global::Iodin
     }
 
     private static readonly global::Iodine.Validation.ValidationError[] __ruleErrors = new global::Iodine.Validation.ValidationError[] { new global::Iodine.Validation.ValidationError("sku", __rule0) };
+
+    bool global::Iodine.Validation.IValidationPathResolver<global::Iodine.Validation.Tests.Protos.OrderLine>.TryResolvePath(in global::Iodine.Validation.Tests.Protos.OrderLine __instance, global::System.ReadOnlySpan<char> __path, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out object? __owner, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? __member)
+    {
+        if (__path.IsEmpty && (object?)__instance is { } __root)
+        {
+            __owner = __root;
+            __member = "";
+            return true;
+        }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "sku") && (object?)__instance is { } __o0) { __owner = __o0; __member = "Sku"; return true; }
+        return global::Iodine.Validation.ValidationPathResolution.Fail(out __owner, out __member);
+    }
 }
 
 //------ Sample.OrderValidator.g.cs ------
@@ -190,7 +202,7 @@ using global::Iodine.Validation.Tests.Protos.Legacy;
 
 namespace Sample;
 
-partial class OrderValidator : global::Iodine.Validation.IValidator<global::Iodine.Validation.Tests.Protos.Order>, global::Iodine.Validation.IAsyncValidator<global::Iodine.Validation.Tests.Protos.Order>
+partial class OrderValidator : global::Iodine.Validation.IValidator<global::Iodine.Validation.Tests.Protos.Order>, global::Iodine.Validation.IAsyncValidator<global::Iodine.Validation.Tests.Protos.Order>, global::Iodine.Validation.IValidationPathResolver<global::Iodine.Validation.Tests.Protos.Order>
 {
     /// <summary>
     /// Specifies the rule sets of the validator. Combine them to apply several at once.
@@ -444,6 +456,56 @@ partial class OrderValidator : global::Iodine.Validation.IValidator<global::Iodi
         string __path = global::Iodine.Validation.ValidationPath.Combine(global::Iodine.Validation.ValidationPath.Index(__collection, __index), __child);
         global::System.Threading.Volatile.Write(ref __cache[__index], __path);
         return __path;
+    }
+
+    bool global::Iodine.Validation.IValidationPathResolver<global::Iodine.Validation.Tests.Protos.Order>.TryResolvePath(in global::Iodine.Validation.Tests.Protos.Order __instance, global::System.ReadOnlySpan<char> __path, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out object? __owner, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? __member)
+    {
+        if (__path.IsEmpty && (object?)__instance is { } __root)
+        {
+            __owner = __root;
+            __member = "";
+            return true;
+        }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "customer_note") && (object?)__instance is { } __o0) { __owner = __o0; __member = "CustomerNote"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "priority") && (object?)__instance is { } __o1) { __owner = __o1; __member = "Priority"; return true; }
+        if (global::System.MemoryExtensions.StartsWith(__path, "lines[") && __instance.Lines is { } __items2)
+        {
+            if (global::Iodine.Validation.ValidationPathResolution.TryReadIndex(__path.Slice(5), out int __index5, out global::System.ReadOnlySpan<char> __after3))
+            {
+                if (__after3.IsEmpty && (object?)__instance is { } __o6) { __owner = __o6; __member = "Lines"; return true; }
+                if (__after3.Length > 1 && __after3[0] == '.' && global::Iodine.Validation.ValidationPathResolution.TryGetElement(__items2, __index5, out var __e7) && __e7 is { } __v8)
+                {
+                    if (global::Iodine.Validation.ValidationPathResolution.Resolve(global::Sample.LineValidator.Instance, __v8, __after3.Slice(1), out __owner, out __member))
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+        if (global::System.MemoryExtensions.StartsWith(__path, "labels[") && __instance.Labels is { } __items9)
+        {
+            if (global::Iodine.Validation.ValidationPathResolution.TryReadKey(__path.Slice(6), out global::System.ReadOnlySpan<char> __key11, out global::System.ReadOnlySpan<char> __after10))
+            {
+                if (__after10.IsEmpty && (object?)__instance is { } __o13) { __owner = __o13; __member = "Labels"; return true; }
+            }
+        }
+        if (global::System.MemoryExtensions.StartsWith(__path, "lines_by_sku[") && __instance.LinesBySku is { } __items14)
+        {
+            if (global::Iodine.Validation.ValidationPathResolution.TryReadKey(__path.Slice(12), out global::System.ReadOnlySpan<char> __key16, out global::System.ReadOnlySpan<char> __after15))
+            {
+                if (__after15.IsEmpty && (object?)__instance is { } __o18) { __owner = __o18; __member = "LinesBySku"; return true; }
+                if (__after15.Length > 1 && __after15[0] == '.' && global::Iodine.Validation.ValidationPathResolution.TryGetEntry(__items14, __key16, out var __e19) && __e19 is { } __v20)
+                {
+                    if (global::Iodine.Validation.ValidationPathResolution.Resolve(global::Sample.LineValidator.Instance, __v20, __after15.Slice(1), out __owner, out __member))
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "card.card_number") && __instance.Card is not null && (object?)__instance.Card is { } __o21) { __owner = __o21; __member = "CardNumber"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "voucher_code") && (object?)__instance is { } __o22) { __owner = __o22; __member = "VoucherCode"; return true; }
+        return global::Iodine.Validation.ValidationPathResolution.Fail(out __owner, out __member);
     }
 }
 

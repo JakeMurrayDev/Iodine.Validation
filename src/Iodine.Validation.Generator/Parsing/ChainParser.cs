@@ -211,7 +211,9 @@ internal static class ChainParser
             includeValue,
             new EquatableArray<RuleCallModel>(rules.ToImmutable()),
             evenIfInvalid is not null,
-            maxDegree);
+            maxDegree,
+            selector.OwnerExpression,
+            selector.Member.Name);
 
         return new RuleNodeModel(RuleNodeKind.Chain, chain, null, null, null, null, default);
     }

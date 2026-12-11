@@ -11,6 +11,7 @@ public class ProjectPolicyTests
         ["Iodine.Validation.AspNetCore"] = ["Iodine.Validation"],
         ["Iodine.Validation.Testing"] = ["Iodine.Validation"],
         ["Iodine.Validation.Grpc"] = ["Iodine.Validation"],
+        ["Iodine.Validation.Blazor"] = ["Iodine.Validation"],
     };
 
     [Fact]

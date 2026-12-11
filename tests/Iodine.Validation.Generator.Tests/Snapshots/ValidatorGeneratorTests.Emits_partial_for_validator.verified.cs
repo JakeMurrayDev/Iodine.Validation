@@ -32,7 +32,7 @@ using global::Iodine.Validation;
 
 namespace Sample;
 
-partial class CreateUserValidator : global::Iodine.Validation.IValidator<global::Sample.CreateUser>, global::Iodine.Validation.IAsyncValidator<global::Sample.CreateUser>
+partial class CreateUserValidator : global::Iodine.Validation.IValidator<global::Sample.CreateUser>, global::Iodine.Validation.IAsyncValidator<global::Sample.CreateUser>, global::Iodine.Validation.IValidationPathResolver<global::Sample.CreateUser>
 {
     /// <summary>
     /// Specifies the rule sets of the validator. Combine them to apply several at once.
@@ -115,5 +115,16 @@ partial class CreateUserValidator : global::Iodine.Validation.IValidator<global:
 
     private void ValidateCore(in global::Sample.CreateUser __instance, ref global::Iodine.Validation.ErrorCollector __collector, Sets __sets)
     {
+    }
+
+    bool global::Iodine.Validation.IValidationPathResolver<global::Sample.CreateUser>.TryResolvePath(in global::Sample.CreateUser __instance, global::System.ReadOnlySpan<char> __path, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out object? __owner, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? __member)
+    {
+        if (__path.IsEmpty && (object?)__instance is { } __root)
+        {
+            __owner = __root;
+            __member = "";
+            return true;
+        }
+        return global::Iodine.Validation.ValidationPathResolution.Fail(out __owner, out __member);
     }
 }

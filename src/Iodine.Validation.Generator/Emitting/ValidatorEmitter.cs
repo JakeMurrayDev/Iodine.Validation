@@ -66,11 +66,13 @@ internal static class ValidatorEmitter
             }
         }
 
-        string interfaces = isAsync
+        string interfaces = (isAsync
             ? Runtime + "IAsyncValidator<" + model.ModelType + ">"
-            : Runtime + "IValidator<" + model.ModelType + ">, " + Runtime + "IAsyncValidator<" + model.ModelType + ">";
+            : Runtime + "IValidator<" + model.ModelType + ">, " + Runtime + "IAsyncValidator<" + model.ModelType + ">")
+            + ", " + PathResolverEmitter.Interface(model.ModelType);
         w.Open("partial " + validator.Keyword + " " + validator.Name + " : " + interfaces);
         new Members(model, validator.Name, model.ModelType, isAsync, asyncSet, inlineMap).Write(w);
+        PathResolverEmitter.Write(w, model);
         w.Close();
 
         for (int i = types.Length - 2; i >= 0; i--)

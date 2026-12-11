@@ -4,7 +4,7 @@ using Iodine.Validation;
 
 namespace Sample;
 
-partial class LineValidator : global::Iodine.Validation.IValidator<global::Sample.Line>, global::Iodine.Validation.IAsyncValidator<global::Sample.Line>
+partial class LineValidator : global::Iodine.Validation.IValidator<global::Sample.Line>, global::Iodine.Validation.IAsyncValidator<global::Sample.Line>, global::Iodine.Validation.IValidationPathResolver<global::Sample.Line>
 {
     /// <summary>
     /// Specifies the rule sets of the validator. Combine them to apply several at once.
@@ -137,5 +137,19 @@ partial class LineValidator : global::Iodine.Validation.IValidator<global::Sampl
                 }
             }
         }
+    }
+
+    bool global::Iodine.Validation.IValidationPathResolver<global::Sample.Line>.TryResolvePath(in global::Sample.Line __instance, global::System.ReadOnlySpan<char> __path, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out object? __owner, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? __member)
+    {
+        if (__path.IsEmpty && (object?)__instance is { } __root)
+        {
+            __owner = __root;
+            __member = "";
+            return true;
+        }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Sku") && (object?)__instance is { } __o0) { __owner = __o0; __member = "Sku"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Qty") && (object?)__instance is { } __o1) { __owner = __o1; __member = "Qty"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Qty") && (object?)__instance is { } __o2) { __owner = __o2; __member = "Qty"; return true; }
+        return global::Iodine.Validation.ValidationPathResolution.Fail(out __owner, out __member);
     }
 }

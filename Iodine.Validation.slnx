@@ -5,6 +5,7 @@
     <Project Path="src/Iodine.Validation.AspNetCore/Iodine.Validation.AspNetCore.csproj" />
     <Project Path="src/Iodine.Validation.Testing/Iodine.Validation.Testing.csproj" />
     <Project Path="src/Iodine.Validation.Grpc/Iodine.Validation.Grpc.csproj" />
+    <Project Path="src/Iodine.Validation.Blazor/Iodine.Validation.Blazor.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Iodine.Validation.Tests/Iodine.Validation.Tests.csproj" />
@@ -14,6 +15,7 @@
     <Project Path="tests/Iodine.Validation.AspNetCore.Tests/Iodine.Validation.AspNetCore.Tests.csproj" />
     <Project Path="tests/Iodine.Validation.AspNetCore.AotSample/Iodine.Validation.AspNetCore.AotSample.csproj" />
     <Project Path="tests/Iodine.Validation.Grpc.Tests/Iodine.Validation.Grpc.Tests.csproj" />
+    <Project Path="tests/Iodine.Validation.Blazor.Tests/Iodine.Validation.Blazor.Tests.csproj" />
     <Project Path="tests/Iodine.Validation.Benchmarks.Gate.Tests/Iodine.Validation.Benchmarks.Gate.Tests.csproj" />
   </Folder>
   <Folder Name="/benchmarks/">

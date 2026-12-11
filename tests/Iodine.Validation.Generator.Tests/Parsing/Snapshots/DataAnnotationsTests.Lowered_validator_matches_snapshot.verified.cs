@@ -36,7 +36,7 @@ using global::Iodine.Validation;
 
 namespace Sample;
 
-partial class SignUpValidator : global::Iodine.Validation.IValidator<global::Sample.SignUp>, global::Iodine.Validation.IAsyncValidator<global::Sample.SignUp>
+partial class SignUpValidator : global::Iodine.Validation.IValidator<global::Sample.SignUp>, global::Iodine.Validation.IAsyncValidator<global::Sample.SignUp>, global::Iodine.Validation.IValidationPathResolver<global::Sample.SignUp>
 {
     /// <summary>
     /// Specifies the rule sets of the validator. Combine them to apply several at once.
@@ -583,4 +583,33 @@ partial class SignUpValidator : global::Iodine.Validation.IValidator<global::Sam
     }
 
     private static readonly global::Iodine.Validation.ValidationError[] __ruleErrors = new global::Iodine.Validation.ValidationError[] { new global::Iodine.Validation.ValidationError("Name", __rule0), new global::Iodine.Validation.ValidationError("Name", __rule1), new global::Iodine.Validation.ValidationError("Email", __rule2), new global::Iodine.Validation.ValidationError("Email", __rule3), new global::Iodine.Validation.ValidationError("ConfirmEmail", __rule4), new global::Iodine.Validation.ValidationError("Age", __rule5), new global::Iodine.Validation.ValidationError("Deposit", __rule6), new global::Iodine.Validation.ValidationError("Start", __rule7), new global::Iodine.Validation.ValidationError("Score", __rule8), new global::Iodine.Validation.ValidationError("Score", __rule9), new global::Iodine.Validation.ValidationError("Tags", __rule10), new global::Iodine.Validation.ValidationError("Tags", __rule11), new global::Iodine.Validation.ValidationError("Codes", __rule12), new global::Iodine.Validation.ValidationError("Currency", __rule13), new global::Iodine.Validation.ValidationError("Site", __rule14), new global::Iodine.Validation.ValidationError("Mobile", __rule15), new global::Iodine.Validation.ValidationError("Avatar", __rule16), new global::Iodine.Validation.ValidationError("Colour", __rule17), new global::Iodine.Validation.ValidationError("Slot", __rule18), new global::Iodine.Validation.ValidationError("Plan", __rule19), new global::Iodine.Validation.ValidationError("Referrer", __rule20), new global::Iodine.Validation.ValidationError("Name", __rule21) };
+
+    bool global::Iodine.Validation.IValidationPathResolver<global::Sample.SignUp>.TryResolvePath(in global::Sample.SignUp __instance, global::System.ReadOnlySpan<char> __path, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out object? __owner, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? __member)
+    {
+        if (__path.IsEmpty && (object?)__instance is { } __root)
+        {
+            __owner = __root;
+            __member = "";
+            return true;
+        }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Name") && (object?)__instance is { } __o0) { __owner = __o0; __member = "Name"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Email") && (object?)__instance is { } __o1) { __owner = __o1; __member = "Email"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "ConfirmEmail") && (object?)__instance is { } __o2) { __owner = __o2; __member = "ConfirmEmail"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Age") && (object?)__instance is { } __o3) { __owner = __o3; __member = "Age"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Deposit") && (object?)__instance is { } __o4) { __owner = __o4; __member = "Deposit"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Start") && (object?)__instance is { } __o5) { __owner = __o5; __member = "Start"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Score") && (object?)__instance is { } __o6) { __owner = __o6; __member = "Score"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Tags") && (object?)__instance is { } __o7) { __owner = __o7; __member = "Tags"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Codes") && (object?)__instance is { } __o8) { __owner = __o8; __member = "Codes"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Currency") && (object?)__instance is { } __o9) { __owner = __o9; __member = "Currency"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Site") && (object?)__instance is { } __o10) { __owner = __o10; __member = "Site"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Mobile") && (object?)__instance is { } __o11) { __owner = __o11; __member = "Mobile"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Avatar") && (object?)__instance is { } __o12) { __owner = __o12; __member = "Avatar"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Colour") && (object?)__instance is { } __o13) { __owner = __o13; __member = "Colour"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Slot") && (object?)__instance is { } __o14) { __owner = __o14; __member = "Slot"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Plan") && (object?)__instance is { } __o15) { __owner = __o15; __member = "Plan"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Referrer") && (object?)__instance is { } __o16) { __owner = __o16; __member = "Referrer"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Name") && (object?)__instance is { } __o17) { __owner = __o17; __member = "Name"; return true; }
+        return global::Iodine.Validation.ValidationPathResolution.Fail(out __owner, out __member);
+    }
 }

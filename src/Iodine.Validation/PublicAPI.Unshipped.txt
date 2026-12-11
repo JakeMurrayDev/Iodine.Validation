@@ -346,3 +346,12 @@ static Iodine.Validation.EnumRules.IsEnumName(string? value, System.Type! enumTy
 static Iodine.Validation.EnumRules.IsEnumName<TEnum>(string? value) -> bool
 static Iodine.Validation.EnumRules.IsEnumName<TEnum>(string? value, bool caseSensitive) -> bool
 static Iodine.Validation.ErrorCollector.FromBitmask(ulong mask, Iodine.Validation.ValidationError[]! templates) -> Iodine.Validation.ValidationResult
+Iodine.Validation.IValidationPathResolver<T>
+Iodine.Validation.IValidationPathResolver<T>.TryResolvePath(in T instance, System.ReadOnlySpan<char> path, out object? owner, out string? member) -> bool
+Iodine.Validation.ValidationPathResolution
+static Iodine.Validation.ValidationPathResolution.Fail(out object? owner, out string? member) -> bool
+static Iodine.Validation.ValidationPathResolution.Resolve<T>(Iodine.Validation.IValidationPathResolver<T>! resolver, T value, System.ReadOnlySpan<char> path, out object? owner, out string? member) -> bool
+static Iodine.Validation.ValidationPathResolution.TryGetElement<T>(System.Collections.Generic.IEnumerable<T>! items, int index, out T element) -> bool
+static Iodine.Validation.ValidationPathResolution.TryGetEntry<TKey, TValue>(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<TKey, TValue>>! entries, System.ReadOnlySpan<char> segment, out TValue value) -> bool
+static Iodine.Validation.ValidationPathResolution.TryReadIndex(System.ReadOnlySpan<char> path, out int index, out System.ReadOnlySpan<char> rest) -> bool
+static Iodine.Validation.ValidationPathResolution.TryReadKey(System.ReadOnlySpan<char> path, out System.ReadOnlySpan<char> segment, out System.ReadOnlySpan<char> rest) -> bool

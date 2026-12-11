@@ -8,7 +8,7 @@ namespace Iodine.Validation.Policy.Tests;
 public class XmlDocConventionTests
 {
     private static readonly string[] ShippedAssemblies =
-        ["Iodine.Validation", "Iodine.Validation.AspNetCore", "Iodine.Validation.Testing", "Iodine.Validation.Grpc"];
+        ["Iodine.Validation", "Iodine.Validation.AspNetCore", "Iodine.Validation.Testing", "Iodine.Validation.Grpc", "Iodine.Validation.Blazor"];
 
     [Fact]
     public void Public_api_follows_Microsoft_documentation_conventions()

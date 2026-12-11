@@ -4,7 +4,7 @@ using Iodine.Validation;
 
 namespace Sample;
 
-partial class AccountValidator : global::Iodine.Validation.IAsyncValidator<global::Sample.Account>
+partial class AccountValidator : global::Iodine.Validation.IAsyncValidator<global::Sample.Account>, global::Iodine.Validation.IValidationPathResolver<global::Sample.Account>
 {
     /// <summary>
     /// Specifies the rule sets of the validator. Combine them to apply several at once.
@@ -179,5 +179,26 @@ partial class AccountValidator : global::Iodine.Validation.IAsyncValidator<globa
         string __path = global::Iodine.Validation.ValidationPath.Combine(global::Iodine.Validation.ValidationPath.Index(__collection, __index), __child);
         global::System.Threading.Volatile.Write(ref __cache[__index], __path);
         return __path;
+    }
+
+    bool global::Iodine.Validation.IValidationPathResolver<global::Sample.Account>.TryResolvePath(in global::Sample.Account __instance, global::System.ReadOnlySpan<char> __path, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out object? __owner, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? __member)
+    {
+        if (__path.IsEmpty && (object?)__instance is { } __root)
+        {
+            __owner = __root;
+            __member = "";
+            return true;
+        }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Name") && (object?)__instance is { } __o0) { __owner = __o0; __member = "Name"; return true; }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Email") && (object?)__instance is { } __o1) { __owner = __o1; __member = "Email"; return true; }
+        if (global::System.MemoryExtensions.StartsWith(__path, "Tags[") && __instance.Tags is { } __items2)
+        {
+            if (global::Iodine.Validation.ValidationPathResolution.TryReadIndex(__path.Slice(4), out int __index5, out global::System.ReadOnlySpan<char> __after3))
+            {
+                if (__after3.IsEmpty && (object?)__instance is { } __o6) { __owner = __o6; __member = "Tags"; return true; }
+            }
+        }
+        if (global::System.MemoryExtensions.SequenceEqual(__path, "Email") && (object?)__instance is { } __o7) { __owner = __o7; __member = "Email"; return true; }
+        return global::Iodine.Validation.ValidationPathResolution.Fail(out __owner, out __member);
     }
 }
