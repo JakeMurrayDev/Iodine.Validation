@@ -24,6 +24,7 @@
   </Folder>
   <Folder Name="/site/">
     <Project Path="site/Iodine.Validation.Site/Iodine.Validation.Site.csproj" />
+    <Project Path="site/Iodine.Validation.Site.Export/Iodine.Validation.Site.Export.csproj" />
   </Folder>
   <Folder Name="/docs/">
     <File Path="docs/CONTEXT.md" />

@@ -28,7 +28,10 @@ else
             @((MarkupString)_page.Html)
             @AfterContent
             <footer class="doc-footer">
-                <a class="edit-link" href="@(Content.Navigation.RepositoryUrl + "/blob/master/" + _page.SourcePath)">View this page's source on GitHub</a>
+                <p class="edit-links">
+                    <a class="edit-link" href="@ContentRoutes.MarkdownPath(_page.Route)" target="_top">View as Markdown</a>
+                    <a class="edit-link" href="@(Content.Navigation.RepositoryUrl + "/blob/master/" + _page.SourcePath)">View this page's source on GitHub</a>
+                </p>
                 @if (_previous is not null || _next is not null)
                 {
                     <nav class="pager" aria-label="Pages">

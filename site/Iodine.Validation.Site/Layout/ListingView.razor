@@ -29,6 +29,9 @@
                 }
             </ul>
         }
+        <footer class="doc-footer">
+            <p class="edit-links"><a class="edit-link" href="@MarkdownPath" target="_top">View as Markdown</a></p>
+        </footer>
     </article>
 </div>
 
@@ -38,6 +41,9 @@
 
     [Parameter, EditorRequired]
     public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string MarkdownPath { get; set; } = string.Empty;
 
     [Parameter, EditorRequired]
     public string Lead { get; set; } = string.Empty;

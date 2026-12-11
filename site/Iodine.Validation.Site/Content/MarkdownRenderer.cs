@@ -102,71 +102,11 @@ public static partial class MarkdownRenderer
             return url.TrimStart('/') + fragment;
         }
 
-        string directory = sourcePath.Contains('/', StringComparison.Ordinal) ? sourcePath[..sourcePath.LastIndexOf('/')] : string.Empty;
-        List<string> segments = [.. directory.Split('/', StringSplitOptions.RemoveEmptyEntries)];
-        foreach (string part in url.Split('/'))
-        {
-            if (part == "..")
-            {
-                if (segments.Count > 0)
-                {
-                    segments.RemoveAt(segments.Count - 1);
-                }
-            }
-            else if (part.Length > 0 && part != ".")
-            {
-                segments.Add(part);
-            }
-        }
-
-        string path = string.Join('/', segments);
-        string? route = RouteForRepositoryPath(path);
+        string path = ContentRoutes.ResolveRepositoryPath(url, sourcePath);
+        string? route = ContentRoutes.RouteForRepositoryPath(path);
         return route is null
             ? Navigation.RepositoryUrl + "/blob/master/" + path + fragment
             : route + fragment;
-    }
-
-    public static string? RouteForRepositoryPath(string path)
-    {
-        switch (path)
-        {
-            case "README.md":
-                return "./";
-            case "docs/CONTEXT.md":
-                return "glossary";
-            case "docs/DEFERRED.md":
-                return "deferred";
-            case "docs/benchmarks.md":
-                return "benchmarks";
-            case "docs/adr/README.md":
-            case "docs/adr":
-                return "adr";
-            case "docs/diagnostics":
-                return "diagnostics";
-        }
-
-        if (!path.EndsWith(".md", StringComparison.Ordinal))
-        {
-            return null;
-        }
-
-        string name = path[(path.LastIndexOf('/') + 1)..^3];
-        if (path.StartsWith("docs/adr/", StringComparison.Ordinal))
-        {
-            return "adr/" + name;
-        }
-
-        if (path.StartsWith("docs/diagnostics/", StringComparison.Ordinal))
-        {
-            return "diagnostics/" + name;
-        }
-
-        if (path.StartsWith("site/content/guides/", StringComparison.Ordinal))
-        {
-            return "guides/" + name;
-        }
-
-        return null;
     }
 
     private static string InlineText(ContainerInline? inline)

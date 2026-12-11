@@ -1,1 +1,7 @@
 wwwroot/content/
+wwwroot/guides/
+wwwroot/adr/
+wwwroot/diagnostics/
+wwwroot/*.md
+wwwroot/llms.txt
+wwwroot/llms-full.txt

@@ -56,6 +56,28 @@
   </Target>
 
   <!--
+    The Markdown edition, for agents and other readers that don't run WebAssembly: the exporter
+    (site/Iodine.Validation.Site.Export) writes a .md file at every page's address, llms.txt and llms-full.txt into
+    wwwroot (ignored by git), and fails the build on a link to no page or to a heading its page doesn't have.
+  -->
+  <Target Name="SiteExportMarkdown" AfterTargets="SiteCopyContent" BeforeTargets="ResolveProjectStaticWebAssets;AssignTargetPaths" Condition="'$(DesignTimeBuild)' != 'true'">
+    <MSBuild Projects="$(MSBuildProjectDirectory)/../Iodine.Validation.Site.Export/Iodine.Validation.Site.Export.csproj"
+             Targets="Build"
+             Properties="Configuration=$(Configuration)"
+             RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained;PublishDir;OutputPath;SiteBasePath;_IsPublishing">
+      <Output TaskParameter="TargetOutputs" ItemName="_SiteExporter" />
+    </MSBuild>
+    <PropertyGroup>
+      <_SiteDotnet Condition="'$(DOTNET_HOST_PATH)' != ''">$(DOTNET_HOST_PATH)</_SiteDotnet>
+      <_SiteDotnet Condition="'$(DOTNET_HOST_PATH)' == ''">dotnet</_SiteDotnet>
+    </PropertyGroup>
+    <Exec Command="&quot;$(_SiteDotnet)&quot; &quot;@(_SiteExporter)&quot; &quot;$(MSBuildProjectDirectory)/../..&quot; &quot;$(MSBuildProjectDirectory)/wwwroot&quot;" />
+    <ItemGroup>
+      <Content Include="wwwroot/guides/**/*.md;wwwroot/adr/**/*.md;wwwroot/diagnostics/**/*.md;wwwroot/*.md;wwwroot/llms.txt;wwwroot/llms-full.txt" Exclude="@(Content)" />
+    </ItemGroup>
+  </Target>
+
+  <!--
     GitHub Pages: the base path in index.html, a 404.html that is the app itself (so a deep link boots the app, whose
     router shows the page), and .nojekyll (so _framework is served).
   -->

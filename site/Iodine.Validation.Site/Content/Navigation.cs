@@ -8,7 +8,9 @@ public static class Navigation
 {
     public const string RepositoryUrl = "https://github.com/JakeMurrayDev/Iodine.Validation";
 
-    public const string HeadlessUrl = "https://jakemurraydev.github.io/Iodine.Headless.Blazor/";
+    public const string SiteUrl = "https://jakemurraydev.github.io/Iodine.Validation/";
+
+    public const string HeadlessUrl ="https://jakemurraydev.github.io/Iodine.Headless.Blazor/";
 
     public static IReadOnlyList<NavSection> Sections { get; } =
     [

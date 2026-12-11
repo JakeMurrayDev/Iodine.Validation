@@ -9,6 +9,7 @@ on:
     paths:
       - "site/**"
       - "docs/**"
+      - "README.md"
       - "src/**"
       - "Directory.*.props"
       - ".github/workflows/pages.yml"
@@ -44,6 +45,8 @@ jobs:
           grep -q '<base href="/${{ github.event.repository.name }}/" />' index.html
           test -s content/adr/index.txt && test -s content/diagnostics/index.txt
           ls content/guides/*.md > /dev/null
+          test -s llms.txt && test -s llms-full.txt && test -s index.md
+          test -s guides/introduction.md && test -s adr/0001-rules-are-a-compile-time-spec.md && test -s diagnostics/IODINE0001.md
       - uses: actions/upload-pages-artifact@v3
         with:
           path: artifacts/site/wwwroot
