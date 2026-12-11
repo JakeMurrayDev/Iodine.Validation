@@ -43,6 +43,7 @@ internal static class ChainParser
         var drafts = new List<Draft>();
         bool sawRule = false;
         string? displayName = null;
+        string? path = null;
         bool stop = true;
         bool includeValue = context.Settings.IncludeValues;
         CaseSwitchParser? cases = null;
@@ -124,6 +125,10 @@ internal static class ChainParser
                     displayName = ConstantString(context, call) ?? displayName;
                     break;
 
+                case "WithPath":
+                    path = ConstantString(context, call) ?? path;
+                    break;
+
                 case "Cascade":
                     stop = ConstantEnum(context, call, CascadeNames) is not { } mode ? stop : mode == 0;
                     break;
@@ -166,6 +171,7 @@ internal static class ChainParser
             }
         }
 
+        string chainDisplayName = displayName ?? DefaultDisplayName(selector, path);
         var rules = ImmutableArray.CreateBuilder<RuleCallModel>();
         foreach (Draft draft in drafts)
         {
@@ -182,7 +188,7 @@ internal static class ChainParser
                 string code = draft.WithCode ?? draft.RuleCode ?? draft.MethodName!;
                 var descriptor = new DescriptorModel(
                     code,
-                    displayName ?? selector.DisplayName,
+                    chainDisplayName,
                     selector.MemberPath,
                     draft.WithMessage ?? draft.RuleMessage ?? DefaultTemplate,
                     draft.Severity,
@@ -205,13 +211,14 @@ internal static class ChainParser
             forEach,
             forEach ? Classify(selector.Type, values) : CollectionKind.None,
             element?.ToDisplayString(Symbols.FullyQualifiedNullable),
-            selector.Path,
+            path ?? selector.Path,
             conditions.Count == 0 ? null : string.Join(" && ", conditions),
             stop,
             includeValue,
             new EquatableArray<RuleCallModel>(rules.ToImmutable()),
             evenIfInvalid is not null,
             maxDegree,
+            path is null ? PathNames.FromMembers(selector.MemberPath) : PathNames.FromPath(path),
             selector.OwnerExpression,
             selector.Member.Name);
 
@@ -452,7 +459,12 @@ internal static class ChainParser
         return null;
     }
 
-    private static bool IsChainOption(string name) => name is "WithName" or "Cascade" or "IncludeValue";
+    private static bool IsChainOption(string name) => name is "WithName" or "WithPath" or "Cascade" or "IncludeValue";
+
+    private static string DefaultDisplayName(Selector selector, string? path) =>
+        path is null
+            ? selector.DisplayName
+            : Symbols.NamedString(Symbols.Attribute(selector.Member, Symbols.Display), "Name") ?? PathNames.LastSegment(path) ?? selector.DisplayName;
 
     private static EquatableArray<string> Keys(string member, string type, string code) =>
         new([member + "_" + code + "_Error", type + "_" + code + "_Error", code + "_Error"]);

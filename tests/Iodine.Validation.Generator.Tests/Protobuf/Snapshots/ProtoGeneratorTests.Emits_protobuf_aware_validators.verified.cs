@@ -77,6 +77,20 @@ partial class LineValidator : global::Iodine.Validation.IValidator<global::Iodin
     }
 
     /// <summary>
+    /// Provides the paths of the issues the validator reports, following its path naming, so code can look issues up without building strings.
+    /// </summary>
+    /// <remarks>
+    /// Paths of a nested validator are in that validator's <c>Paths</c>; join them to a constant here with <c>.</c>, or to an element path with the <c>At</c> method of the collection.
+    /// </remarks>
+    public static class Paths
+    {
+        /// <summary>
+        /// The path <c>sku</c>.
+        /// </summary>
+        public const string Sku = "sku";
+    }
+
+    /// <summary>
     /// Gets the shared instance of the validator.
     /// </summary>
     public static LineValidator Instance { get; } = new();
@@ -214,6 +228,99 @@ partial class OrderValidator : global::Iodine.Validation.IValidator<global::Iodi
         /// The rules declared outside any rule set.
         /// </summary>
         Default = 1,
+    }
+
+    /// <summary>
+    /// Provides the paths of the issues the validator reports, following its path naming, so code can look issues up without building strings.
+    /// </summary>
+    /// <remarks>
+    /// Paths of a nested validator are in that validator's <c>Paths</c>; join them to a constant here with <c>.</c>, or to an element path with the <c>At</c> method of the collection.
+    /// </remarks>
+    public static class Paths
+    {
+        /// <summary>
+        /// The path <c>customer_note</c>.
+        /// </summary>
+        public const string CustomerNote = "customer_note";
+
+        /// <summary>
+        /// The path <c>priority</c>.
+        /// </summary>
+        public const string Priority = "priority";
+
+        /// <summary>
+        /// The path <c>lines</c>.
+        /// </summary>
+        public const string Lines = "lines";
+
+        /// <summary>
+        /// Builds the path of an element of <c>lines</c>, such as <c>lines[2]</c>. Allocates the path.
+        /// </summary>
+        /// <param name="index">The index of the element.</param>
+        /// <returns>The path of the element.</returns>
+        public static string LinesAt(int index) => global::Iodine.Validation.ValidationPath.Index("lines", index);
+
+        /// <summary>
+        /// Builds a path inside an element of <c>lines</c>, such as <c>lines[2].Name</c>. Allocates the path.
+        /// </summary>
+        /// <param name="index">The index of the element.</param>
+        /// <param name="path">The path inside the element, such as a constant of the element validator's <c>Paths</c>.</param>
+        /// <returns>The path inside the element.</returns>
+        public static string LinesAt(int index, string path) => global::Iodine.Validation.ValidationPath.Combine(global::Iodine.Validation.ValidationPath.Index("lines", index), path);
+
+        /// <summary>
+        /// The path <c>labels</c>.
+        /// </summary>
+        public const string Labels = "labels";
+
+        /// <summary>
+        /// Builds the path of an entry of <c>labels</c>, such as <c>labels["key"]</c>. Allocates the path.
+        /// </summary>
+        /// <typeparam name="TKey">The type of the key.</typeparam>
+        /// <param name="key">The key of the entry.</param>
+        /// <returns>The path of the entry.</returns>
+        public static string LabelsAt<TKey>(TKey key) where TKey : notnull => global::Iodine.Validation.ValidationPath.Key("labels", key);
+
+        /// <summary>
+        /// Builds a path inside an entry of <c>labels</c>, such as <c>labels["key"].Name</c>. Allocates the path.
+        /// </summary>
+        /// <typeparam name="TKey">The type of the key.</typeparam>
+        /// <param name="key">The key of the entry.</param>
+        /// <param name="path">The path inside the entry, such as a constant of the value validator's <c>Paths</c>.</param>
+        /// <returns>The path inside the entry.</returns>
+        public static string LabelsAt<TKey>(TKey key, string path) where TKey : notnull => global::Iodine.Validation.ValidationPath.Combine(global::Iodine.Validation.ValidationPath.Key("labels", key), path);
+
+        /// <summary>
+        /// The path <c>lines_by_sku</c>.
+        /// </summary>
+        public const string LinesBySku = "lines_by_sku";
+
+        /// <summary>
+        /// Builds the path of an entry of <c>lines_by_sku</c>, such as <c>lines_by_sku["key"]</c>. Allocates the path.
+        /// </summary>
+        /// <typeparam name="TKey">The type of the key.</typeparam>
+        /// <param name="key">The key of the entry.</param>
+        /// <returns>The path of the entry.</returns>
+        public static string LinesBySkuAt<TKey>(TKey key) where TKey : notnull => global::Iodine.Validation.ValidationPath.Key("lines_by_sku", key);
+
+        /// <summary>
+        /// Builds a path inside an entry of <c>lines_by_sku</c>, such as <c>lines_by_sku["key"].Name</c>. Allocates the path.
+        /// </summary>
+        /// <typeparam name="TKey">The type of the key.</typeparam>
+        /// <param name="key">The key of the entry.</param>
+        /// <param name="path">The path inside the entry, such as a constant of the value validator's <c>Paths</c>.</param>
+        /// <returns>The path inside the entry.</returns>
+        public static string LinesBySkuAt<TKey>(TKey key, string path) where TKey : notnull => global::Iodine.Validation.ValidationPath.Combine(global::Iodine.Validation.ValidationPath.Key("lines_by_sku", key), path);
+
+        /// <summary>
+        /// The path <c>card.card_number</c>.
+        /// </summary>
+        public const string Card_CardNumber = "card.card_number";
+
+        /// <summary>
+        /// The path <c>voucher_code</c>.
+        /// </summary>
+        public const string VoucherCode = "voucher_code";
     }
 
     /// <summary>

@@ -29,6 +29,120 @@ partial class CustomerValidator : global::Iodine.Validation.IValidator<global::S
     }
 
     /// <summary>
+    /// Provides the paths of the issues the validator reports, following its path naming, so code can look issues up without building strings.
+    /// </summary>
+    /// <remarks>
+    /// Paths of a nested validator are in that validator's <c>Paths</c>; join them to a constant here with <c>.</c>, or to an element path with the <c>At</c> method of the collection.
+    /// </remarks>
+    public static class Paths
+    {
+        /// <summary>
+        /// The path <c>Name</c>.
+        /// </summary>
+        public const string Name = "Name";
+
+        /// <summary>
+        /// The path <c>Age</c>.
+        /// </summary>
+        public const string Age = "Age";
+
+        /// <summary>
+        /// The path <c>Address.City</c>.
+        /// </summary>
+        public const string Address_City = "Address.City";
+
+        /// <summary>
+        /// The path <c>Address</c>.
+        /// </summary>
+        public const string Address = "Address";
+
+        /// <summary>
+        /// The path <c>Lines</c>.
+        /// </summary>
+        public const string Lines = "Lines";
+
+        /// <summary>
+        /// Builds the path of an element of <c>Lines</c>, such as <c>Lines[2]</c>. Allocates the path.
+        /// </summary>
+        /// <param name="index">The index of the element.</param>
+        /// <returns>The path of the element.</returns>
+        public static string LinesAt(int index) => global::Iodine.Validation.ValidationPath.Index("Lines", index);
+
+        /// <summary>
+        /// Builds a path inside an element of <c>Lines</c>, such as <c>Lines[2].Name</c>. Allocates the path.
+        /// </summary>
+        /// <param name="index">The index of the element.</param>
+        /// <param name="path">The path inside the element, such as a constant of the element validator's <c>Paths</c>.</param>
+        /// <returns>The path inside the element.</returns>
+        public static string LinesAt(int index, string path) => global::Iodine.Validation.ValidationPath.Combine(global::Iodine.Validation.ValidationPath.Index("Lines", index), path);
+
+        /// <summary>
+        /// The path <c>Tags</c>.
+        /// </summary>
+        public const string Tags = "Tags";
+
+        /// <summary>
+        /// Builds the path of an element of <c>Tags</c>, such as <c>Tags[2]</c>. Allocates the path.
+        /// </summary>
+        /// <param name="index">The index of the element.</param>
+        /// <returns>The path of the element.</returns>
+        public static string TagsAt(int index) => global::Iodine.Validation.ValidationPath.Index("Tags", index);
+
+        /// <summary>
+        /// Builds a path inside an element of <c>Tags</c>, such as <c>Tags[2].Name</c>. Allocates the path.
+        /// </summary>
+        /// <param name="index">The index of the element.</param>
+        /// <param name="path">The path inside the element, such as a constant of the element validator's <c>Paths</c>.</param>
+        /// <returns>The path inside the element.</returns>
+        public static string TagsAt(int index, string path) => global::Iodine.Validation.ValidationPath.Combine(global::Iodine.Validation.ValidationPath.Index("Tags", index), path);
+
+        /// <summary>
+        /// The path <c>Scores</c>.
+        /// </summary>
+        public const string Scores = "Scores";
+
+        /// <summary>
+        /// Builds the path of an element of <c>Scores</c>, such as <c>Scores[2]</c>. Allocates the path.
+        /// </summary>
+        /// <param name="index">The index of the element.</param>
+        /// <returns>The path of the element.</returns>
+        public static string ScoresAt(int index) => global::Iodine.Validation.ValidationPath.Index("Scores", index);
+
+        /// <summary>
+        /// Builds a path inside an element of <c>Scores</c>, such as <c>Scores[2].Name</c>. Allocates the path.
+        /// </summary>
+        /// <param name="index">The index of the element.</param>
+        /// <param name="path">The path inside the element, such as a constant of the element validator's <c>Paths</c>.</param>
+        /// <returns>The path inside the element.</returns>
+        public static string ScoresAt(int index, string path) => global::Iodine.Validation.ValidationPath.Combine(global::Iodine.Validation.ValidationPath.Index("Scores", index), path);
+
+        /// <summary>
+        /// The path <c>Notes</c>.
+        /// </summary>
+        public const string Notes = "Notes";
+
+        /// <summary>
+        /// Builds the path of an element of <c>Notes</c>, such as <c>Notes[2]</c>. Allocates the path.
+        /// </summary>
+        /// <param name="index">The index of the element.</param>
+        /// <returns>The path of the element.</returns>
+        public static string NotesAt(int index) => global::Iodine.Validation.ValidationPath.Index("Notes", index);
+
+        /// <summary>
+        /// Builds a path inside an element of <c>Notes</c>, such as <c>Notes[2].Name</c>. Allocates the path.
+        /// </summary>
+        /// <param name="index">The index of the element.</param>
+        /// <param name="path">The path inside the element, such as a constant of the element validator's <c>Paths</c>.</param>
+        /// <returns>The path inside the element.</returns>
+        public static string NotesAt(int index, string path) => global::Iodine.Validation.ValidationPath.Combine(global::Iodine.Validation.ValidationPath.Index("Notes", index), path);
+
+        /// <summary>
+        /// The path <c>Vat</c>.
+        /// </summary>
+        public const string Vat = "Vat";
+    }
+
+    /// <summary>
     /// Gets the shared instance of the validator.
     /// </summary>
     public static CustomerValidator Instance { get; } = new();

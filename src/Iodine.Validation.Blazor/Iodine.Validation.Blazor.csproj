@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
   <!--
-    <Validator> for Blazor forms (ADR 0036): EditForm on every target; Iodine.Headless.Blazor's Form on net11.0, through its
+    <Validator> for Blazor forms (ADR 0040): EditForm on every target; Iodine.Headless.Blazor's Form on net11.0, through its
     external-validator host (Headless ADR 19). References Components, not the ASP.NET Core framework, so it runs on WebAssembly.
   -->
   <PropertyGroup>

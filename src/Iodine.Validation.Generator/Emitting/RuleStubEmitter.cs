@@ -88,7 +88,7 @@ internal static class RuleStubEmitter
         w.Line("[global::Iodine.Validation.RuleStub(typeof(" + rule.ContainingType + "), " + CodeWriter.Literal(rule.MethodName) + ")]");
 
         IEnumerable<string> parameterList = parameters.Select(p =>
-            (selectors ? "global::System.Func<" + model + ", " + p.Type + ">" : p.Type) + " " + Identifier(p.Name));
+            (selectors ? "global::System.Func<" + model + ", " + p.Type + ">" : p.Type) + " " + CodeWriter.Identifier(p.Name));
         w.Line(
             (rule.IsPublic ? "public" : "internal") + " static " + builderType + " " + rule.MethodName
             + "<" + string.Join(", ", typeParameters.Insert(0, model)) + ">"
@@ -112,7 +112,4 @@ internal static class RuleStubEmitter
 
         return candidate;
     }
-
-    private static string Identifier(string name) =>
-        SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None ? name : "@" + name;
 }

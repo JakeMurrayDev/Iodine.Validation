@@ -19,6 +19,45 @@ partial class AccountValidator : global::Iodine.Validation.IAsyncValidator<globa
     }
 
     /// <summary>
+    /// Provides the paths of the issues the validator reports, following its path naming, so code can look issues up without building strings.
+    /// </summary>
+    /// <remarks>
+    /// Paths of a nested validator are in that validator's <c>Paths</c>; join them to a constant here with <c>.</c>, or to an element path with the <c>At</c> method of the collection.
+    /// </remarks>
+    public static class Paths
+    {
+        /// <summary>
+        /// The path <c>Name</c>.
+        /// </summary>
+        public const string Name = "Name";
+
+        /// <summary>
+        /// The path <c>Email</c>.
+        /// </summary>
+        public const string Email = "Email";
+
+        /// <summary>
+        /// The path <c>Tags</c>.
+        /// </summary>
+        public const string Tags = "Tags";
+
+        /// <summary>
+        /// Builds the path of an element of <c>Tags</c>, such as <c>Tags[2]</c>. Allocates the path.
+        /// </summary>
+        /// <param name="index">The index of the element.</param>
+        /// <returns>The path of the element.</returns>
+        public static string TagsAt(int index) => global::Iodine.Validation.ValidationPath.Index("Tags", index);
+
+        /// <summary>
+        /// Builds a path inside an element of <c>Tags</c>, such as <c>Tags[2].Name</c>. Allocates the path.
+        /// </summary>
+        /// <param name="index">The index of the element.</param>
+        /// <param name="path">The path inside the element, such as a constant of the element validator's <c>Paths</c>.</param>
+        /// <returns>The path inside the element.</returns>
+        public static string TagsAt(int index, string path) => global::Iodine.Validation.ValidationPath.Combine(global::Iodine.Validation.ValidationPath.Index("Tags", index), path);
+    }
+
+    /// <summary>
     /// Gets the shared instance of the validator.
     /// </summary>
     public static AccountValidator Instance { get; } = new();

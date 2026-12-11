@@ -132,7 +132,7 @@ internal static class DiagnosticDescriptors
         "IODINE0044",
         "Modifier argument must be a constant",
         "The argument of '{0}' must be a constant",
-        "WithMessage, WithCode, WithSeverity, WithName and Cascade are baked into generated code, so their arguments must be constants.");
+        "WithMessage, WithCode, WithSeverity, WithName, WithPath and Cascade are baked into generated code, so their arguments must be constants.");
 
     public static readonly DiagnosticDescriptor ModifierWithoutRule = Error(
         "IODINE0045",

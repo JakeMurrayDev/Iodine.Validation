@@ -68,13 +68,13 @@ internal static class Selectors
                 return null;
             }
 
-            presence = nullableValue ? presence : ProtoSymbols.PresenceProperty(member) is { } has ? expressionText + "." + has : null;
+            presence = nullableValue ? presence : ProtoSymbols.PresenceProperty(member) is { } has ? expressionText + "." + CodeWriter.Identifier(has) : null;
             if (!nullableValue)
             {
                 owner = expressionText;
             }
 
-            expressionText += "." + names[i];
+            expressionText += "." + CodeWriter.Identifier(names[i]);
             type = Symbols.MemberType(member);
             if (!nullableValue)
             {

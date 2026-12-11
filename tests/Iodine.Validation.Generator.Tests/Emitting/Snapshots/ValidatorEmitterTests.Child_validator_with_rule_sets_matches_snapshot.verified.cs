@@ -24,6 +24,25 @@ partial class LineValidator : global::Iodine.Validation.IValidator<global::Sampl
     }
 
     /// <summary>
+    /// Provides the paths of the issues the validator reports, following its path naming, so code can look issues up without building strings.
+    /// </summary>
+    /// <remarks>
+    /// Paths of a nested validator are in that validator's <c>Paths</c>; join them to a constant here with <c>.</c>, or to an element path with the <c>At</c> method of the collection.
+    /// </remarks>
+    public static class Paths
+    {
+        /// <summary>
+        /// The path <c>Sku</c>.
+        /// </summary>
+        public const string Sku = "Sku";
+
+        /// <summary>
+        /// The path <c>Qty</c>.
+        /// </summary>
+        public const string Qty = "Qty";
+    }
+
+    /// <summary>
     /// Gets the shared instance of the validator.
     /// </summary>
     public static LineValidator Instance { get; } = new();

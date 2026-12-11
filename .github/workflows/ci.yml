@@ -36,7 +36,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-          # The .NET 10 runtime runs the net10.0 half of the Blazor tests (ADR 0036).
+          # The .NET 10 runtime runs the net10.0 half of the Blazor tests (ADR 0040).
           dotnet-version: 10.0.x
       - run: dotnet restore
       - run: dotnet build -c Release --no-restore

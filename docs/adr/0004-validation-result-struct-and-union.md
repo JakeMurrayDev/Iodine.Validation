@@ -1,6 +1,6 @@
 # 0004. ValidationResult: zero-allocation struct, non-boxing union on .NET 11
 
-- Status: Accepted (amended by ADR 0007 for error shape, ADR 0009 for severity)
+- Status: Accepted (amended by ADR 0007 for error shape, ADR 0009 for severity, ADR 0036 for equality)
 - Date: 2026-12-05
 
 ## Context

@@ -117,6 +117,7 @@ internal sealed record ChainModel(
     EquatableArray<RuleCallModel> Rules,
     bool EvenIfInvalid = false,
     int MaxDegree = 0,
+    string PathName = "",
     string? OwnerExpression = null,
     string? MemberName = null);
 

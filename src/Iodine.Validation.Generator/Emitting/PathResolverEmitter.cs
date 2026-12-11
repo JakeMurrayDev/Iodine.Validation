@@ -6,7 +6,7 @@ namespace Iodine.Validation.Generator;
 
 /// <summary>
 /// Emits a validator's <c>IValidationPathResolver&lt;T&gt;</c> implementation: the walk from an issue's path back to the
-/// object and member it was reported on (ADR 0036).
+/// object and member it was reported on (ADR 0040).
 /// </summary>
 /// <remarks>
 /// The walk mirrors how paths are built. A chain's own issues have the chain's path; a nested validator's issues are

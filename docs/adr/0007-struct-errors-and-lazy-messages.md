@@ -1,6 +1,6 @@
 # 0007. Struct errors referencing per-rule descriptors; lazy, localizable messages
 
-- Status: Accepted (amends the error shape sketched in ADR 0004)
+- Status: Accepted (amends the error shape sketched in ADR 0004; amended by ADR 0036 for equality, ADR 0037 for message caching)
 - Date: 2026-12-05
 
 ## Context

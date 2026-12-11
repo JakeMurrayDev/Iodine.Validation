@@ -23,6 +23,11 @@ public class PathResolverTests
             public int Quantity { get; set; }
         }
 
+        public sealed class Field
+        {
+            public string? Value { get; set; }
+        }
+
         public sealed class Order
         {
             public string? CustomerName { get; set; }
@@ -31,6 +36,9 @@ public class PathResolverTests
             public string[]? Tags { get; set; }
             public Dictionary<string, Line>? ByCode { get; set; }
             public int? Priority { get; set; }
+            public Field? Email { get; set; }
+            public string[]? Notes { get; set; }
+            public string? @event { get; set; }
         }
 
         [Validator(PathNaming = PathNaming.CamelCase)]
@@ -60,6 +68,9 @@ public class PathResolverTests
                 r.RuleForEach(x => x.Tags!).MaximumLength(3);
                 r.RuleForEachValue(x => x.ByCode).SetValidator<LineValidator>();
                 r.RuleFor(x => x.Priority!.Value).LessThan(10);
+                r.RuleFor(x => x.Email!.Value).NotEmpty().WithPath("contact.email");
+                r.RuleForEach(x => x.Notes!).NotEmpty().WithPath("remarks");
+                r.RuleFor(x => x.@event).NotEmpty();
             }
         }
 
@@ -70,6 +81,7 @@ public class PathResolverTests
                 var shipping = new Address();
                 var second = new Line { Sku = "", Quantity = 0 };
                 var coded = new Line { Sku = "A", Quantity = 0 };
+                var email = new Field { Value = "" };
                 var order = new Order
                 {
                     CustomerName = "",
@@ -78,6 +90,9 @@ public class PathResolverTests
                     Tags = ["ok", "toolong"],
                     ByCode = new Dictionary<string, Line> { ["x\"y"] = coded },
                     Priority = 11,
+                    Email = email,
+                    Notes = [""],
+                    @event = "",
                 };
 
                 ValidationResult result = OrderValidator.Instance.Validate(order);
@@ -85,16 +100,16 @@ public class PathResolverTests
                 var output = new List<string>();
                 foreach (ValidationError error in result.Errors)
                 {
-                    output.Add(error.Path + " => " + Describe(resolver, order, error.Path, shipping, second, coded));
+                    output.Add(error.Path + " => " + Describe(resolver, order, error.Path, shipping, second, coded, email));
                 }
 
-                output.Add("<root> => " + Describe(resolver, order, "", shipping, second, coded));
-                output.Add("lines[9].sku => " + Describe(resolver, order, "lines[9].sku", shipping, second, coded));
-                output.Add("unknown => " + Describe(resolver, order, "unknown", shipping, second, coded));
+                output.Add("<root> => " + Describe(resolver, order, "", shipping, second, coded, email));
+                output.Add("lines[9].sku => " + Describe(resolver, order, "lines[9].sku", shipping, second, coded, email));
+                output.Add("unknown => " + Describe(resolver, order, "unknown", shipping, second, coded, email));
                 return [.. output];
             }
 
-            private static string Describe(IValidationPathResolver<Order> resolver, Order order, string path, Address shipping, Line second, Line coded)
+            private static string Describe(IValidationPathResolver<Order> resolver, Order order, string path, Address shipping, Line second, Line coded, Field email)
             {
                 if (!resolver.TryResolvePath(order, path, out object? owner, out string? member))
                 {
@@ -105,6 +120,7 @@ public class PathResolverTests
                     : ReferenceEquals(owner, shipping) ? "shipping"
                     : ReferenceEquals(owner, second) ? "second"
                     : ReferenceEquals(owner, coded) ? "coded"
+                    : ReferenceEquals(owner, email) ? "email"
                     : owner.GetType().Name;
                 return name + "." + member;
             }
@@ -131,6 +147,9 @@ public class PathResolverTests
             "tags[1] => order.Tags",
             "byCode[\"x\\\"y\"].quantity => coded.Quantity",
             "priority => order.Priority",
+            "contact.email => email.Value",
+            "remarks[0] => order.Notes",
+            "event => order.event",
             "<root> => order.",
             "lines[9].sku => unresolved",
             "unknown => unresolved");

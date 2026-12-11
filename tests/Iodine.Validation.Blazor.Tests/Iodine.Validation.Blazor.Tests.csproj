@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
-  <!-- <Validator> in Blazor's EditForm and in Iodine.Headless.Blazor's Form, rendered with bUnit (ADR 0036). -->
+  <!-- <Validator> in Blazor's EditForm and in Iodine.Headless.Blazor's Form, rendered with bUnit (ADR 0040). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <!-- Both targets of the package: EditForm on each, Headless's Form only on net11.0. -->

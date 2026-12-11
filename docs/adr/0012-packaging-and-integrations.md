@@ -12,7 +12,7 @@
 | `Iodine.Validation.Testing` | Test assertions (ADR 0022). |
 | later: `Iodine.Validation.Mvc` | `IModelValidatorProvider` for MVC/Razor Pages. |
 | later: `Iodine.Validation.Grpc` | See ADR 0021, 0035. |
-| later: `Iodine.Validation.Blazor` | `<Validator>` for `EditForm` and Iodine.Headless.Blazor's `Form`. See ADR 0036. |
+| later: `Iodine.Validation.Blazor` | `<Validator>` for `EditForm` and Iodine.Headless.Blazor's `Form`. See ADR 0040. |
 
 The generator inspects compilation references:
 - `Microsoft.Extensions.DependencyInjection.Abstractions` ⇒ emit `AddIodineValidators()`.

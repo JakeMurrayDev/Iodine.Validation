@@ -346,6 +346,49 @@ static Iodine.Validation.EnumRules.IsEnumName(string? value, System.Type! enumTy
 static Iodine.Validation.EnumRules.IsEnumName<TEnum>(string? value) -> bool
 static Iodine.Validation.EnumRules.IsEnumName<TEnum>(string? value, bool caseSensitive) -> bool
 static Iodine.Validation.ErrorCollector.FromBitmask(ulong mask, Iodine.Validation.ValidationError[]! templates) -> Iodine.Validation.ValidationResult
+Iodine.Validation.IRuleBuilder<T, TProperty>.WithPath(string! path) -> Iodine.Validation.IRuleBuilder<T, TProperty>!
+Iodine.Validation.PathErrorEnumerator
+Iodine.Validation.PathErrorEnumerator.Current.get -> Iodine.Validation.ValidationError
+Iodine.Validation.PathErrorEnumerator.GetEnumerator() -> Iodine.Validation.PathErrorEnumerator
+Iodine.Validation.PathErrorEnumerator.MoveNext() -> bool
+Iodine.Validation.PathErrorEnumerator.PathErrorEnumerator() -> void
+Iodine.Validation.RuleArg.Equals(Iodine.Validation.RuleArg other) -> bool
+Iodine.Validation.Valid.Equals(Iodine.Validation.Valid other) -> bool
+Iodine.Validation.Validated<T>.Equals(Iodine.Validation.Validated<T> other) -> bool
+Iodine.Validation.ValidationError.Equals(Iodine.Validation.ValidationError other) -> bool
+Iodine.Validation.ValidationError.TryFormatMessage(System.Span<char> destination, out int charsWritten, Iodine.Validation.IValidationMessageFormatter? formatter = null, System.Globalization.CultureInfo? culture = null) -> bool
+Iodine.Validation.ValidationResult.Equals(Iodine.Validation.ValidationResult other) -> bool
+Iodine.Validation.ValidationResult.ErrorsFor(string! path) -> Iodine.Validation.PathErrorEnumerator
+Iodine.Validation.ValidationResult.HasErrors(string! path) -> bool
+Iodine.Validation.ValidationResult.TryGetFirst(string! path, out Iodine.Validation.ValidationError error) -> bool
+Iodine.Validation.ValidationResult<T>.Equals(Iodine.Validation.ValidationResult<T> other) -> bool
+Iodine.Validation.ValidationResult<T>.ErrorsFor(string! path) -> Iodine.Validation.PathErrorEnumerator
+Iodine.Validation.ValidationResult<T>.HasErrors(string! path) -> bool
+Iodine.Validation.ValidationResult<T>.TryGetFirst(string! path, out Iodine.Validation.ValidationError error) -> bool
+override Iodine.Validation.RuleArg.Equals(object? obj) -> bool
+override Iodine.Validation.RuleArg.GetHashCode() -> int
+override Iodine.Validation.Valid.Equals(object? obj) -> bool
+override Iodine.Validation.Valid.GetHashCode() -> int
+override Iodine.Validation.Validated<T>.Equals(object? obj) -> bool
+override Iodine.Validation.Validated<T>.GetHashCode() -> int
+override Iodine.Validation.ValidationError.Equals(object? obj) -> bool
+override Iodine.Validation.ValidationError.GetHashCode() -> int
+override Iodine.Validation.ValidationResult.Equals(object? obj) -> bool
+override Iodine.Validation.ValidationResult.GetHashCode() -> int
+override Iodine.Validation.ValidationResult<T>.Equals(object? obj) -> bool
+override Iodine.Validation.ValidationResult<T>.GetHashCode() -> int
+static Iodine.Validation.RuleArg.operator !=(Iodine.Validation.RuleArg left, Iodine.Validation.RuleArg right) -> bool
+static Iodine.Validation.RuleArg.operator ==(Iodine.Validation.RuleArg left, Iodine.Validation.RuleArg right) -> bool
+static Iodine.Validation.Valid.operator !=(Iodine.Validation.Valid left, Iodine.Validation.Valid right) -> bool
+static Iodine.Validation.Valid.operator ==(Iodine.Validation.Valid left, Iodine.Validation.Valid right) -> bool
+static Iodine.Validation.Validated<T>.operator !=(Iodine.Validation.Validated<T> left, Iodine.Validation.Validated<T> right) -> bool
+static Iodine.Validation.Validated<T>.operator ==(Iodine.Validation.Validated<T> left, Iodine.Validation.Validated<T> right) -> bool
+static Iodine.Validation.ValidationError.operator !=(Iodine.Validation.ValidationError left, Iodine.Validation.ValidationError right) -> bool
+static Iodine.Validation.ValidationError.operator ==(Iodine.Validation.ValidationError left, Iodine.Validation.ValidationError right) -> bool
+static Iodine.Validation.ValidationResult.operator !=(Iodine.Validation.ValidationResult left, Iodine.Validation.ValidationResult right) -> bool
+static Iodine.Validation.ValidationResult.operator ==(Iodine.Validation.ValidationResult left, Iodine.Validation.ValidationResult right) -> bool
+static Iodine.Validation.ValidationResult<T>.operator !=(Iodine.Validation.ValidationResult<T> left, Iodine.Validation.ValidationResult<T> right) -> bool
+static Iodine.Validation.ValidationResult<T>.operator ==(Iodine.Validation.ValidationResult<T> left, Iodine.Validation.ValidationResult<T> right) -> bool
 Iodine.Validation.IValidationPathResolver<T>
 Iodine.Validation.IValidationPathResolver<T>.TryResolvePath(in T instance, System.ReadOnlySpan<char> path, out object? owner, out string? member) -> bool
 Iodine.Validation.ValidationPathResolution

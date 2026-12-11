@@ -51,6 +51,100 @@ partial class SignUpValidator : global::Iodine.Validation.IValidator<global::Sam
     }
 
     /// <summary>
+    /// Provides the paths of the issues the validator reports, following its path naming, so code can look issues up without building strings.
+    /// </summary>
+    /// <remarks>
+    /// Paths of a nested validator are in that validator's <c>Paths</c>; join them to a constant here with <c>.</c>, or to an element path with the <c>At</c> method of the collection.
+    /// </remarks>
+    public static class Paths
+    {
+        /// <summary>
+        /// The path <c>Name</c>.
+        /// </summary>
+        public const string Name = "Name";
+
+        /// <summary>
+        /// The path <c>Email</c>.
+        /// </summary>
+        public const string Email = "Email";
+
+        /// <summary>
+        /// The path <c>ConfirmEmail</c>.
+        /// </summary>
+        public const string ConfirmEmail = "ConfirmEmail";
+
+        /// <summary>
+        /// The path <c>Age</c>.
+        /// </summary>
+        public const string Age = "Age";
+
+        /// <summary>
+        /// The path <c>Deposit</c>.
+        /// </summary>
+        public const string Deposit = "Deposit";
+
+        /// <summary>
+        /// The path <c>Start</c>.
+        /// </summary>
+        public const string Start = "Start";
+
+        /// <summary>
+        /// The path <c>Score</c>.
+        /// </summary>
+        public const string Score = "Score";
+
+        /// <summary>
+        /// The path <c>Tags</c>.
+        /// </summary>
+        public const string Tags = "Tags";
+
+        /// <summary>
+        /// The path <c>Codes</c>.
+        /// </summary>
+        public const string Codes = "Codes";
+
+        /// <summary>
+        /// The path <c>Currency</c>.
+        /// </summary>
+        public const string Currency = "Currency";
+
+        /// <summary>
+        /// The path <c>Site</c>.
+        /// </summary>
+        public const string Site = "Site";
+
+        /// <summary>
+        /// The path <c>Mobile</c>.
+        /// </summary>
+        public const string Mobile = "Mobile";
+
+        /// <summary>
+        /// The path <c>Avatar</c>.
+        /// </summary>
+        public const string Avatar = "Avatar";
+
+        /// <summary>
+        /// The path <c>Colour</c>.
+        /// </summary>
+        public const string Colour = "Colour";
+
+        /// <summary>
+        /// The path <c>Slot</c>.
+        /// </summary>
+        public const string Slot = "Slot";
+
+        /// <summary>
+        /// The path <c>Plan</c>.
+        /// </summary>
+        public const string Plan = "Plan";
+
+        /// <summary>
+        /// The path <c>Referrer</c>.
+        /// </summary>
+        public const string Referrer = "Referrer";
+    }
+
+    /// <summary>
     /// Gets the shared instance of the validator.
     /// </summary>
     public static SignUpValidator Instance { get; } = new();

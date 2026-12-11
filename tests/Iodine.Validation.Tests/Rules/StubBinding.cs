@@ -33,6 +33,8 @@ internal static class StubBinding
 
         public IRuleBuilder<Order, TProperty> WithName(string displayName) => this;
 
+        public IRuleBuilder<Order, TProperty> WithPath(string path) => this;
+
         public IRuleBuilder<Order, TProperty> Cascade(Cascade mode) => this;
 
         public IRuleBuilder<Order, TProperty> IncludeValue() => this;
