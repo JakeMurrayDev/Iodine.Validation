@@ -5,7 +5,7 @@
 <div class="home">
     <section class="hero">
         <div class="hero-text">
-            <p class="eyebrow">0.1.0-alpha · .NET 10 and .NET 11 · MIT</p>
+            <p class="eyebrow">1.0.0-rc.1 · .NET 10 and .NET 11 · MIT</p>
             <h1>Validation that compiles to the code you would write by hand.</h1>
             <p class="hero-lead">
                 Iodine.Validation reads your rules at build time and generates plain C#. No reflection, no expression trees,
@@ -124,7 +124,7 @@
     private static readonly (string Question, string Answer)[] Faq =
     [
         ("Can I install it from NuGet?",
-            "Not yet. The library is at <code>0.1.0-alpha</code>, and the API may change before 1.0. Until it is published, reference the projects from source; see <a href=\"guides/getting-started\">Getting started</a>."),
+            "Yes. The current version is the release candidate <code>1.0.0-rc.1</code>: install it with <code>dotnet add package Iodine.Validation --prerelease</code>, and add the integration packages you need the same way. The API may still change before 1.0.0; see <a href=\"guides/getting-started\">Getting started</a>."),
         ("Which .NET versions does it support?",
             "The libraries target .NET 10 and .NET 11. Using a Headless <code>Form</code> with the Blazor <code>Validator</code> needs .NET 11; <code>EditForm</code> works on both."),
         ("How is it different from FluentValidation?",

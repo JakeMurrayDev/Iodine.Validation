@@ -8,13 +8,13 @@ The [playground](/playground) on this site is a Blazor WebAssembly app using thi
 
 ## Install
 
-The package is coming to NuGet. Once published:
+Install the package from [NuGet](https://www.nuget.org/packages/Iodine.Validation.Blazor):
 
 ```bash
 dotnet add package Iodine.Validation.Blazor --prerelease
 ```
 
-Until then, reference `src/Iodine.Validation.Blazor` next to the core references from [Getting started](/guides/getting-started). The package references `Microsoft.AspNetCore.Components.Forms`, not the whole ASP.NET Core framework, so it runs on WebAssembly. It targets .NET 10 and .NET 11 and is AOT-compatible.
+The package references `Microsoft.AspNetCore.Components.Forms`, not the whole ASP.NET Core framework, so it runs on WebAssembly. It targets .NET 10 and .NET 11 and is AOT-compatible.
 
 Register your validators:
 
