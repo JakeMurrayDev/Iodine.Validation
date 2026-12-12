@@ -61,6 +61,14 @@
     wwwroot (ignored by git), and fails the build on a link to no page or to a heading its page doesn't have.
   -->
   <Target Name="SiteExportMarkdown" AfterTargets="SiteCopyContent" BeforeTargets="ResolveProjectStaticWebAssets;AssignTargetPaths" Condition="'$(DesignTimeBuild)' != 'true'">
+    <!--
+      The exporter is not a ProjectReference, so publishing this project alone doesn't restore it. Restore it here, in
+      its own evaluation (the session id makes it one), before building it.
+    -->
+    <MSBuild Projects="$(MSBuildProjectDirectory)/../Iodine.Validation.Site.Export/Iodine.Validation.Site.Export.csproj"
+             Targets="Restore"
+             Properties="Configuration=$(Configuration);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
+             RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained;PublishDir;OutputPath;SiteBasePath;_IsPublishing" />
     <MSBuild Projects="$(MSBuildProjectDirectory)/../Iodine.Validation.Site.Export/Iodine.Validation.Site.Export.csproj"
              Targets="Build"
              Properties="Configuration=$(Configuration)"
