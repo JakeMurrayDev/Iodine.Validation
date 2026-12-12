@@ -25,7 +25,7 @@ public sealed partial class CreateUserValidator : Validator<CreateUser>
 
 **Documentation:** <https://jakemurraydev.github.io/Iodine.Validation/> (guides, a live playground, every diagnostic and decision record).
 
-> **Release candidate.** `1.0.0-rc.1` is the first version on NuGet. The API may still change before `1.0.0`; please
+> **Release candidate.** `1.0.0-rc.2` is the current version on NuGet. The API may still change before `1.0.0`; please
 > report bugs in the [issue tracker](https://github.com/JakeMurrayDev/Iodine.Validation/issues).
 
 ## Install
