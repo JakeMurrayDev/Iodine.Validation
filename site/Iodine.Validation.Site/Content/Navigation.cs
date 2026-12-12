@@ -42,10 +42,10 @@ public static class Navigation
             new("Dependency injection", "guides/dependency-injection"),
             new("ASP.NET Core", "guides/aspnetcore"),
             new("Blazor", "guides/blazor"),
+            new("Protobuf", "guides/protobuf"),
             new("gRPC", "guides/grpc"),
             new("Testing", "guides/testing"),
             new("DataAnnotations", "guides/dataannotations"),
-            new("Protobuf", "guides/protobuf"),
         ]),
         new("Reference",
         [
