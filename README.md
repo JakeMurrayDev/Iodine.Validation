@@ -1,5 +1,12 @@
 # Iodine.Validation
 
+[![CI](https://github.com/JakeMurrayDev/Iodine.Validation/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/JakeMurrayDev/Iodine.Validation/actions/workflows/ci.yml?query=branch%3Amaster)
+[![NuGet](https://img.shields.io/nuget/vpre/Iodine.Validation?logo=nuget&label=nuget)](https://www.nuget.org/packages/Iodine.Validation)
+[![NuGet downloads](https://img.shields.io/nuget/dt/Iodine.Validation?logo=nuget&label=downloads)](https://www.nuget.org/packages/Iodine.Validation)
+[![Docs](https://github.com/JakeMurrayDev/Iodine.Validation/actions/workflows/pages.yml/badge.svg?branch=master)](https://jakemurraydev.github.io/Iodine.Validation/)
+[![.NET 10 | 11](https://img.shields.io/badge/.NET-10%20%7C%2011-512BD4?logo=dotnet)](https://dotnet.microsoft.com/download)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/JakeMurrayDev/Iodine.Validation/blob/master/LICENSE)
+
 Source-generated, NativeAOT-compatible, allocation-free-on-success validation for .NET, with a fluent authoring style.
 
 ```csharp
@@ -15,6 +22,31 @@ public sealed partial class CreateUserValidator : Validator<CreateUser>
 ```
 
 `Rules` is a compile-time specification: the generator reads it and emits the code you would have written by hand. It never runs.
+
+**Documentation:** <https://jakemurraydev.github.io/Iodine.Validation/> (guides, a live playground, every diagnostic and decision record).
+
+> **Release candidate.** `1.0.0-rc.1` is the first version on NuGet. The API may still change before `1.0.0`; please
+> report bugs in the [issue tracker](https://github.com/JakeMurrayDev/Iodine.Validation/issues).
+
+## Install
+
+While only release candidates are on NuGet, add `--prerelease` (without it, `dotnet add package` looks for a stable
+version and finds none):
+
+```bash
+dotnet add package Iodine.Validation --prerelease
+```
+
+The source generator and analyzers ship inside `Iodine.Validation`, so there is nothing else to add. The libraries target
+.NET 10 and .NET 11. The integration packages are optional:
+
+| Package | Version | Use it for |
+|---|---|---|
+| [Iodine.Validation](https://www.nuget.org/packages/Iodine.Validation) | [![Iodine.Validation](https://img.shields.io/nuget/vpre/Iodine.Validation?logo=nuget&label=)](https://www.nuget.org/packages/Iodine.Validation) | Validators, rules and results, with the generator and analyzers. No package dependencies. |
+| [Iodine.Validation.AspNetCore](https://www.nuget.org/packages/Iodine.Validation.AspNetCore) | [![Iodine.Validation.AspNetCore](https://img.shields.io/nuget/vpre/Iodine.Validation.AspNetCore?logo=nuget&label=)](https://www.nuget.org/packages/Iodine.Validation.AspNetCore) | Minimal API validation and problem details |
+| [Iodine.Validation.Blazor](https://www.nuget.org/packages/Iodine.Validation.Blazor) | [![Iodine.Validation.Blazor](https://img.shields.io/nuget/vpre/Iodine.Validation.Blazor?logo=nuget&label=)](https://www.nuget.org/packages/Iodine.Validation.Blazor) | The `<Validator>` form component |
+| [Iodine.Validation.Grpc](https://www.nuget.org/packages/Iodine.Validation.Grpc) | [![Iodine.Validation.Grpc](https://img.shields.io/nuget/vpre/Iodine.Validation.Grpc?logo=nuget&label=)](https://www.nuget.org/packages/Iodine.Validation.Grpc) | gRPC status details and a server interceptor |
+| [Iodine.Validation.Testing](https://www.nuget.org/packages/Iodine.Validation.Testing) | [![Iodine.Validation.Testing](https://img.shields.io/nuget/vpre/Iodine.Validation.Testing?logo=nuget&label=)](https://www.nuget.org/packages/Iodine.Validation.Testing) | Assertions for any test framework |
 
 ## Reading results
 
@@ -45,8 +77,6 @@ r.RuleFor(x => x.Email.Value).NotEmpty().EmailAddress().WithPath("Email");   // 
 Results, errors and the other public structs implement `IEquatable<T>`; a result compares by the identity of its issues.
 See ADRs [0036](docs/adr/0036-equality-on-public-structs.md), [0037](docs/adr/0037-cached-messages-and-span-formatting.md),
 [0038](docs/adr/0038-allocation-free-path-lookups.md) and [0039](docs/adr/0039-generated-paths-and-withpath.md).
-
-> Status: **0.1.0-alpha**, not yet on NuGet; reference the projects from source. The API may change before 1.0.
 
 ## Performance
 

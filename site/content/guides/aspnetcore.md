@@ -4,13 +4,11 @@
 
 ## Install
 
-The package is coming to NuGet. Once published:
+Install the package from [NuGet](https://www.nuget.org/packages/Iodine.Validation.AspNetCore):
 
 ```bash
 dotnet add package Iodine.Validation.AspNetCore --prerelease
 ```
-
-Until then, add a `ProjectReference` to `src/Iodine.Validation.AspNetCore` next to the core references shown in [Getting started](/guides/getting-started).
 
 ## Setup
 

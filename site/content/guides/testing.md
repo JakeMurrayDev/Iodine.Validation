@@ -4,13 +4,11 @@
 
 ## Install
 
-The package is coming to NuGet. Once published, add it to your test project:
+Add the package from [NuGet](https://www.nuget.org/packages/Iodine.Validation.Testing) to your test project:
 
 ```bash
 dotnet add package Iodine.Validation.Testing --prerelease
 ```
-
-Until then, reference `src/Iodine.Validation.Testing` from your test project.
 
 ```csharp
 using Iodine.Validation.Testing;

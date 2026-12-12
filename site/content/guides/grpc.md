@@ -4,13 +4,13 @@
 
 ## Install
 
-The package is coming to NuGet. Once published:
+Install the package from [NuGet](https://www.nuget.org/packages/Iodine.Validation.Grpc):
 
 ```bash
 dotnet add package Iodine.Validation.Grpc --prerelease
 ```
 
-Until then, reference `src/Iodine.Validation.Grpc` next to the core references from [Getting started](/guides/getting-started). The package depends on `Grpc.AspNetCore.Server`, `Google.Api.CommonProtos` and `Grpc.StatusProto`. It targets .NET 10 and .NET 11 and is AOT-compatible.
+The package depends on `Grpc.AspNetCore.Server`, `Google.Api.CommonProtos` and `Grpc.StatusProto`. It targets .NET 10 and .NET 11 and is AOT-compatible.
 
 ## Validators for messages
 

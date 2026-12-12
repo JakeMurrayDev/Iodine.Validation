@@ -70,9 +70,9 @@ On the benchmark machine, validating a flat model with seven rules takes about 3
 
 ## Status
 
-Iodine.Validation is at version **0.1.0-alpha**. The packages are not on NuGet yet; they are coming to NuGet. Until then, reference the projects from source, as shown in [Getting started](/guides/getting-started).
+Iodine.Validation is at version **1.0.0-rc.1**, a release candidate, and the packages are on [NuGet](https://www.nuget.org/packages/Iodine.Validation). Install them as shown in [Getting started](/guides/getting-started). The API may still change before 1.0.0; please report bugs in the [issue tracker](https://github.com/JakeMurrayDev/Iodine.Validation/issues).
 
-The design is recorded in decision records, starting with [Rules are a compile-time spec](/adr/0001-rules-are-a-compile-time-spec). The API may still change before 1.0.
+The design is recorded in decision records, starting with [Rules are a compile-time spec](/adr/0001-rules-are-a-compile-time-spec).
 
 ## Try it
 

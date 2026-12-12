@@ -10,7 +10,7 @@ This page takes you from an empty project to a working validator in a few minute
 
 ## Install
 
-Iodine.Validation is at 0.1.0-alpha and the packages are coming to NuGet. Once they are published, you will install them like this:
+Install the package from [NuGet](https://www.nuget.org/packages/Iodine.Validation). The current version is the release candidate `1.0.0-rc.1`. While only release candidates are published, add `--prerelease`, or `dotnet add package` looks for a stable version and finds none.
 
 ```bash
 dotnet add package Iodine.Validation --prerelease
@@ -18,17 +18,7 @@ dotnet add package Iodine.Validation --prerelease
 
 The source generator and analyzers ship inside the `Iodine.Validation` package, so there is nothing else to add.
 
-Until then, clone the repository and reference the projects. Reference the generator as an analyzer, so it runs on your code:
-
-```xml
-<ItemGroup>
-  <ProjectReference Include="..\Iodine.Validation\src\Iodine.Validation\Iodine.Validation.csproj" />
-  <ProjectReference Include="..\Iodine.Validation\src\Iodine.Validation.Generator\Iodine.Validation.Generator.csproj"
-                    OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
-</ItemGroup>
-```
-
-Integration packages are optional and work the same way:
+Integration packages are optional and install the same way:
 
 | Package | Use it for |
 |---|---|
