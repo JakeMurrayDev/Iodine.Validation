@@ -2,7 +2,8 @@ name: pages
 
 # The documentation site (site/Iodine.Validation.Site): a standalone Blazor WebAssembly app published as plain files to
 # GitHub Pages at https://jakemurraydev.github.io/Iodine.Validation/. Deploys when master changes what the site is built
-# from, and on a manual run. Enable it once under Settings → Pages → Source: GitHub Actions.
+# from, and on a manual run. Pull requests that touch the same files build the site without deploying it, so a broken
+# site build fails the pull request instead of the deployment. Enable it once under Settings → Pages → Source: GitHub Actions.
 on:
   push:
     branches: [master]
@@ -13,10 +14,18 @@ on:
       - "src/**"
       - "Directory.*.props"
       - ".github/workflows/pages.yml"
+  pull_request:
+    paths:
+      - "site/**"
+      - "docs/**"
+      - "README.md"
+      - "src/**"
+      - "Directory.*.props"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 concurrency:
-  group: pages
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
   cancel-in-progress: false
 
 permissions:
@@ -48,10 +57,12 @@ jobs:
           test -s llms.txt && test -s llms-full.txt && test -s index.md
           test -s guides/introduction.md && test -s adr/0001-rules-are-a-compile-time-spec.md && test -s diagnostics/IODINE0001.md
       - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
         with:
           path: artifacts/site/wwwroot
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
