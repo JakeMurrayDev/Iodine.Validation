@@ -14,9 +14,7 @@ Until then, reference `src/Iodine.Validation.Grpc` next to the core references f
 
 ## Validators for messages
 
-Write validators for your generated message types like any other type. `PathNaming.Proto` reports paths with protobuf field names, the `lines[2].sku` form that Google's API guidelines (AIP-193) expect.
-
-Take a `Signup` message with the fields `user_name`, `email_address` and `repeated Tag tags`, where `Tag` has a `tag_name` field. protoc generates C# properties named `UserName`, `EmailAddress`, `Tags` and `TagName`:
+Validators for protoc-generated messages are ordinary validators. Use `PathNaming.Proto` so that error paths use protobuf field names, such as `tags[1].tag_name`, the form Google's API guidelines (AIP-193) expect in `BadRequest`. For a `Signup` message with `user_name` and `repeated Tag tags`, where `Tag` has a `tag_name`:
 
 ```csharp
 [Validator(PathNaming = PathNaming.Proto)]
@@ -25,19 +23,12 @@ public sealed partial class SignupValidator : Validator<Signup>
     static void Rules(RuleSet<Signup> r)
     {
         r.RuleFor(x => x.UserName).NotEmpty();
-        r.RuleFor(x => x.EmailAddress).EmailAddress();
         r.RuleForEach(x => x.Tags).SetValidator<TagValidator>();
     }
 }
-
-[Validator(PathNaming = PathNaming.Proto)]
-public sealed partial class TagValidator : Validator<Tag>
-{
-    static void Rules(RuleSet<Tag> r) => r.RuleFor(x => x.TagName).NotEmpty();
-}
 ```
 
-See [Protobuf](/guides/protobuf) for repeated fields, maps, presence and `oneof`.
+Each validator uses its own naming, so give `TagValidator` the same setting, or set it for the whole assembly with `[assembly: ValidatorDefaults(PathNaming = PathNaming.Proto)]`. How the names are derived is in [Proto path names](/guides/protobuf#proto-path-names). [Protobuf](/guides/protobuf) also covers repeated fields, maps, presence and `oneof`.
 
 ## The interceptor
 
