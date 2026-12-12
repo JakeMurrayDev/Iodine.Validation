@@ -16,7 +16,7 @@
 
     <!-- 0.x until async shipped; 1.0 from here (ADR 0003, 0022) -->
     <VersionPrefix>1.0.0</VersionPrefix>
-    <VersionSuffix>rc.1</VersionSuffix>
+    <VersionSuffix>rc.2</VersionSuffix>
 
     <Authors>Iodine.Validation contributors</Authors>
     <Copyright>Copyright (c) Iodine.Validation contributors</Copyright>

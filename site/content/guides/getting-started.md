@@ -10,7 +10,7 @@ This page takes you from an empty project to a working validator in a few minute
 
 ## Install
 
-Install the package from [NuGet](https://www.nuget.org/packages/Iodine.Validation). The current version is the release candidate `1.0.0-rc.1`. While only release candidates are published, add `--prerelease`, or `dotnet add package` looks for a stable version and finds none.
+Install the package from [NuGet](https://www.nuget.org/packages/Iodine.Validation). The current version is the release candidate `1.0.0-rc.2`. While only release candidates are published, add `--prerelease`, or `dotnet add package` looks for a stable version and finds none.
 
 ```bash
 dotnet add package Iodine.Validation --prerelease
