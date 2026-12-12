@@ -22,6 +22,9 @@
     <Copyright>Copyright (c) Iodine.Validation contributors</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- The documentation site's logo (site/.../wwwroot/favicon.svg) at 256 px; the same file as Iodine.Headless.Blazor's icon. -->
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageProjectUrl>https://jakemurraydev.github.io/Iodine.Validation/</PackageProjectUrl>
     <PackageTags>validation;source-generator;aot;fluent;performance</PackageTags>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
   </PropertyGroup>
