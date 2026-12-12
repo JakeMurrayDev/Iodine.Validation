@@ -1,0 +1,103 @@
+name: release
+run-name: release ${{ inputs.tag }}
+
+# Publishes a tag's packages to nuget.org by trusted publishing. Manual and per tag: a release is a tag on master, and
+# the publish is the owner's act, approved in the `nuget` environment (required reviewer, master only).
+# The job builds, tests and packs the tag's own commit, then checks that there are exactly the five packages, each at
+# the tag's version and built from the tag's commit, before any key exists. NuGet/login exchanges the job's GitHub OIDC
+# token for a nuget.org key valid one hour; no key is stored anywhere.
+# nuget.org holds the matching policy: owner JakeMurrayDev, repository Iodine.Validation, workflow release.yml,
+# environment nuget, packages Iodine.Validation, .AspNetCore, .Blazor, .Grpc, .Testing. The repository variable
+# NUGET_USER is the nuget.org profile name (not the email).
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag to publish, for example v1.0.0-rc.1. It must be on master.
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  CI: "true"
+  PACKAGES: Iodine.Validation Iodine.Validation.AspNetCore Iodine.Validation.Testing Iodine.Validation.Grpc Iodine.Validation.Blazor
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: nuget
+    permissions:
+      contents: read
+      id-token: write # the OIDC token NuGet/login exchanges
+    steps:
+      - name: Check the tag name
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "$TAG is not a v<semver> tag"; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          fetch-depth: 0 # master, to check the tag is on it
+      - name: Check the tag is on master
+        id: tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          commit=$(git rev-parse "refs/tags/$TAG^{commit}")
+          git merge-base --is-ancestor "$commit" origin/master || { echo "$TAG ($commit) is not on master"; exit 1; }
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "Publishing $TAG ($commit)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+          # The .NET 10 runtime runs the net10.0 half of the Blazor tests (ADR 0040).
+          dotnet-version: 10.0.x
+      - run: dotnet restore
+      - run: dotnet build -c Release --no-restore
+      - run: dotnet test -c Release --no-build
+      - name: Pack
+        run: |
+          for p in $PACKAGES; do
+            dotnet pack "src/$p" -c Release --no-build -o artifacts/packages
+          done
+      - name: Check the packages are the tag's
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+          COMMIT: ${{ steps.tag.outputs.commit }}
+        run: |
+          ls -l artifacts/packages
+          expected=$(for p in $PACKAGES; do echo "$p.$VERSION.nupkg"; done | sort)
+          actual=$(cd artifacts/packages && ls *.nupkg | sort)
+          [ "$expected" = "$actual" ] || { printf 'expected:\n%s\nfound:\n%s\n' "$expected" "$actual"; exit 1; }
+          for p in $PACKAGES; do
+            nuspec=$(unzip -p "artifacts/packages/$p.$VERSION.nupkg" "$p.nuspec")
+            grep -q "<version>$VERSION</version>" <<< "$nuspec" || { echo "$p: version is not $VERSION"; exit 1; }
+            grep -q "commit=\"$COMMIT\"" <<< "$nuspec" || { echo "$p: not built from $COMMIT"; exit 1; }
+            test -f "artifacts/packages/$p.$VERSION.snupkg" || { echo "$p: no symbol package"; exit 1; }
+          done
+      - name: Log in to nuget.org
+        id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ vars.NUGET_USER }}
+      - name: Push the packages and their symbols
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          # Each .snupkg beside its .nupkg is pushed with it. --skip-duplicate makes a re-run after a partial push safe.
+          # Iodine.Validation goes first: the others depend on it.
+          for p in $PACKAGES; do
+            dotnet nuget push "artifacts/packages/$p.$VERSION.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+            echo "Pushed $p $VERSION: https://www.nuget.org/packages/$p/$VERSION" >> "$GITHUB_STEP_SUMMARY"
+          done
