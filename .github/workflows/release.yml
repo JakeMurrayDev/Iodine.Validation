@@ -83,6 +83,8 @@ jobs:
             nuspec=$(unzip -p "artifacts/packages/$p.$VERSION.nupkg" "$p.nuspec")
             grep -q "<version>$VERSION</version>" <<< "$nuspec" || { echo "$p: version is not $VERSION"; exit 1; }
             grep -q "commit=\"$COMMIT\"" <<< "$nuspec" || { echo "$p: not built from $COMMIT"; exit 1; }
+            grep -q "<icon>icon.png</icon>" <<< "$nuspec" || { echo "$p: no package icon"; exit 1; }
+            unzip -l "artifacts/packages/$p.$VERSION.nupkg" icon.png > /dev/null || { echo "$p: icon.png is not in the package"; exit 1; }
             test -f "artifacts/packages/$p.$VERSION.snupkg" || { echo "$p: no symbol package"; exit 1; }
           done
       - name: Log in to nuget.org
