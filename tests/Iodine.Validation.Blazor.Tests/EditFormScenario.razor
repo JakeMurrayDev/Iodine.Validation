@@ -1,6 +1,7 @@
 @* An EditForm with a Validator, the controls bound to members, and rows bound in a loop. Notes has no control. *@
-<EditForm EditContext="Context">
-    <Validator TModel="Order" Validate="Validate" OnValidated="Validated" />
+<EditForm EditContext="Context" OnValidSubmit="@(AwaitSubmit ? default : EventCallback.Factory.Create<EditContext>(this, Save))"
+          OnSubmit="@(AwaitSubmit ? EventCallback.Factory.Create<EditContext>(this, SubmitAsync) : default)">
+    <Validator @ref="_validator" TModel="Order" Validate="Validate" OnValidated="Validated" />
     <InputText @bind-Value="Model.Name" />
     <InputText @bind-Value="Model.Email" />
     @foreach (Line line in Model.Lines)
@@ -11,6 +12,11 @@
 </EditForm>
 
 @code {
+    private Validator<Order> _validator = default!;
+
+    [Parameter]
+    public bool AwaitSubmit { get; set; }
+
     [Parameter, EditorRequired]
     public EditContext Context { get; set; } = default!;
 
@@ -19,6 +25,18 @@
 
     [Parameter]
     public Action<Iodine.Validation.ValidationResult>? OnResult { get; set; }
+
+    public bool Saved { get; private set; }
+
+    private void Save() => Saved = true;
+
+    private async Task SubmitAsync()
+    {
+        if (await _validator.ValidateEditContextAsync())
+        {
+            Save();
+        }
+    }
 
     private Order Model => (Order)Context.Model;
 

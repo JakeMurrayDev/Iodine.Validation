@@ -4,7 +4,7 @@ Severity: Error
 
 ## Cause
 
-A method named `Rules` doesn't match `static void Rules(RuleSet<T> r)`: it's an instance method, returns a value, is generic, has more or fewer parameters, takes the parameter by reference, or uses a `RuleSet` of a type other than the validated type. The method isn't read.
+A method named `Rules` has an invalid signature. It returns a value, is generic, has more or fewer parameters, takes the parameter by reference, or uses a `RuleSet` of a type other than the validated type. The method isn't read.
 
 ## Example
 
@@ -12,10 +12,10 @@ A method named `Rules` doesn't match `static void Rules(RuleSet<T> r)`: it's an 
 [Validator]
 public sealed partial class OrderValidator : Validator<Order>
 {
-    void Rules(RuleSet<Order> r) { }   // IODINE0005: not static
+    void Rules(ref RuleSet<Order> r) { }   // IODINE0005
 }
 ```
 
 ## How to fix
 
-Change the declaration to `static void Rules(RuleSet<Order> r)`.
+Use `void Rules(RuleSet<Order> r)` or `static void Rules(RuleSet<Order> r)`.

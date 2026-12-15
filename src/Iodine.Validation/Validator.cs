@@ -7,7 +7,7 @@ namespace Iodine.Validation;
 /// </summary>
 /// <typeparam name="T">The type of the value to validate.</typeparam>
 /// <remarks>
-/// Declare rules in a <c>static void Rules(RuleSet&lt;T&gt; r)</c> method. The source generator reads that method
+/// Declare rules in a static or instance <c>void Rules(RuleSet&lt;T&gt; r)</c> method. The source generator reads that method
 /// at compile time and implements validation from it; the method itself never runs.
 /// </remarks>
 public abstract class Validator<T>

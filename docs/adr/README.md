@@ -3,7 +3,7 @@
 | # | Decision |
 |---|---|
 | [0001](0001-rules-are-a-compile-time-spec.md) | Rules are a compile-time specification that never runs |
-| [0002](0002-custom-checks-without-delegates.md) | Custom checks: method groups and inlined lambdas, no delegates (instance methods ruled out by static `Rules`, see 0027) |
+| [0002](0002-custom-checks-without-delegates.md) | Custom checks: method groups and inlined lambdas, no delegates (instance methods supported by 0042) |
 | [0003](0003-sync-first-async-before-release.md) | Sync first; async before release |
 | [0004](0004-validation-result-struct-and-union.md) | ValidationResult: zero-allocation struct, non-boxing union on .NET 11 |
 | [0005](0005-sealed-instance-validators-and-di.md) | Sealed instance validators with compile-time DI registration (lifetime superseded by 0025) |
@@ -41,5 +41,7 @@
 | [0038](0038-allocation-free-path-lookups.md) | Allocation-free lookups by path |
 | [0039](0039-generated-paths-and-withpath.md) | Generated path constants and `WithPath` |
 | [0040](0040-blazor-integration.md) | Blazor integration: generated path resolution, `<Validator>` for EditForm and Headless `Form` |
+| [0042](0042-instance-rules.md) | Instance Rules and injected checks |
+| [0043](0043-editform-submission.md) | Awaiting EditForm submissions and ordering field checks |
 
 Format: Status, Date, Context (when needed), Decision, Alternatives considered, Consequences. Supersede rather than edit accepted ADRs once implementation begins.

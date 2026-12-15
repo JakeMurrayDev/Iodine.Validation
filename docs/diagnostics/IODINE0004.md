@@ -4,7 +4,7 @@ Severity: Error
 
 ## Cause
 
-A `[Validator]` class doesn't declare a `Rules` method. Every validator declares its rules in `static void Rules(RuleSet<T> r)` (ADR 0016).
+A `[Validator]` class doesn't declare a `Rules` method. Every validator declares its rules in a static or instance `void Rules(RuleSet<T> r)` method (ADR 0042).
 
 ## Example
 
