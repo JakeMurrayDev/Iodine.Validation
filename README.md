@@ -25,7 +25,7 @@ public sealed partial class CreateUserValidator : Validator<CreateUser>
 
 **Documentation:** <https://jakemurraydev.github.io/Iodine.Validation/> (guides, a live playground, every diagnostic and decision record).
 
-> **Release candidate.** `1.0.0-rc.2` is the current version on NuGet. The API may still change before `1.0.0`; please
+> **Release candidate.** This README covers `1.0.0-rc.3`. The API may still change before `1.0.0`; please
 > report bugs in the [issue tracker](https://github.com/JakeMurrayDev/Iodine.Validation/issues).
 
 ## Install
@@ -47,6 +47,12 @@ The source generator and analyzers ship inside `Iodine.Validation`, so there is 
 | [Iodine.Validation.Blazor](https://www.nuget.org/packages/Iodine.Validation.Blazor) | [![Iodine.Validation.Blazor](https://img.shields.io/nuget/vpre/Iodine.Validation.Blazor?logo=nuget&label=)](https://www.nuget.org/packages/Iodine.Validation.Blazor) | The `<Validator>` form component |
 | [Iodine.Validation.Grpc](https://www.nuget.org/packages/Iodine.Validation.Grpc) | [![Iodine.Validation.Grpc](https://img.shields.io/nuget/vpre/Iodine.Validation.Grpc?logo=nuget&label=)](https://www.nuget.org/packages/Iodine.Validation.Grpc) | gRPC status details and a server interceptor |
 | [Iodine.Validation.Testing](https://www.nuget.org/packages/Iodine.Validation.Testing) | [![Iodine.Validation.Testing](https://img.shields.io/nuget/vpre/Iodine.Validation.Testing?logo=nuget&label=)](https://www.nuget.org/packages/Iodine.Validation.Testing) | Assertions for any test framework |
+
+## Changes in RC.3
+
+- Use an instance `Rules` method to call constructor-injected services from `Must` and `MustAsync`. Static rules continue to work. See [dependency injection](https://jakemurraydev.github.io/Iodine.Validation/guides/dependency-injection).
+- **Blazor on .NET 10** now blocks synchronous submission while validation is pending. For async rules, use `OnSubmit` and await `ValidateEditContextAsync()` as shown in the [Blazor guide](https://jakemurraydev.github.io/Iodine.Validation/guides/blazor). On .NET 11, keep using `OnValidSubmit`.
+- Older field checks can no longer clear newer errors, and unrelated null parameters no longer hide an incorrectly applied Minimal API filter.
 
 ## Reading results
 

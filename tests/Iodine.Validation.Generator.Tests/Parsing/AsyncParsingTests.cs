@@ -176,7 +176,7 @@ public class AsyncParsingTests
             {
                 public ShopContext Shop => shop;
 
-                static void Rules(RuleSet<Person> r) => r.RuleForEach(x => x.Tags).MustAsync(IsKnown).InParallel(4);
+                void Rules(RuleSet<Person> r) => r.RuleForEach(x => x.Tags).MustAsync(IsKnown).InParallel(4);
 
                 private ValueTask<bool> IsKnown(string tag, CancellationToken cancellationToken) => new(Shop is not null);
             }
@@ -185,6 +185,21 @@ public class AsyncParsingTests
         Diagnostic diagnostic = result.WithId("IODINE0116").Should().ContainSingle().Which;
         diagnostic.Severity.Should().Be(DiagnosticSeverity.Info);
         diagnostic.GetMessage().Should().Contain("shop");
+    }
+
+    [Fact]
+    public void IODINE0116_also_detects_a_primary_constructor_parameter_in_a_predicate()
+    {
+        ParserHarness.Result result = ParserHarness.Run(Prelude + """
+            [Validator]
+            public sealed partial class PersonValidator(ShopContext shop) : Validator<Person>
+            {
+                void Rules(RuleSet<Person> r) =>
+                    r.RuleForEach(x => x.Tags).MustAsync((tag, ct) => new ValueTask<bool>(shop != null)).InParallel(4);
+            }
+            """);
+
+        result.AssertSingle("IODINE0116", "MustAsync");
     }
 
     [Fact]

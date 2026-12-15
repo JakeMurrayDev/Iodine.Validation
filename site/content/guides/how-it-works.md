@@ -4,7 +4,7 @@ The generator reads your `Rules` method as syntax at compile time and writes the
 
 ## The compile-time specification
 
-A validator declares its rules in `static void Rules(RuleSet<T> r)`:
+A validator declares its rules in a static or instance `void Rules(RuleSet<T> r)` method. The following validator checks an address.
 
 ```csharp
 [Validator]

@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+#if !NET11_0_OR_GREATER
+using System.Linq;
+#endif
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
@@ -76,6 +79,16 @@ public sealed partial class Validator<TModel> : ComponentBase, IDisposable
 
     [Inject]
     private IServiceProvider Services { get; set; } = default!;
+
+    /// <summary>Validates the enclosing <c>EditForm</c> and waits for asynchronous rules.</summary>
+    /// <returns>A task whose result is <see langword="true"/> when the form is valid.</returns>
+    /// <remarks>
+    /// On .NET 10, call this from <c>OnSubmit</c> when rules can suspend. Synchronous validation treats
+    /// a pending check as invalid. On .NET 11, <c>OnValidSubmit</c> already waits for asynchronous rules.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">The validator is not attached to an <c>EditForm</c>.</exception>
+    public Task<bool> ValidateEditContextAsync() =>
+        (_editContextBinding ?? throw new InvalidOperationException("ValidateEditContextAsync requires an EditForm.")).ValidateAsync();
 
     /// <inheritdoc />
     public void Dispose()
@@ -197,11 +210,15 @@ public sealed partial class Validator<TModel> : ComponentBase, IDisposable
         private readonly Validator<TModel> _owner;
         private readonly EditContext _context;
         private readonly ValidationMessageStore _store;
+        private readonly HashSet<FieldIdentifier> _pendingFields = [];
         private Dictionary<FieldIdentifier, List<string>> _shown = [];
         private CancellationTokenSource? _formPass;
         private int _formVersion;
+        private int _fieldVersion;
 #if !NET11_0_OR_GREATER
-        private readonly Dictionary<FieldIdentifier, CancellationTokenSource> _fieldPasses = [];
+        private Task _validation = Task.CompletedTask;
+        private bool _awaitingSubmit;
+        private CancellationTokenSource? _fieldPass;
 #endif
 
         public EditContextBinding(Validator<TModel> owner, EditContext context)
@@ -218,14 +235,34 @@ public sealed partial class Validator<TModel> : ComponentBase, IDisposable
             _context.OnValidationRequested -= OnValidationRequested;
             _context.OnFieldChanged -= OnFieldChanged;
             _formPass?.Cancel();
+            _formPass?.Dispose();
 #if !NET11_0_OR_GREATER
-            foreach (CancellationTokenSource pass in _fieldPasses.Values)
-            {
-                pass.Cancel();
-            }
+            _fieldPass?.Cancel();
+            _fieldPass?.Dispose();
 #endif
             _store.Clear();
             _context.NotifyValidationStateChanged();
+        }
+
+        public async Task<bool> ValidateAsync()
+        {
+#if NET11_0_OR_GREATER
+            return await _context.ValidateAsync();
+#else
+            _awaitingSubmit = true;
+            try
+            {
+                _context.Validate();
+            }
+            finally
+            {
+                _awaitingSubmit = false;
+            }
+
+            int version = _formVersion;
+            await _validation;
+            return !_owner._disposed && version == _formVersion && !_context.GetValidationMessages().Any();
+#endif
         }
 
         private void OnValidationRequested(object? sender, ValidationRequestedEventArgs args)
@@ -238,22 +275,44 @@ public sealed partial class Validator<TModel> : ComponentBase, IDisposable
             }
 #endif
             _formPass?.Cancel();
+            _formPass?.Dispose();
             _formPass = new CancellationTokenSource();
-            _ = _owner.ObserveAsync(ValidateFormAsync(_formPass.Token));
+            var form = new FieldIdentifier(_context.Model, string.Empty);
+            _store.Clear(form);
+            _store.Add(form, "Validation is in progress.");
+            Task validation = ValidateFormAsync(_formPass.Token);
+#if !NET11_0_OR_GREATER
+            _validation = validation;
+            if (_awaitingSubmit)
+            {
+                return;
+            }
+#endif
+            _ = _owner.ObserveAsync(validation);
         }
 
         private async Task ValidateFormAsync(CancellationToken cancellationToken)
         {
             int version = ++_formVersion;
-            TModel model = _owner.ResolveModel();
-            ValidationResult result = await _owner.RunAsync(model, cancellationToken);
-            if (cancellationToken.IsCancellationRequested || version != _formVersion || _owner._disposed)
+            while (true)
             {
-                return;
-            }
+                int edit = _fieldVersion;
+                TModel model = _owner.ResolveModel();
+                ValidationResult result = await _owner.RunAsync(model, cancellationToken);
+                if (cancellationToken.IsCancellationRequested || version != _formVersion || _owner._disposed)
+                {
+                    return;
+                }
 
-            Show(Collect(model, result), null);
-            await _owner.NotifyValidatedAsync(result);
+                if (edit == _fieldVersion)
+                {
+                    ++_fieldVersion;
+                    _pendingFields.Clear();
+                    Show(Collect(model, result), null);
+                    await _owner.NotifyValidatedAsync(result);
+                    return;
+                }
+            }
         }
 
         private void OnFieldChanged(object? sender, FieldChangedEventArgs args)
@@ -262,28 +321,26 @@ public sealed partial class Validator<TModel> : ComponentBase, IDisposable
 #if NET11_0_OR_GREATER
             _context.RegisterAsyncFieldValidator(field, cancellationToken => ValidateFieldAsync(field, cancellationToken));
 #else
-            if (_fieldPasses.Remove(field, out CancellationTokenSource? older))
-            {
-                older.Cancel();
-            }
-
-            var pass = new CancellationTokenSource();
-            _fieldPasses[field] = pass;
-            _ = _owner.ObserveAsync(ValidateFieldAsync(field, pass.Token));
+            _fieldPass?.Cancel();
+            _fieldPass?.Dispose();
+            _fieldPass = new CancellationTokenSource();
+            _ = _owner.ObserveAsync(ValidateFieldAsync(field, _fieldPass.Token));
 #endif
         }
 
         private async Task ValidateFieldAsync(FieldIdentifier field, CancellationToken cancellationToken)
         {
             int version = _formVersion;
+            int edit = ++_fieldVersion;
+            _pendingFields.Add(field);
             TModel model = _owner.ResolveModel();
             ValidationResult result = await _owner.RunAsync(model, cancellationToken);
-            if (cancellationToken.IsCancellationRequested || version != _formVersion || _owner._disposed)
+            if (cancellationToken.IsCancellationRequested || version != _formVersion || edit != _fieldVersion || _owner._disposed)
             {
                 return;
             }
 
-            Show(Collect(model, result), field);
+            Show(Collect(model, result), _pendingFields);
             await _owner.NotifyValidatedAsync(result);
         }
 
@@ -311,10 +368,10 @@ public sealed partial class Validator<TModel> : ComponentBase, IDisposable
             return messages;
         }
 
-        private void Show(Dictionary<FieldIdentifier, List<string>> reported, FieldIdentifier? scope)
+        private void Show(Dictionary<FieldIdentifier, List<string>> reported, HashSet<FieldIdentifier>? scope)
         {
             Dictionary<FieldIdentifier, List<string>> next;
-            if (scope is not { } field)
+            if (scope is null)
             {
                 next = reported;
             }
@@ -323,7 +380,7 @@ public sealed partial class Validator<TModel> : ComponentBase, IDisposable
                 next = [];
                 foreach (KeyValuePair<FieldIdentifier, List<string>> shown in _shown)
                 {
-                    if (shown.Key.Equals(field) || !reported.TryGetValue(shown.Key, out List<string>? still))
+                    if (scope.Contains(shown.Key) || !reported.TryGetValue(shown.Key, out List<string>? still))
                     {
                         continue;
                     }
@@ -335,10 +392,15 @@ public sealed partial class Validator<TModel> : ComponentBase, IDisposable
                     }
                 }
 
-                if (reported.TryGetValue(field, out List<string>? own))
+                foreach (FieldIdentifier field in scope)
                 {
-                    next[field] = own;
+                    if (reported.TryGetValue(field, out List<string>? own))
+                    {
+                        next[field] = own;
+                    }
                 }
+
+                scope.Clear();
             }
 
             _shown = next;

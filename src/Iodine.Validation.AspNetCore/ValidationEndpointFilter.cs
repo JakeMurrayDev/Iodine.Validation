@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Iodine.Validation.AspNetCore;
@@ -23,12 +24,6 @@ internal sealed class ValidationEndpointFilter<T> : IEndpointFilter
         for (int i = 0; i < arguments.Count; i++)
         {
             object? argument = arguments[i];
-            if (argument is null)
-            {
-                matched = true;
-                continue;
-            }
-
             if (argument is not T value)
             {
                 continue;
@@ -55,13 +50,34 @@ internal sealed class ValidationEndpointFilter<T> : IEndpointFilter
             }
         }
 
-        if (!matched)
+        if (!matched && !HasNullParameter(context))
         {
             throw new InvalidOperationException(
                 "Validate<" + typeof(T).FullName + ">() was applied to an endpoint that has no parameter of type " + typeof(T).FullName + ".");
         }
 
         return await next(context).ConfigureAwait(false);
+    }
+
+    private static bool HasNullParameter(EndpointFilterInvocationContext context)
+    {
+        if (context.HttpContext.GetEndpoint() is not { } endpoint)
+        {
+            return false;
+        }
+
+        foreach (IParameterBindingMetadata binding in endpoint.Metadata.GetOrderedMetadata<IParameterBindingMetadata>())
+        {
+            int index = binding.ParameterInfo.Position;
+            Type type = binding.ParameterInfo.ParameterType;
+            if ((uint)index < (uint)context.Arguments.Count && context.Arguments[index] is null
+                && typeof(T).IsAssignableFrom(Nullable.GetUnderlyingType(type) ?? type))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private IResult Problem(ValidationResult result, IServiceProvider services)

@@ -10,7 +10,7 @@ An async check that uses the validator's own members runs in parallel (`Parallel
 [Validator(Lifetime = ValidatorLifetime.Scoped)]
 public sealed partial class OrderValidator(ShopContext shop) : Validator<Order>
 {
-    static void Rules(RuleSet<Order> r) =>
+    void Rules(RuleSet<Order> r) =>
         r.RuleForEach(x => x.Skus).MustAsync(SkuExists).InParallel(8); // IODINE0116
 
     private ValueTask<bool> SkuExists(string sku, CancellationToken ct) => ...;

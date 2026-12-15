@@ -40,7 +40,7 @@ sealed partial class XValidator(deps)       bool IsValid(in T)
 
 **Validator** — A `sealed partial` class annotated `[Validator]` deriving from `Validator<T>`. Instances support constructor injection. The generator implements its validation methods. (ADR 0005)
 
-**Rules spec** (`Rules` method) — `static void Rules(RuleSet<T> r)`: the compile-time specification of a validator's rules. Never runs; `RuleSet<T>` cannot be instantiated. Its permitted contents are defined by the **Rules contract**. (ADR 0001, 0016)
+**Rules spec** (`Rules` method) — static or instance `void Rules(RuleSet<T> r)`, the compile-time specification of a validator's rules. Never runs; `RuleSet<T>` cannot be instantiated. Its permitted contents are defined by the **Rules contract**. (ADR 0001, 0016, 0042)
 
 **Rules contract** — The strict set of syntax allowed inside `Rules`: calls rooted on `r` or a block parameter, member-access selectors, constant/static/selector arguments, capture-free lambdas. Anything else is an `IODINE####` compile error. (ADR 0016)
 
