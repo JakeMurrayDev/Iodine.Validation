@@ -21,6 +21,12 @@ public sealed record GateOptions
     public int RequiredConfirmations { get; init; } = 2;
 
     /// <summary>
+    /// Gets a value indicating whether slowdowns are only reported, never failed or sent for a rerun (ADR 0041). New
+    /// allocations and missing benchmarks still fail. For machines whose CPU differs from run to run, such as hosted CI runners.
+    /// </summary>
+    public bool TimingReportOnly { get; init; }
+
+    /// <summary>
     /// Gets the method-name prefix of the gated benchmarks.
     /// </summary>
     public string SubjectPrefix { get; init; } = "Iodine";

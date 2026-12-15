@@ -1,6 +1,6 @@
 # 0033. Benchmark comparisons and the regression gate
 
-- Status: Accepted (supersedes the "Regression gate" bullet of [0019](0019-performance-guarantees.md) and makes its comparison list concrete)
+- Status: Accepted (supersedes the "Regression gate" bullet of [0019](0019-performance-guarantees.md) and makes its comparison list concrete); failing CI on a slowdown superseded by [0041](0041-report-only-benchmark-timing-on-ci.md)
 - Date: 2026-12-06
 
 ## Context

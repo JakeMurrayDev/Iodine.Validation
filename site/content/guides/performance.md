@@ -15,7 +15,7 @@ On the benchmark machine, validating a valid flat object takes about 3.9 ns and 
 | `ValidateAsync` and `IsValidAsync` allocate nothing on valid input when async rules complete synchronously, in Release builds. | Allocation tests in an optimized test project. |
 | Repeated `FormatMessage` calls reuse a cached message under [the conditions listed in Messages and severity](/guides/messages-and-severity#formatting-messages). Lookups by path allocate nothing. | Allocation tests, including concurrent formatting. |
 | Everything works under NativeAOT and trimming. | Two sample apps are published with NativeAOT in CI, with trim and AOT warnings as errors. |
-| Performance doesn't regress. | A [regression gate](/benchmarks#regression-gate) in CI. |
+| Performance doesn't regress. | A [regression gate](/benchmarks#regression-gate). CI fails on any new allocation and reports timing; timing is gated on the machine the baseline was recorded on. |
 | Unrelated edits don't regenerate validators. | Generator tests assert that pipeline steps are cached. |
 
 ## Documented exceptions
@@ -37,3 +37,4 @@ Arrays, `List<T>`, `Dictionary<TKey, TValue>` and protobuf repeated fields are w
 - [0033: Benchmark comparisons and the regression gate](/adr/0033-benchmark-comparisons-and-regression-gate)
 - [0037: Cached messages and span formatting](/adr/0037-cached-messages-and-span-formatting)
 - [0038: Allocation-free lookups by path](/adr/0038-allocation-free-path-lookups)
+- [0041: Benchmark timing is report-only on hosted CI runners](/adr/0041-report-only-benchmark-timing-on-ci)

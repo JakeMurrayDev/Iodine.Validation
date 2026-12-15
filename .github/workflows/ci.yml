@@ -4,6 +4,8 @@ on:
   push:
     branches: [master, main]
   pull_request:
+    # The defaults plus labeled, so adding the benchmarks label starts the benchmark job without a push.
+    types: [opened, synchronize, reopened, labeled]
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
@@ -147,29 +149,17 @@ jobs:
         run: >-
           dotnet run -c Release --no-build --project benchmarks/Iodine.Validation.Benchmarks.Gate --
           update --results bench/run1/results --baseline bench/baseline-candidate.json
-      - name: Regression gate (ADR 0033)
-        run: |
-          gate() {
-            dotnet run -c Release --no-build --project benchmarks/Iodine.Validation.Benchmarks.Gate -- \
-              compare --baseline benchmarks/baseline/baseline.json --summary "$GITHUB_STEP_SUMMARY" "$@"
-          }
-          set +e
-          gate --results bench/run1/results --suspects bench/suspects.txt
-          code=$?
-          if [ "$code" -eq 3 ]; then
-            echo "Suspected regressions; rerunning them to confirm."
-            mapfile -t filters < bench/suspects.txt
-            dotnet run -c Release --project benchmarks/Iodine.Validation.Benchmarks -- \
-              --filter "${filters[@]}" --exporters json --artifacts bench/run2 || exit 1
-            gate --results bench/run1/results --results bench/run2/results
-            code=$?
-          fi
-          exit "$code"
+      - name: Regression gate (ADR 0033, 0041)
+        # Hosted runners change CPU between runs and the time ratios change with it, so timing is only reported here;
+        # new allocations and missing benchmarks still fail. Timing is gated on a developer machine (ADR 0041).
+        run: >-
+          dotnet run -c Release --no-build --project benchmarks/Iodine.Validation.Benchmarks.Gate --
+          compare --baseline benchmarks/baseline/baseline.json --results bench/run1/results
+          --timing report-only --summary "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: benchmark-results
           path: |
             bench/run1/results
-            bench/run2/results
             bench/baseline-candidate.json
