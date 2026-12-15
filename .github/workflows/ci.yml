@@ -4,6 +4,8 @@ on:
   push:
     branches: [master, main]
   pull_request:
+    # The defaults plus labeled, so adding the benchmarks label starts the benchmark job without a push.
+    types: [opened, synchronize, reopened, labeled]
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
