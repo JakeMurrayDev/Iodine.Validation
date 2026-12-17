@@ -41,5 +41,6 @@
 | [0038](0038-allocation-free-path-lookups.md) | Allocation-free lookups by path |
 | [0039](0039-generated-paths-and-withpath.md) | Generated path constants and `WithPath` |
 | [0040](0040-blazor-integration.md) | Blazor integration: generated path resolution, `<Validator>` for EditForm and Headless `Form` |
+| [0044](0044-bounded-validation-verification.md) | Bounded verification of generated validators |
 
 Format: Status, Date, Context (when needed), Decision, Alternatives considered, Consequences. Supersede rather than edit accepted ADRs once implementation begins.

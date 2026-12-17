@@ -17,6 +17,7 @@
     <Project Path="tests/Iodine.Validation.Grpc.Tests/Iodine.Validation.Grpc.Tests.csproj" />
     <Project Path="tests/Iodine.Validation.Blazor.Tests/Iodine.Validation.Blazor.Tests.csproj" />
     <Project Path="tests/Iodine.Validation.Benchmarks.Gate.Tests/Iodine.Validation.Benchmarks.Gate.Tests.csproj" />
+    <Project Path="tests/Iodine.Validation.Verification/Iodine.Validation.Verification.csproj" />
   </Folder>
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/Iodine.Validation.Benchmarks/Iodine.Validation.Benchmarks.csproj" />
