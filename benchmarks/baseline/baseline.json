@@ -3,65 +3,72 @@
   "benchmarks": [
     {
       "key": "AsyncBenchmarks.Iodine_IsValidAsync_CompletingSynchronously",
-      "medianNs": 36.295,
-      "referenceMedianNs": 7.044,
-      "ratio": 5.153,
+      "medianNs": 15.98,
+      "referenceMedianNs": 7.372,
+      "ratio": 2.168,
       "allocatedBytes": 0
     },
     {
       "key": "AsyncBenchmarks.Iodine_ValidateAsync_CompletingSynchronously",
-      "medianNs": 39.039,
-      "referenceMedianNs": 7.044,
-      "ratio": 5.543,
+      "medianNs": 21.072,
+      "referenceMedianNs": 7.372,
+      "ratio": 2.858,
       "allocatedBytes": 0
     },
     {
       "key": "FlatInvalidBenchmarks.Iodine",
-      "medianNs": 19.585,
-      "referenceMedianNs": 22.737,
-      "ratio": 0.861,
-      "allocatedBytes": 152
+      "medianNs": 22.76,
+      "referenceMedianNs": 24.097,
+      "ratio": 0.945,
+      "allocatedBytes": 144
     },
     {
       "key": "FlatValidBenchmarks.Iodine",
-      "medianNs": 3.855,
-      "referenceMedianNs": 3.847,
-      "ratio": 1.002,
+      "medianNs": 3.744,
+      "referenceMedianNs": 3.912,
+      "ratio": 0.957,
       "allocatedBytes": 0
     },
     {
       "key": "IsValidBenchmarks.Iodine_IsValid_Flat",
-      "medianNs": 3.631,
-      "referenceMedianNs": 3.47,
-      "ratio": 1.046,
+      "medianNs": 3.785,
+      "referenceMedianNs": 3.717,
+      "ratio": 1.018,
       "allocatedBytes": 0
     },
     {
       "key": "IsValidBenchmarks.Iodine_IsValid_Nested",
-      "medianNs": 14.613,
-      "referenceMedianNs": 14.261,
-      "ratio": 1.025,
+      "medianNs": 12.309,
+      "referenceMedianNs": 14.333,
+      "ratio": 0.859,
       "allocatedBytes": 0
     },
     {
       "key": "IsValidBenchmarks.Iodine_Validate_Flat",
-      "medianNs": 4.037,
-      "referenceMedianNs": 3.47,
-      "ratio": 1.163,
+      "medianNs": 3.808,
+      "referenceMedianNs": 3.717,
+      "ratio": 1.025,
       "allocatedBytes": 0
     },
     {
       "key": "IsValidBenchmarks.Iodine_Validate_Nested",
-      "medianNs": 15.486,
-      "referenceMedianNs": 14.261,
-      "ratio": 1.086,
+      "medianNs": 12.926,
+      "referenceMedianNs": 14.333,
+      "ratio": 0.902,
       "allocatedBytes": 0
     },
     {
+      "key": "NestedInvalidBenchmarks.Iodine",
+      "medianNs": 51.987,
+      "referenceMedianNs": 64.019,
+      "ratio": 0.812,
+      "allocatedBytes": 216
+    },
+    {
       "key": "NestedValidBenchmarks.Iodine",
-      "medianNs": 15.399,
-      "referenceMedianNs": 15.14,
-      "ratio": 1.017,
+      "medianNs": 12.857,
+      "referenceMedianNs": 14.758,
+      "ratio": 0.871,
       "allocatedBytes": 0
     }
   ]

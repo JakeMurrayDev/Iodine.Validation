@@ -150,6 +150,44 @@ public sealed class RegressionGateTests
     }
 
     [Fact]
+    public void Report_only_timing_lists_a_slowdown_without_failing_or_asking_for_a_rerun()
+    {
+        GateOptions reportOnly = Options with { TimingReportOnly = true };
+
+        IReadOnlyList<Finding> findings = RegressionGate.Compare(Runs.FlatBaseline(), [Runs.Flat(10, 12.6)], reportOnly);
+
+        findings.Single().Verdict.Should().Be(Verdict.Slower);
+        findings.Single().Fails.Should().BeFalse();
+        RegressionGate.ExitCode(findings).Should().Be(RegressionGate.PassExitCode);
+        RegressionGate.SuspectFilters(findings).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Report_only_timing_still_fails_a_new_allocation_and_a_missing_benchmark()
+    {
+        GateOptions reportOnly = Options with { TimingReportOnly = true };
+        var missing = new BenchmarkRun("test machine", [new BenchmarkMeasurement("FlatValidBenchmarks", "HandWritten", 10, 0)]);
+
+        RegressionGate.Compare(Runs.FlatBaseline(), [Runs.Flat(10, 12.6, allocated: 24)], reportOnly)
+            .Single().Verdict.Should().Be(Verdict.Regression);
+        RegressionGate.Compare(Runs.FlatBaseline(), [missing], reportOnly)
+            .Single().Verdict.Should().Be(Verdict.Missing);
+    }
+
+    [Fact]
+    public void The_markdown_report_says_when_timing_is_report_only()
+    {
+        GateOptions reportOnly = Options with { TimingReportOnly = true };
+        Baseline baseline = Runs.FlatBaseline();
+        IReadOnlyList<Finding> findings = RegressionGate.Compare(baseline, [Runs.Flat(10, 12.6)], reportOnly);
+
+        string report = RegressionGate.FormatMarkdown(baseline, findings, reportOnly);
+
+        report.Should().Contain("Timing is report-only on this machine")
+            .And.Contain("| FlatValidBenchmarks.Iodine | Slower | 1.000 | 1.260 | 0 B | 0 B |");
+    }
+
+    [Fact]
     public void The_markdown_report_lists_every_finding()
     {
         Baseline baseline = Runs.FlatBaseline();

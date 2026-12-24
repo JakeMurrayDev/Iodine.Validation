@@ -150,17 +150,22 @@ runs the same `if` chain and awaits the same check in one `async` method.
 ## Regression gate
 
 `benchmarks/Iodine.Validation.Benchmarks.Gate` compares a run with the committed baseline,
-`benchmarks/baseline/baseline.json` (ADR 0033). It gates every `Iodine*` benchmark that has a hand-written reference:
+`benchmarks/baseline/baseline.json` (ADR 0033, 0041). It gates every `Iodine*` benchmark that has a hand-written reference:
 
 - **Time:** the benchmark's median over its hand-written reference's median from the same run. It fails when that ratio
   is more than 10% above the baseline's and the excess is at least 0.5 ns, in every run, with at least two runs.
 - **Allocations:** any increase in bytes per operation fails at once.
-- **Noise:** a slowdown seen in one run is a *suspect* (exit code 3). CI reruns only the suspects and their references
-  and compares both runs; a slowdown that doesn't reproduce passes.
+- **Noise:** a slowdown seen in one run is a *suspect* (exit code 3). Rerun only the suspects and their references
+  (the gate writes their filters with `--suspects <file>`) and compare both runs; a slowdown that doesn't reproduce passes.
 - **Missing benchmarks:** a benchmark in the baseline but absent from the run fails, so a rename can't silently ungate
   it. New benchmarks are reported, and gated once they are added to the baseline.
 
-CI runs it in the benchmark job (nightly, manual dispatch with `benchmarks`, or a PR labelled `benchmarks`), writes the
+The time ratio depends on the CPU: on the same commit, hosted runners have measured `IsValid_Flat` at 1.01 on one CPU
+and 1.26 on another. CI therefore runs the gate with `--timing report-only`. Slowdowns are listed as **Slower** and don't
+fail, while new allocations and missing benchmarks still do (ADR 0041). Timing is gated on the machine the baseline
+was recorded on.
+
+CI runs the gate in the benchmark job (nightly, manual dispatch with `benchmarks`, or a PR labelled `benchmarks`), writes the
 report to the job summary and uploads `baseline-candidate.json`. Locally:
 
 ```sh

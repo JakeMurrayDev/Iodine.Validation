@@ -33,7 +33,7 @@
 | [0029](0029-dataannotations-lowering-details-and-key-selectors.md) | DataAnnotations lowering in detail; key-selector rule arguments |
 | [0030](0030-protobuf-lowering-details.md) | Protobuf lowering: maps, presence, oneof and proto names |
 | [0031](0031-aspnetcore-integration.md) | ASP.NET Core integration: M.E.V adapter, endpoint filter, problem shapes |
-| [0033](0033-benchmark-comparisons-and-regression-gate.md) | Benchmark comparisons and the regression gate |
+| [0033](0033-benchmark-comparisons-and-regression-gate.md) | Benchmark comparisons and the regression gate (failing CI on a slowdown superseded by 0041) |
 | [0034](0034-creditcard-and-isenumname-rules.md) | CreditCard and IsEnumName rules |
 | [0035](0035-grpc-integration.md) | gRPC integration: BadRequest details, RpcException, validating interceptor |
 | [0036](0036-equality-on-public-structs.md) | Equality on public structs |
@@ -41,6 +41,7 @@
 | [0038](0038-allocation-free-path-lookups.md) | Allocation-free lookups by path |
 | [0039](0039-generated-paths-and-withpath.md) | Generated path constants and `WithPath` |
 | [0040](0040-blazor-integration.md) | Blazor integration: generated path resolution, `<Validator>` for EditForm and Headless `Form` |
+| [0041](0041-report-only-benchmark-timing-on-ci.md) | Benchmark timing is report-only on hosted CI runners |
 | [0044](0044-bounded-validation-verification.md) | Bounded verification of generated validators |
 
 Format: Status, Date, Context (when needed), Decision, Alternatives considered, Consequences. Supersede rather than edit accepted ADRs once implementation begins.
