@@ -20,7 +20,14 @@ public struct ParallelJoin
     private readonly CancellationTokenSource? _stopping;
     private ErrorCollector _collector;
     private ExceptionDispatchInfo? _exception;
-    private bool _stopped;
+    private StopState _stop;
+
+    private enum StopState : byte
+    {
+        Running,
+        AlreadyCanceled,
+        CanceledByJoin,
+    }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ParallelJoin"/> structure.
@@ -33,7 +40,7 @@ public struct ParallelJoin
         _errorStart = 0;
         _stopping = null;
         _exception = null;
-        _stopped = false;
+        _stop = StopState.Running;
     }
 
     /// <summary>
@@ -50,13 +57,13 @@ public struct ParallelJoin
         _errorStart = errorStart;
         _stopping = stopping;
         _exception = null;
-        _stopped = false;
+        _stop = StopState.Running;
     }
 
     /// <summary>
     /// Gets a value indicating whether a chain produced an error and the validator stops on its first failure.
     /// </summary>
-    public readonly bool Stopped => _stopped;
+    public readonly bool Stopped => _stop != StopState.Running;
 
     /// <summary>
     /// Awaits the next started chain and merges its issues.
@@ -81,7 +88,7 @@ public struct ParallelJoin
         {
             join.Accept(await pending.ConfigureAwait(false));
         }
-        catch (OperationCanceledException) when (join._stopped)
+        catch (OperationCanceledException exception) when (join._stop == StopState.CanceledByJoin && exception.CancellationToken == join._stopping!.Token)
         {
         }
         catch (Exception exception)
@@ -94,7 +101,7 @@ public struct ParallelJoin
 
     private void Accept(in ErrorCollector issues)
     {
-        if (_stopped || _exception is not null)
+        if (Stopped || _exception is not null)
         {
             return;
         }
@@ -102,8 +109,11 @@ public struct ParallelJoin
         _collector.Append(in issues);
         if (_stopping is not null && _collector.ErrorCount != _errorStart)
         {
-            _stopped = true;
-            _stopping.Cancel();
+            _stop = _stopping.IsCancellationRequested ? StopState.AlreadyCanceled : StopState.CanceledByJoin;
+            if (_stop == StopState.CanceledByJoin)
+            {
+                _stopping.Cancel();
+            }
         }
     }
 
