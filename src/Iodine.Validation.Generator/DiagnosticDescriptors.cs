@@ -29,14 +29,14 @@ internal static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor MissingRulesMethod = Error(
         "IODINE0004",
         "Validator has no Rules method",
-        "Validator '{0}' must declare 'static void Rules(RuleSet<{1}> r)'",
-        "Every validator declares its rules in a static Rules method.");
+        "Validator '{0}' must declare 'void Rules(RuleSet<{1}> r)' (optionally static)",
+        "Every validator declares its rules in a static or instance Rules method.");
 
     public static readonly DiagnosticDescriptor InvalidRulesSignature = Error(
         "IODINE0005",
         "Rules method has an invalid signature",
-        "The Rules method of '{0}' must be declared 'static void Rules(RuleSet<{1}> r)'",
-        "The Rules method must be static, non-generic, return void and take a single RuleSet<T> parameter for the validated type.");
+        "The Rules method of '{0}' must be declared 'void Rules(RuleSet<{1}> r)' (optionally static)",
+        "The Rules method must be non-generic, return void and take a single RuleSet<T> parameter for the validated type.");
 
     public static readonly DiagnosticDescriptor DuplicateRulesMethod = Error(
         "IODINE0006",

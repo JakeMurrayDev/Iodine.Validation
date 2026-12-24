@@ -80,7 +80,7 @@ A chain `Must` can also take the whole instance as a first parameter:
 r.RuleFor(x => x.Discount).Must((order, discount) => discount <= order.Total);
 ```
 
-The lambda may use only its own parameters, constants and static members. Capturing `r` or a block parameter is [IODINE0041](/diagnostics/IODINE0041). The body must be an expression, not a block ([IODINE0040](/diagnostics/IODINE0040)).
+The lambda may use its parameters, constants, static members and, in an instance `Rules` method, validator members and primary constructor parameters. Capturing `r` or a block parameter is [IODINE0041](/diagnostics/IODINE0041). The body must be an expression, not a block ([IODINE0040](/diagnostics/IODINE0040)).
 
 ### Method groups
 
@@ -95,7 +95,7 @@ private static bool IsKnownPrefix(string? sku) => sku is null || sku.StartsWith(
 
 The method must return `bool` and take `(value)` or `(instance, value)`. A delegate stored in a field isn't accepted ([IODINE0042](/diagnostics/IODINE0042)).
 
-`Rules` is static, so a method group or lambda can't use instance members of the validator today. Put the logic in a static method or a `[Rule]`.
+For an instance method on your validator, declare `Rules` without `static`. See [dependency injection](/guides/dependency-injection).
 
 ### Codes and messages for `Must`
 

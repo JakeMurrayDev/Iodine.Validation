@@ -83,11 +83,36 @@ public class EndpointFilterTests
     }
 
     [Fact]
+    public async Task Null_struct_is_matched_by_its_parameter_type()
+    {
+        await using TestApp app = await TestApp.StartAsync(
+            Register,
+            static a => a.MapPost("/point", static (string? query, Point? point) => point is null ? "none" : "some").Validate<Point>());
+
+        using var body = new StringContent("null", System.Text.Encoding.UTF8, "application/json");
+        HttpResponseMessage response = await app.Client.PostAsync(new Uri("/point", UriKind.Relative), body, TestContext.Current.CancellationToken);
+
+        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Should().Be("none");
+    }
+
+    [Fact]
     public async Task Endpoint_without_the_validated_parameter_fails_loudly()
     {
         await using TestApp app = await TestApp.StartAsync(
             Register,
             static a => a.MapPost("/wrong", static (Basket basket) => "ok").Validate<Order>());
+
+        Func<Task> act = () => app.PostAsync("/wrong", new Basket("SKU1"));
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Validate<*Order>()*");
+    }
+
+    [Fact]
+    public async Task Endpoint_without_the_validated_parameter_fails_even_when_an_unrelated_parameter_is_null()
+    {
+        await using TestApp app = await TestApp.StartAsync(
+            Register,
+            static a => a.MapPost("/wrong", static (Basket basket, string? search) => "ok").Validate<Order>());
 
         Func<Task> act = () => app.PostAsync("/wrong", new Basket("SKU1"));
 

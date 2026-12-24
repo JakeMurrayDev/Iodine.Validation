@@ -74,14 +74,14 @@ public class DiagnosticTests
         ParserHarness.Result result = Run("[Validator] public sealed partial class PersonValidator : Validator<Person> { }");
 
         Diagnostic diagnostic = result.AssertSingle("IODINE0004", "PersonValidator");
-        diagnostic.GetMessage().Should().Contain("static void Rules(RuleSet<Sample.Person> r)");
+        diagnostic.GetMessage().Should().Contain("void Rules(RuleSet<Sample.Person> r)");
         result.Model.Nodes.AsImmutableArray().Should().BeEmpty();
     }
 
     [Fact]
     public void IODINE0005_Rules_must_have_the_contract_signature()
     {
-        ParserHarness.Result result = Run("[Validator] public sealed partial class PersonValidator : Validator<Person> { void Rules(RuleSet<Person> r) { r.RuleFor(x => x.Name).Present(); } }");
+        ParserHarness.Result result = Run("[Validator] public sealed partial class PersonValidator : Validator<Person> { void Rules(ref RuleSet<Person> r) { r.RuleFor(x => x.Name).Present(); } }");
 
         result.AssertSingle("IODINE0005", "Rules");
         result.Model.Nodes.AsImmutableArray().Should().BeEmpty();

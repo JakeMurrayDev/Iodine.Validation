@@ -66,6 +66,36 @@ What happens:
 - **Only errors** become messages. Read warnings from `OnValidated`.
 - **Issues with no input**, such as object-level rules or members with no bound control, go to `ValidationSummary`.
 
+### Submitting async rules on .NET 10
+
+On .NET 10, `OnValidSubmit` only sees the synchronous verdict. If a check suspends, the form reports validation in progress and skips the valid handler. To save on the first valid attempt, use `OnSubmit` instead and await the validator. Keep the existing inputs inside the form.
+
+```razor
+<EditForm Model="order" OnSubmit="SubmitAsync">
+    <Validator TModel="Order" @ref="validator" />
+    <InputText @bind-Value="order.Email" />
+    <ValidationSummary />
+    <button type="submit">Save</button>
+</EditForm>
+
+@code {
+    private readonly Order order = new();
+    private Iodine.Validation.Blazor.Validator<Order> validator = default!;
+
+    private async Task SubmitAsync()
+    {
+        if (await validator.ValidateEditContextAsync())
+        {
+            await Save();
+        }
+    }
+
+    private Task Save() => Task.CompletedTask;
+}
+```
+
+This runs the form's synchronous validators and awaits this component's async rules. On .NET 11 the same method delegates to `EditContext.ValidateAsync()`. Both targets discard stale field results and recheck changes made during submission.
+
 ## With an Iodine.Headless.Blazor `Form`
 
 On .NET 11, `<Validator>` also works inside the `Form` component from [Iodine.Headless.Blazor](https://github.com/JakeMurrayDev/Iodine.Headless.Blazor). Pass the model:
@@ -92,7 +122,7 @@ On .NET 11, `<Validator>` also works inside the `Form` component from [Iodine.He
 
 Every pass validates the whole model and returns a complete result to the form. Errors map to error messages. Warnings and info issues map to warnings, which you can show with `FieldValidity`. Issues that don't belong to a field appear in `FormErrorSummary`.
 
-The integration is pinned to Iodine.Headless.Blazor `1.0.0-rc.1` until that package reaches 1.0.
+The integration is pinned to Iodine.Headless.Blazor `1.0.0-rc.2` until that package reaches 1.0.
 
 ## Parameters
 
@@ -121,7 +151,7 @@ Without `Validate`, the component calls `ValidateAsync` on the registered `IAsyn
 
 Messages are formatted in `CultureInfo.CurrentUICulture`, with the `IValidationMessageFormatter` registered in DI if there is one. See [Messages and severity](/guides/messages-and-severity) for localization.
 
-Message formatting is cached per rule, and lookups by path don't allocate, so revalidating on every change stays cheap. Iodine allocates only when there are issues.
+Message formatting is cached per rule, and lookups by path don't allocate, so revalidating on every change stays cheap. The Blazor component maintains its own validation state and message store.
 
 ## Things to know
 

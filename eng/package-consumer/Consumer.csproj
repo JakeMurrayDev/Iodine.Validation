@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net$(SdkMajor).0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Iodine.Validation" Version="[$(CandidateVersion)]" />
+    <PackageReference Include="Iodine.Validation.AspNetCore" Version="[$(CandidateVersion)]" />
+    <PackageReference Include="Iodine.Validation.Blazor" Version="[$(CandidateVersion)]" />
+    <PackageReference Include="Iodine.Validation.Grpc" Version="[$(CandidateVersion)]" />
+    <PackageReference Include="Iodine.Validation.Testing" Version="[$(CandidateVersion)]" />
+  </ItemGroup>
+</Project>

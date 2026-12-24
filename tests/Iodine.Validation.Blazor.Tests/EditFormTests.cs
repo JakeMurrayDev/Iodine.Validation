@@ -157,6 +157,140 @@ public sealed class EditFormTests : IDisposable
         render.Should().Throw<InvalidOperationException>().WithMessage("*EditForm*");
     }
 
+    [Fact]
+    public async Task Submit_must_not_save_while_validation_is_pending()
+    {
+        var pending = new TaskCompletionSource<ValidationResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cut = Render(p => p.Add(x => x.Validate, (_, _) =>
+        {
+            started.SetResult();
+            return new ValueTask<ValidationResult>(pending.Task);
+        }));
+
+        Task submit = cut.Find("form").SubmitAsync();
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+#if !NET11_0_OR_GREATER
+        await submit;
+#endif
+        cut.Instance.Saved.Should().BeFalse();
+        pending.SetResult(await OrderValidator.Instance.ValidateAsync(_order, cancellationToken: Xunit.TestContext.Current.CancellationToken));
+        await submit;
+        await WaitForValidationAsync(0);
+        _editContext.GetValidationMessages().Should().NotBeEmpty();
+        cut.Instance.Saved.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Earlier_field_result_must_not_remove_a_newer_error_on_a_different_field()
+    {
+        Fix();
+        var pending = new TaskCompletionSource<ValidationResult>();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int calls = 0;
+
+        ValueTask<ValidationResult> Validate(Order order, CancellationToken token)
+        {
+            if (++calls > 1)
+            {
+                return OrderValidator.Instance.ValidateAsync(order, cancellationToken: token);
+            }
+
+            started.SetResult();
+            return new ValueTask<ValidationResult>(pending.Task);
+        }
+
+        var cut = Render(p => p.Add(x => x.Validate, Validate));
+        await cut.InvokeAsync(() => _editContext.NotifyFieldChanged(new FieldIdentifier(_order, nameof(Order.Email))));
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(2), Xunit.TestContext.Current.CancellationToken);
+        _order.Name = "";
+        await ChangeAsync(cut, new FieldIdentifier(_order, nameof(Order.Name)));
+        Messages(_order, nameof(Order.Name)).Should().ContainSingle();
+        await cut.InvokeAsync(() => pending.SetResult(default));
+        Messages(_order, nameof(Order.Name)).Should().ContainSingle("the old valid result predates the name edit");
+        _validations.Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Awaited_submit_saves_only_after_a_valid_result(bool valid)
+    {
+        if (valid)
+        {
+            Fix();
+        }
+
+        var pending = new TaskCompletionSource<ValidationResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cut = Render(p => p.Add(x => x.AwaitSubmit, true).Add(x => x.Validate, (_, _) =>
+        {
+            started.SetResult();
+            return new ValueTask<ValidationResult>(pending.Task);
+        }));
+
+        Task submit = cut.Find("form").SubmitAsync();
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        cut.Instance.Saved.Should().BeFalse();
+        pending.SetResult(await OrderValidator.Instance.ValidateAsync(_order, cancellationToken: Xunit.TestContext.Current.CancellationToken));
+        await submit;
+
+        cut.Instance.Saved.Should().Be(valid);
+        _editContext.GetValidationMessages().Any().Should().Be(!valid);
+        _validations.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task An_immediate_success_still_runs_OnValidSubmit()
+    {
+        var cut = Render(p => p.Add(x => x.Validate, (_, _) => new ValueTask<ValidationResult>(default(ValidationResult))));
+
+        await cut.Find("form").SubmitAsync();
+
+        cut.Instance.Saved.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Editing_while_submitting_rechecks_the_latest_values_before_saving()
+    {
+        Fix();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pending = new TaskCompletionSource<ValidationResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cut = Render(p => p.Add(x => x.AwaitSubmit, true).Add(x => x.Validate, (order, token) =>
+        {
+            if (started.TrySetResult())
+            {
+                return new ValueTask<ValidationResult>(pending.Task);
+            }
+
+            return OrderValidator.Instance.ValidateAsync(order, cancellationToken: token);
+        }));
+
+        Task submit = cut.Find("form").SubmitAsync();
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        _order.Name = "";
+        await cut.InvokeAsync(() => _editContext.NotifyFieldChanged(new FieldIdentifier(_order, nameof(Order.Name))));
+        pending.SetResult(default);
+        await submit;
+
+        cut.Instance.Saved.Should().BeFalse();
+        Messages(_order, nameof(Order.Name)).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Awaited_submit_respects_messages_from_other_validators()
+    {
+        Fix();
+        var other = new ValidationMessageStore(_editContext);
+        _editContext.OnValidationRequested += (_, _) => other.Add(_editContext.Field(nameof(Order.Email)), "Blocked");
+        var cut = Render(p => p.Add(x => x.AwaitSubmit, true));
+
+        await cut.Find("form").SubmitAsync();
+
+        cut.Instance.Saved.Should().BeFalse();
+        _editContext.GetValidationMessages().Should().Equal("Blocked");
+    }
+
     private IRenderedComponent<EditFormScenario> Render(Action<ComponentParameterCollectionBuilder<EditFormScenario>>? configure = null) =>
         _context.Render<EditFormScenario>(p =>
         {
