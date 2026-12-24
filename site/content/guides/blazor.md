@@ -122,7 +122,7 @@ On .NET 11, `<Validator>` also works inside the `Form` component from [Iodine.He
 
 Every pass validates the whole model and returns a complete result to the form. Errors map to error messages. Warnings and info issues map to warnings, which you can show with `FieldValidity`. Issues that don't belong to a field appear in `FormErrorSummary`.
 
-The integration is pinned to Iodine.Headless.Blazor `1.0.0-rc.1` until that package reaches 1.0.
+The integration is pinned to Iodine.Headless.Blazor `1.0.0-rc.2` until that package reaches 1.0.
 
 ## Parameters
 
