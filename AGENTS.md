@@ -8,9 +8,9 @@ Iodine.Validation: source-generated, NativeAOT-compatible, allocation-free-on-su
 |---|---|
 | Build | `dotnet build` |
 | Test (all, including policy checks) | `dotnet test` |
-| Accept changed generator snapshots, then review the git diff | `IODINE_ACCEPT_SNAPSHOTS=1 dotnet test tests/Iodine.Validation.Generator.Tests` |
-| Reproduce a fuzz failure | `CsCheck_Seed=<seed> dotnet test tests/Iodine.Validation.Generator.Tests` |
-| Longer fuzz run | `CsCheck_Iter=5000 dotnet test tests/Iodine.Validation.Generator.Tests` |
+| Accept changed generator snapshots, then review the git diff | `IODINE_ACCEPT_SNAPSHOTS=1 dotnet test --project tests/Iodine.Validation.Generator.Tests` |
+| Reproduce a fuzz failure | `CsCheck_Seed=<seed> dotnet test --project tests/Iodine.Validation.Generator.Tests` |
+| Longer fuzz run | `CsCheck_Iter=5000 dotnet test --project tests/Iodine.Validation.Generator.Tests` |
 | NativeAOT check | `dotnet publish tests/Iodine.Validation.AotSample -c Release` |
 | Benchmarks | `dotnet run -c Release --project benchmarks/Iodine.Validation.Benchmarks -- --filter '*'` |
 

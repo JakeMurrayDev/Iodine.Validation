@@ -117,6 +117,24 @@ public sealed class BaselineAndReportTests
         baseline.Entries.Should().OnlyContain(e => e.MedianNanoseconds > 0 && e.ReferenceMedianNanoseconds > 0);
     }
 
+    [Fact]
+    public void CI_only_reports_benchmark_timing_because_hosted_runner_CPUs_change_the_ratios()
+    {
+        string workflow = File.ReadAllText(Path.Combine(RepositoryRoot(), ".github", "workflows", "ci.yml"));
+
+        workflow.Should().Contain("Iodine.Validation.Benchmarks.Gate --")
+            .And.Contain("--timing report-only");
+    }
+
+    [Fact]
+    public void Adding_the_benchmarks_label_to_a_pull_request_starts_CI()
+    {
+        string workflow = File.ReadAllText(Path.Combine(RepositoryRoot(), ".github", "workflows", "ci.yml"));
+
+        workflow.Should().Contain("types: [opened, synchronize, reopened, labeled]")
+            .And.Contain("contains(github.event.pull_request.labels.*.name, 'benchmarks')");
+    }
+
     private static string RepositoryRoot()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);

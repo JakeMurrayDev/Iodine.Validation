@@ -11,7 +11,8 @@ namespace Iodine.Validation.Benchmarks.Gate;
 /// baseline measured on one machine stays meaningful on another and machine-wide slowdowns cancel out. A slowdown fails
 /// only when it exceeds <see cref="GateOptions.Threshold"/> and <see cref="GateOptions.NoiseFloorNanoseconds"/> in every
 /// run and has been seen in <see cref="GateOptions.RequiredConfirmations"/> runs. Allocations are deterministic, so any
-/// increase fails at once.
+/// increase fails at once. With <see cref="GateOptions.TimingReportOnly"/>, a slowdown is reported as
+/// <see cref="Verdict.Slower"/> and nothing but allocations and missing benchmarks fails (ADR 0041).
 /// </remarks>
 public static class RegressionGate
 {
@@ -120,9 +121,20 @@ public static class RegressionGate
         var text = new StringBuilder();
         text.AppendLine("### Benchmark regression gate")
             .AppendLine()
-            .Append(CultureInfo.InvariantCulture, $"Baseline: {baseline.Environment}. Threshold: +{options.Threshold:P0} median time over the hand-written reference ")
-            .Append(CultureInfo.InvariantCulture, $"(and at least {options.NoiseFloorNanoseconds} ns), confirmed by {options.RequiredConfirmations} runs; any new allocation fails.")
-            .AppendLine()
+            .Append(CultureInfo.InvariantCulture, $"Baseline: {baseline.Environment}. ");
+
+        if (options.TimingReportOnly)
+        {
+            text.Append(CultureInfo.InvariantCulture, $"Timing is report-only on this machine: slowdowns of more than +{options.Threshold:P0} median time over the hand-written reference ")
+                .Append(CultureInfo.InvariantCulture, $"(and at least {options.NoiseFloorNanoseconds} ns) are listed as Slower and don't fail; any new allocation or missing benchmark fails.");
+        }
+        else
+        {
+            text.Append(CultureInfo.InvariantCulture, $"Threshold: +{options.Threshold:P0} median time over the hand-written reference ")
+                .Append(CultureInfo.InvariantCulture, $"(and at least {options.NoiseFloorNanoseconds} ns), confirmed by {options.RequiredConfirmations} runs; any new allocation fails.");
+        }
+
+        text.AppendLine()
             .AppendLine()
             .AppendLine("| Benchmark | Verdict | Baseline ratio | Ratio per run | Baseline alloc | Alloc | Reason |")
             .AppendLine("|---|---|---:|---:|---:|---:|---|");
@@ -189,6 +201,12 @@ public static class RegressionGate
 
         if (slowRuns == ratios.Count)
         {
+            if (options.TimingReportOnly)
+            {
+                return Make(Verdict.Slower, string.Create(
+                    CultureInfo.InvariantCulture, $"Slower than the baseline by more than {options.Threshold:P0} in every run; timing is report-only here."));
+            }
+
             return slowRuns >= options.RequiredConfirmations
                 ? Make(Verdict.Regression, string.Create(CultureInfo.InvariantCulture, $"Slower than the baseline by more than {options.Threshold:P0} in all {slowRuns} runs."))
                 : Make(Verdict.Suspect, string.Create(CultureInfo.InvariantCulture, $"Slower than the baseline by more than {options.Threshold:P0} in {slowRuns} of {options.RequiredConfirmations} required runs; rerun to confirm."));
