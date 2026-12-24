@@ -19,9 +19,12 @@ static int Run(string[] args)
         Console.Error.WriteLine("""
             usage:
               gate compare --baseline <file> --results <dir> [--results <dir> ...]
-                           [--threshold 0.10] [--noise-floor-ns 0.5] [--confirmations 2]
+                           [--threshold 0.10] [--noise-floor-ns 0.5] [--confirmations 2] [--timing gate|report-only]
                            [--summary <markdown file to append to>] [--suspects <filter file to write>]
               gate update  --results <dir> --baseline <file>
+
+            --timing report-only lists slowdowns without failing them; allocations and missing benchmarks still fail.
+            Use it where the CPU changes from run to run, such as hosted CI runners (ADR 0041).
 
             exit codes: 0 pass, 1 regression, 2 bad input, 3 suspects only (rerun them and compare both runs)
             """);
@@ -46,6 +49,17 @@ static int Run(string[] args)
             case "--threshold": options = options with { Threshold = double.Parse(value, CultureInfo.InvariantCulture) }; break;
             case "--noise-floor-ns": options = options with { NoiseFloorNanoseconds = double.Parse(value, CultureInfo.InvariantCulture) }; break;
             case "--confirmations": options = options with { RequiredConfirmations = int.Parse(value, CultureInfo.InvariantCulture) }; break;
+            case "--timing":
+                options = options with
+                {
+                    TimingReportOnly = value switch
+                    {
+                        "gate" => false,
+                        "report-only" => true,
+                        _ => throw new GateException("--timing must be gate or report-only, not " + value + "."),
+                    },
+                };
+                break;
             default: throw new GateException("Unknown option " + args[i] + ".");
         }
 
