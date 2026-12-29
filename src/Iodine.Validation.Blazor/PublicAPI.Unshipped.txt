@@ -7,4 +7,5 @@ Iodine.Validation.Blazor.Validator<TModel>.OnValidated.get -> Microsoft.AspNetCo
 Iodine.Validation.Blazor.Validator<TModel>.OnValidated.set -> void
 Iodine.Validation.Blazor.Validator<TModel>.Validate.get -> System.Func<TModel, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<Iodine.Validation.ValidationResult>>?
 Iodine.Validation.Blazor.Validator<TModel>.Validate.set -> void
+Iodine.Validation.Blazor.Validator<TModel>.ValidateEditContextAsync() -> System.Threading.Tasks.Task<bool>!
 Iodine.Validation.Blazor.Validator<TModel>.Validator() -> void

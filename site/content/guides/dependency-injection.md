@@ -40,7 +40,7 @@ Pick `Scoped` when a validator depends on a scoped service, such as a `DbContext
 
 ## Constructor dependencies
 
-Validators support constructor injection, including primary constructors. Today, constructor parameters are how a parent receives a child validator that has dependencies of its own:
+Validators support constructor injection, including primary constructors. A parent can receive a child validator through its constructor.
 
 ```csharp
 [Validator(Lifetime = ValidatorLifetime.Scoped)]
@@ -55,7 +55,26 @@ public sealed partial class OrderValidator(AddressValidator addresses) : Validat
 
 The generator finds the parameter by its type. Without it, you get [IODINE0062](/diagnostics/IODINE0062).
 
-Because `Rules` is static, checks can't call instance members of the validator yet. Rules call static methods, including async `[Rule]` methods; see [Custom rules](/guides/custom-rules).
+## Calling an injected service
+
+Declare `Rules` without `static` to use the validator's instance methods. Register `IUserRepository` with the container and resolve the validator in a request scope.
+
+```csharp
+[Validator(Lifetime = ValidatorLifetime.Scoped)]
+public sealed partial class CreateUserValidator(IUserRepository users) : Validator<CreateUser>
+{
+    void Rules(RuleSet<CreateUser> r)
+    {
+        r.RuleFor(x => x.Email).NotEmpty().EmailAddress()
+            .MustAsync(IsAvailable).WithMessage("Email is already registered.");
+    }
+
+    private ValueTask<bool> IsAvailable(string? email, CancellationToken ct) =>
+        email is null ? new(false) : users.IsEmailAvailableAsync(email, ct);
+}
+```
+
+The generated validator calls `IsAvailable` directly and passes the cancellation token. Expression lambdas can also read injected services, for example `Must(count => count <= limits.Maximum)`. For a service method, use a lambda or a validator method like the one above. Reusable `[Rule]` methods remain static. Keep checks sequential when they share a database context.
 
 ## `Instance` versus DI
 

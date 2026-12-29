@@ -4,7 +4,7 @@ Iodine.Validation is a .NET validation library with a fluent style, where a sour
 
 ## What it looks like
 
-You write a validator as a `sealed partial` class with a static `Rules` method:
+You write a validator as a `sealed partial` class with a `Rules` method:
 
 ```csharp
 using Iodine.Validation;
@@ -70,7 +70,7 @@ On the benchmark machine, validating a flat model with seven rules takes about 3
 
 ## Status
 
-Iodine.Validation is at version **1.0.0-rc.2**, a release candidate, and the packages are on [NuGet](https://www.nuget.org/packages/Iodine.Validation). Install them as shown in [Getting started](/guides/getting-started). The API may still change before 1.0.0; please report bugs in the [issue tracker](https://github.com/JakeMurrayDev/Iodine.Validation/issues).
+This guide covers **1.0.0-rc.3**. Find published packages on [NuGet](https://www.nuget.org/packages/Iodine.Validation). Install them as shown in [Getting started](/guides/getting-started). The API may still change before 1.0.0; please report bugs in the [issue tracker](https://github.com/JakeMurrayDev/Iodine.Validation/issues).
 
 The design is recorded in decision records, starting with [Rules are a compile-time spec](/adr/0001-rules-are-a-compile-time-spec).
 

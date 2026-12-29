@@ -140,8 +140,7 @@ internal static class RulesParser
             }
 
             any = true;
-            bool valid = method.IsStatic
-                && method.ReturnsVoid
+            bool valid = method.ReturnsVoid
                 && method.TypeParameters.IsEmpty
                 && Symbols.Only(method.Parameters) is { RefKind: RefKind.None } parameter
                 && Symbols.Is(parameter.Type, Symbols.RuleSet)

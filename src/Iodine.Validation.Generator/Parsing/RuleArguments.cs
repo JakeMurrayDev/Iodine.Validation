@@ -83,7 +83,8 @@ internal static class RuleArguments
     private static string? Delegate(ParserContext context, ExpressionSyntax expression, string name, RuleCallParts parts)
     {
         if (expression is not LambdaExpressionSyntax { ExpressionBody: { } body } lambda
-            || Symbols.Only(Lambdas.Parameters(lambda)) is not { } parameter)
+            || Symbols.Only(Lambdas.Parameters(lambda)) is not { } parameter
+            || Predicates.UsesInstance(context, body))
         {
             context.Report(DiagnosticDescriptors.UnsupportedRuleArgument, expression, DiagnosticFactory.Shorten(expression));
             return null;

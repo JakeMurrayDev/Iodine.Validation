@@ -130,13 +130,14 @@ internal static class Predicates
         return null;
     }
 
-    private static bool UsesInstance(ParserContext context, ExpressionSyntax body)
+    public static bool UsesInstance(ParserContext context, ExpressionSyntax body)
     {
         foreach (SimpleNameSyntax name in body.DescendantNodesAndSelf().OfType<SimpleNameSyntax>())
         {
             ISymbol? symbol = context.SemanticModel.GetSymbolInfo(name, context.CancellationToken).Symbol;
-            if (symbol is { IsStatic: false } and (IFieldSymbol or IPropertySymbol or IMethodSymbol)
-                && SymbolEqualityComparer.Default.Equals(symbol.ContainingType?.OriginalDefinition, context.Validator.OriginalDefinition))
+            if (Symbols.IsPrimaryParameter(symbol, context.Validator)
+                || (symbol is { IsStatic: false } and (IFieldSymbol or IPropertySymbol or IMethodSymbol)
+                    && SymbolEqualityComparer.Default.Equals(symbol.ContainingType?.OriginalDefinition, context.Validator.OriginalDefinition)))
             {
                 return true;
             }
@@ -159,7 +160,13 @@ internal static class Predicates
         string target;
         if (SymbolEqualityComparer.Default.Equals(method.ContainingType.OriginalDefinition, context.Validator.OriginalDefinition))
         {
-            target = method.Name;
+            if (!method.IsStatic && expression is MemberAccessExpressionSyntax { Expression: not ThisExpressionSyntax })
+            {
+                return null;
+            }
+
+            string name = expression is MemberAccessExpressionSyntax member ? member.Name.Identifier.Text : ((SimpleNameSyntax)expression).Identifier.Text;
+            target = method.IsStatic ? name : "this." + name;
         }
         else if (method.IsStatic)
         {

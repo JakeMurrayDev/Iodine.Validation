@@ -1,6 +1,6 @@
 # Rules
 
-A validator's rules live in one static `Rules` method, written as chains that start with `RuleFor` and list rules in the order they run.
+A validator's rules live in one `Rules` method, written as chains that start with `RuleFor` and list rules in the order they run.
 
 ## The validator class
 
@@ -23,7 +23,7 @@ The class must:
 - have the `[Validator]` attribute;
 - be `sealed` ([IODINE0002](/diagnostics/IODINE0002)) and `partial` ([IODINE0001](/diagnostics/IODINE0001));
 - derive from `Validator<T>` ([IODINE0003](/diagnostics/IODINE0003));
-- declare exactly one `static void Rules(RuleSet<T> r)` ([IODINE0004](/diagnostics/IODINE0004), [IODINE0005](/diagnostics/IODINE0005), [IODINE0006](/diagnostics/IODINE0006)).
+- declare exactly one `void Rules(RuleSet<T> r)`, optionally static ([IODINE0004](/diagnostics/IODINE0004), [IODINE0005](/diagnostics/IODINE0005), [IODINE0006](/diagnostics/IODINE0006)).
 
 The parameter name doesn't matter; `r` is the convention. A one-line body can use `=>`:
 

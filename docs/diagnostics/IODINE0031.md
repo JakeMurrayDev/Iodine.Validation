@@ -14,4 +14,4 @@ r.RuleFor(x => x.Sku).MaximumLength(DateTime.Now.Second);   // IODINE0031
 
 ## How to fix
 
-Pass a constant (`MaximumLength(8)`), a static member (`Matches(SkuRegex())`), or a selector (`GreaterThan(x => x.Start)`). Logic that depends on the instance belongs in `Must`.
+Pass a constant (`MaximumLength(8)`), a static member (`Matches(SkuRegex())`), or a selector (`GreaterThan(x => x.Start)`). Key selectors such as `Unique(x => x.Id)` must be capture-free. Put service-dependent logic in `Must` or `MustAsync`.

@@ -16,7 +16,7 @@ Recording the owner on `ValidationError` was rejected: the collector caches sing
 3. **Host order.** A cascaded Headless `IFormValidationHost` first (net11.0 only, as Headless targets net11.0), then a cascaded `EditContext`; neither throws.
 4. **`EditContext` host.** Submission: on .NET 11 the component adds an async validator to `EditContext.ValidateAsync()`, so `EditForm` waits for async rules; a synchronous `Validate()` (and .NET 10) starts the validation and shows its messages when it completes. A field change validates the model through `RegisterAsyncFieldValidator` (pending and faulted state on .NET 11), raises messages only on that field and retires messages the validator no longer reports elsewhere. Only `Error` issues become messages; issues that resolve to no member go to `FieldIdentifier(model, "")`, which `ValidationSummary` shows.
 5. **Headless `Form` host.** The component registers an `IFormValidator`; every pass validates the whole model and returns a complete result. Errors and warnings map to `MessageSeverity` (`Info` becomes `Warning`, as Headless has two severities); unresolved issues are form messages for `FormErrorSummary`.
-6. **Headless is pinned** to the exact release candidate (`[1.0.0-rc.1]`) until its 1.0.
+6. **Headless is pinned** to the exact release candidate (`[1.0.0-rc.1]`) until its 1.0. *Amended 2026-12-24: the pin moved to `[1.0.0-rc.2]`.*
 
 ## Alternatives considered
 

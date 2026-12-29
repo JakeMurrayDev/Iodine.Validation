@@ -85,6 +85,8 @@ internal static class Lambdas
             {
                 case IParameterSymbol parameter when DeclaredInLambda(parameter):
                     return IsOwnParameter(parameter) && _renames.TryGetValue(name, out string? own) ? Rename(node, own) : node;
+                case IParameterSymbol when Symbols.IsPrimaryParameter(symbol, _context.Validator):
+                    return node;
                 case IParameterSymbol or ILocalSymbol or IRangeVariableSymbol when !DeclaredInLambda(symbol):
                     Capture ??= node;
                     return node;

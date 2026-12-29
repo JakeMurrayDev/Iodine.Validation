@@ -121,8 +121,13 @@ internal static class Symbols
         return validator.InstanceConstructors.Any(static c => c.Parameters.IsEmpty);
     }
 
+    public static bool IsPrimaryParameter(ISymbol? symbol, INamedTypeSymbol validator) =>
+        symbol is IParameterSymbol { ContainingSymbol: IMethodSymbol { MethodKind: MethodKind.Constructor } constructor }
+        && SymbolEqualityComparer.Default.Equals(constructor.ContainingType, validator)
+        && constructor.DeclaringSyntaxReferences.Any(static r => r.GetSyntax() is TypeDeclarationSyntax);
+
     public static IMethodSymbol? RulesMethod(INamedTypeSymbol validator) =>
-        validator.OriginalDefinition.GetMembers("Rules").OfType<IMethodSymbol>().FirstOrDefault(static m => m.IsStatic && m.Parameters.Length == 1);
+        validator.OriginalDefinition.GetMembers("Rules").OfType<IMethodSymbol>().FirstOrDefault(static m => m.Parameters.Length == 1);
 
     public static MethodDeclarationSyntax? RulesSyntax(INamedTypeSymbol validator) =>
         RulesMethod(validator)?.DeclaringSyntaxReferences.Select(static r => r.GetSyntax()).OfType<MethodDeclarationSyntax>().FirstOrDefault();

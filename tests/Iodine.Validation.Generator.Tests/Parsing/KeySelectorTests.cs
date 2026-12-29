@@ -69,6 +69,22 @@ public class KeySelectorTests
         result.Rule().FailureCondition.Should().Be("!global::Sample.SeqRules.AllMatch(__value, static __key => (__key > 0))");
     }
 
+    [Fact]
+    public void Static_key_selectors_cannot_capture_an_injected_service()
+    {
+        ParserHarness.Result result = Run("""
+            public sealed record Order(List<string> Lines);
+
+            [Validator]
+            public sealed partial class OrderValidator(string prefix) : Validator<Order>
+            {
+                void Rules(RuleSet<Order> r) => r.RuleFor(x => x.Lines).Unique(line => prefix + line);
+            }
+            """);
+
+        result.AssertSingle("IODINE0031", "line => prefix + line");
+    }
+
     private static string Validator(string model, string rules) =>
         "[Validator] public sealed partial class " + model + "Validator : Validator<" + model + "> { static void Rules(RuleSet<" + model + "> r) { " + rules + " } }\n";
 
